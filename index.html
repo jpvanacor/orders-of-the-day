@@ -460,13 +460,12 @@ details .checks{margin-top:.3rem}
       <section class="sec">
         <h2>Every week</h2>
         <dl class="ref">
-          <dt>Study A</dt><dd>Mon Português · Tue Constitucional · Wed Civil · Thu Raciocínio Lógico · Fri Penal</dd>
-          <dt>Study B</dt><dd>Mon Português · Tue Institucional do MP · Wed Processo Civil · Thu Informática e LGPD · Fri Processo Penal</dd>
-          <dt>Weekend</dt><dd>Sat Legislação Especial + Administrativo, then a practice exam · Sun one redação</dd>
-          <dt>Training</dt><dd>Mon push · Wed pull · Fri legs and core · Sat skills</dd>
+          <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · each evening, prep the next morning's study</dd>
+          <dt>Gym</dt><dd>Every weekday: 10 min there, 45 min of Fitbod, 10 min back · weekends: the gym or a walk</dd>
           <dt>House reset</dt><dd>Mon bathroom · Tue floors · Wed kitchen and laundry · Thu fold laundry and bedroom · Fri fridge and grocery list</dd>
-          <dt>Saturday</dt><dd>Groceries 13:00 · weekly cleaning 14:00</dd>
-          <dt>Sunday</dt><dd>Weekly reset 17:00 · call someone 18:30</dd>
+          <dt>Saturday</dt><dd>Roomba on, then groceries 13:00 · weekly cleaning 14:00, mop after the Roomba</dd>
+          <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
+          <dt>Sunday</dt><dd>Weekly reset 16:30 · prep Monday's study 18:00 · call someone 18:30</dd>
           <dt>Holidays</dt><dd>National holidays and 20 September run as days off. Mark any other day in the Day tab.</dd>
           <dt>Yearly</dt><dd>Dentist in March and September · full checkup in March · income tax return in April</dd>
         </dl>
@@ -843,18 +842,27 @@ function dayBlocks(c){
     else add("study",at("08:10"),lateGym,"study","Study",studyNote,longStudy);
     add("train",lateGym,"12:00","body","Gym or a walk",weekendMove,[["move","Gym, or an hour's walk outside"]]);
     add("lunch","12:00","13:00","meal","Lunch","Start the defrost and shower while it runs. Dishes right after.",[["defrost","Put lunch in to defrost"],["shower","Shower while it runs"],["dishes","Dishes right after"],["teeth","Brush your teeth"]]);
-    var err=[["list","Buy everything on Friday's list"],["snacks","Restock: drinkable yogurts, bananas, nuts, eggs, bread, milk, peanut butter, ground beef, rice"]];
+    /* Roomba day: it vacuums while you shop, and you mop once it's back on its dock.
+       Its upkeep follows iRobot's care guide: bin after every run; filter, brushes and front wheel weekly;
+       sensors, charging contacts and side brush monthly; a new filter every 2 months; worn parts replaced (6 to 12 months). */
+    var err=[["roomba","Clear the floors and start the Roomba before you go"],["list","Buy everything on Friday's list"],["snacks","Restock: drinkable yogurts, bananas, nuts, eggs, bread, milk, peanut butter, ground beef, rice"]];
     if(c.nth===1) err.push(["restock","Restock cleaning and hygiene supplies","Monthly"]);
     if(c.nth===3) err.push(["haircut","Haircut","Monthly"]);
-    add("errands","13:00","14:00","home","Groceries and errands","Everything on Friday's list.",err);
-    var cl=[["linens","Bed linens and towels into the machine"],["mop","Mop the floors"],["shower","Deep-clean the shower"]];
+    add("errands","13:00","14:00","home","Groceries and errands","Floors clear, Roomba on, then go. Everything on Friday's list.",err);
+    var roombaWeek=["roomba","Roomba: empty the bin, clean the filter, the brushes and the front wheel"];
+    var cl=[["linens","Bed linens and towels into the machine"],["shower","Deep-clean the shower"],roombaWeek,["mop","Mop the floors"]];
     if(c.nth===2) cl.push(["deep",c.deep,"Monthly"]);
+    if(c.nth===3){
+      cl.push(["roombacare","Roomba: wipe the cliff sensors and the charging contacts, clean the side brush","Monthly"]);
+      if(c.month%2===0) cl.push(["roombafilter","New Roomba filter (on the last spare? Order more)","Every 2 months"]);
+      if(c.month%6===0) cl.push(["roombawear","Roomba: check the brushes, side brush and front wheel, replace what's worn","Every 6 months"]);
+    }
     if(c.nth===4) cl.push([c.qjob[0],c.qjob[1],"Every 3 months"]);
     if(c.urgent){
-      add("quick","14:00","14:30","home","Quick clean","Only what can't wait.",[["linens","Bed linens and towels into the machine"],["bath","Quick bathroom wipe"]]);
+      add("quick","14:00","14:30","home","Quick clean","Only what can't wait.",[["linens","Bed linens and towels into the machine"],["bath","Quick bathroom wipe"],roombaWeek]);
       add("uwork2","14:30","18:00","work","Work","Hang the laundry at the first break. Stop at 18:00.",[["hang","Hang the laundry at the first break"],["breaks","10-minute break each hour"],["left","Write down what's left"]]);
     } else {
-      add("cleaning","14:00","15:00","home","Weekly cleaning","Linens, floors, shower.",cl);
+      add("cleaning","14:00","15:00","home","Weekly cleaning","Linens and the shower first. Mop once the Roomba is back on its dock.",cl);
       add("reading","15:00","16:00","mind","Reading","Hang the laundry first. This month: "+c.book+".",[["hang","Hang the laundry"],["read","Read the book of the month"]]);
       add("study2","16:00",studyEnd("18:00"),"study","Study",studyNote,study);
     }
@@ -964,7 +972,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=26;
+var APP_VERSION=27;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
