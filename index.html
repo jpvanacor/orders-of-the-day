@@ -200,7 +200,9 @@ body.fp-open{overflow:hidden}
 .fp-sub{font:700 .82rem/1.3 var(--font-body);letter-spacing:.08em;text-transform:uppercase;opacity:.9}
 .fp-scene{flex:1;min-height:12rem;display:flex;align-items:flex-end;margin:.6rem -16px 0}
 .fp-scene svg{display:block;width:100%;height:100%;max-height:30rem}
-.fp-stats{margin:0;padding:.7rem 0 .2rem;text-align:center;font:500 .85rem/1.35 var(--font-mono);color:#C9D3DC;background:#141C24;margin-left:-16px;margin-right:-16px}
+.fp-week{margin:0 -16px;padding:.45rem 16px 0;background:#141C24}
+.fp-week svg{display:block;width:100%;height:auto;max-height:4.6rem}
+.fp-stats{white-space:pre-line;margin:0;padding:.7rem 0 .2rem;text-align:center;font:500 .85rem/1.35 var(--font-mono);color:#C9D3DC;background:#141C24;margin-left:-16px;margin-right:-16px}
 .fp-btns{display:flex;gap:.6rem;padding-top:.8rem;background:#141C24;margin:0 -16px -16px;padding:.8rem 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .fp-btn{flex:1;appearance:none;border:1px solid rgba(243,246,249,.35);background:transparent;color:#F3F6F9;border-radius:999px;padding:.95rem;font:700 .82rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
 .fp-btn.primary{background:#F3F6F9;color:#0E1317;border-color:#F3F6F9}
@@ -644,6 +646,7 @@ details .checks{margin-top:.3rem}
   <div class="fp-top"><span class="fp-k" id="fpKicker">Focus</span><button type="button" class="fp-x" id="fpClose" aria-label="Close">&#215;</button></div>
   <div class="fp-clock"><span class="fp-time" id="fpTime"></span><span class="fp-sub" id="fpSub"></span></div>
   <div class="fp-scene" id="fpScene" aria-hidden="true"></div>
+  <div class="fp-week" id="fpWeek" aria-hidden="true"></div>
   <p class="fp-stats" id="fpStats"></p>
   <div class="fp-btns"><button type="button" class="fp-btn" id="fpStop">Stop</button><button type="button" class="fp-btn primary" id="fpGo">Start</button></div>
 </section>
@@ -1270,7 +1273,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=41;
+var APP_VERSION=42;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -2277,7 +2280,23 @@ function renderFocusPage(now){
   $("fpTime").textContent=time;
   $("fpSub").textContent=sub;
   var done=log.filter(function(x){return x.d;}),minsDone=Math.round(done.reduce(function(a,x){return a+(x.e-x.s);},0)/60000);
-  $("fpStats").textContent=done.length?"Today: "+done.length+(done.length===1?" building · ":" buildings · ")+(minsDone<60?minsDone+" min":fmtLen(minsDone))+" of focus":"Today's skyline is empty. Every finished session adds a building.";
+  /* This week's city: one small lot per day, Monday to Sunday, with every session of that day as a building. */
+  var wk=weekOf(now),WW=360,WG=46,ws='<svg viewBox="0 0 '+WW+' 62" xmlns="http://www.w3.org/2000/svg">',wkN=0,wkMin=0;
+  wk.forEach(function(d,i){
+    var dk=ymd(d),list=(focusLog[dk]||[]).slice().sort(function(a,b){return a.s-b.s;}).slice(-6),x0=8+i*50,isToday=dk===k,ahead=dk>k;
+    (focusLog[dk]||[]).forEach(function(x){if(x.d){wkN++;wkMin+=(x.e-x.s)/60000;}});
+    list.forEach(function(x,j){
+      var hgt=Math.max(4,Math.min(38,(x.e-x.s)/60000*.42)),bx=x0+j*8;
+      ws+='<g opacity="'+(x.d?1:.45)+'"><rect x="'+bx+'" y="'+(WG-hgt).toFixed(1)+'" width="6" height="'+hgt.toFixed(1)+'" fill="#3A4756"/><rect x="'+bx+'" y="'+(WG-hgt).toFixed(1)+'" width="6" height="2" fill="'+(CAT_HEX[x.c]||"#AEB8C4")+'"/></g>';
+    });
+    ws+='<rect x="'+x0+'" y="'+WG+'" width="46" height="1.5" fill="'+(isToday?"#F3F6F9":"#3A4756")+'"/>';
+    ws+='<text x="'+(x0+23)+'" y="58" text-anchor="middle" font-family="sans-serif" font-size="9" font-weight="700" fill="'+(isToday?"#F3F6F9":ahead?"#4A5560":"#8796A5")+'">'+DOW[d.getDay()].charAt(0)+'</text>';
+  });
+  $("fpWeek").innerHTML=ws+'</svg>';
+  wkMin=Math.round(wkMin);
+  var weekTxt=wkN>done.length?"\nThis week: "+wkN+(wkN===1?" building · ":" buildings · ")+(wkMin<60?wkMin+" min":fmtLen(wkMin)):"";
+  $("fpStats").textContent=done.length?"Today: "+done.length+(done.length===1?" building · ":" buildings · ")+(minsDone<60?minsDone+" min":fmtLen(minsDone))+" of focus"+weekTxt
+    :(wkN?"Nothing built yet today."+weekTxt:"Today's skyline is empty. Every finished session adds a building.");
   $("fpStop").hidden=!stopOn;
   $("fpStop").textContent=Date.now()<focusArm?"Sure?":"Stop";
   $("fpGo").hidden=!showGo;
