@@ -972,7 +972,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=27;
+var APP_VERSION=28;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1555,13 +1555,15 @@ function renderTimer(now){
   $("wtStop").textContent=Date.now()<stopArm?"Sure?":"Stop";
 }
 
-/* Focus sessions: the rest of a long work or study block, split into a few equal sessions with short breaks.
+/* Focus sessions: the rest of the current block, split into a few equal sessions with short breaks.
    You start it once; then breaks and sessions follow each other by themselves until the end.
    Skipping a break spreads the extra time over the sessions left. */
 var F_KEY="ood.focus.v1",focus=load(F_KEY,null),focusArm=0,FOCUS={target:55,brk:5,min:25};
 function saveFocus(){save(F_KEY,focus);}
 function splitPlan(ms,count){
   var B=FOCUS.brk*60000,n=count||Math.max(1,Math.round((ms+B)/((FOCUS.target+FOCUS.brk)*60000))),f=ms;
+  /* From 55 minutes up, there's always at least one break. */
+  if(!count&&n<2&&(ms-B)/2>=FOCUS.min*60000) n=2;
   while(true){f=(ms-(n-1)*B)/n;if(n<=1||f>=FOCUS.min*60000) break;n--;}
   return {n:n,f:f};
 }
@@ -1577,11 +1579,15 @@ function focusEnd(r,nowMs){
   }
   return end;
 }
-/* Offered only on big chunks: when the time left makes at least two sessions. */
+/* Offered in any block you sit down for (not sleep, routines, meals or the gym),
+   whenever at least one 25-minute session is left in it. */
+var FOCUS_SKIP={sleep:1,routine:1,meal:1,body:1};
 function focusOffer(r,nowMs){
-  if(!r||(r.block.cat!=="work"&&r.block.cat!=="study")) return null;
-  var end=focusEnd(r,nowMs),sp=splitPlan(end-nowMs);
-  return sp.n>=2?{end:end,n:sp.n,f:sp.f,cat:r.block.cat}:null;
+  if(!r||FOCUS_SKIP[r.block.cat]) return null;
+  var end=focusEnd(r,nowMs);
+  if(end-nowMs<FOCUS.min*60000) return null;
+  var sp=splitPlan(end-nowMs);
+  return {end:end,n:sp.n,f:sp.f,cat:r.block.cat};
 }
 /* What comes after a phase: a break after a session, the next session after a break, or nothing at the end. */
 function focusStep(f,s){
@@ -1618,7 +1624,7 @@ function renderFocus(now,r){
   var label="Focus",val,sub,c="var(--cat-"+(focus?focus.cat:offer.cat)+")",cls="",go=true,p=0;
   if(!focus){
     val=offer.n+" × "+Math.round(offer.f/60000)+" min";
-    sub=FOCUS.brk+"-min breaks, until "+hhmm(new Date(offer.end));
+    sub=(offer.n>1?FOCUS.brk+"-min breaks, until ":"no break, until ")+hhmm(new Date(offer.end));
   } else if(focus.phase==="focus"){
     val=fmtClock(focus.phaseEnd-nowMs);
     sub=(focus.done+1)+" of "+focus.n+", "+(focus.done+1>=focus.n?"ends ":"break at ")+hhmm(new Date(focus.phaseEnd));
@@ -1680,7 +1686,7 @@ function skyFor(h){
   if(h>=17&&h<19) return ["#3A2E6E","#E58A62","dusk"];
   return ["#0B1630","#1E2F57","night"];
 }
-var CAT_HEX={work:"#AEB8C4",study:"#8AAEFF"};
+var CAT_HEX={work:"#AEB8C4",study:"#8AAEFF",home:"#E8B357",people:"#F286C7",mind:"#C0A4F7",commute:"#A6C1DC",plan:"#C6D56A"};
 function buildingSVG(x,base,w,hgt,floors,p,rnd,o){
   /* o: {lit, unlit, body, roof, small, scaffold, crane, done} */
   var out="",fh=hgt/floors,cols=w>=80?4:w>=50?3:2,built=Math.floor(p*floors+1e-6),part=p*floors-built,top=base-p*hgt;
@@ -1747,7 +1753,7 @@ function renderFocusPage(now){
   } else {
     var offer=focusOffer(r,nowMs);
     kick="Focus";time=offer?offer.n+" × "+Math.round(offer.f/60000):"";
-    sub=offer?"minutes, 5-minute breaks, until "+hhmm(new Date(offer.end)):"No long block right now";
+    sub=offer?"minutes, "+(offer.n>1?FOCUS.brk+"-minute breaks":"no break")+", until "+hhmm(new Date(offer.end)):"Under 25 minutes left in this block";
     showGo=!!offer;goTxt="Start";
   }
   svg+='<rect x="0" y="'+G+'" width="'+W+'" height="'+(H-G)+'" fill="#141C24"/></svg>';
