@@ -1169,7 +1169,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=36;
+var APP_VERSION=37;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -2737,10 +2737,13 @@ function ladderEval(log,checkLog){
   var L=settings.ladder,changed=false,missed={};
   /* The mornings where a still-up check got no answer: those are misses, however fast the scan was. */
   String(checkLog||"").split(";").forEach(function(e){var p=e.split("|");if(/^\d{4}-\d\d-\d\d$/.test(p[0])&&p[3]==="miss") missed[p[0]]=1;});
-  /* The newest morning was already counted as a win, and then its check was missed: take the win back, count a miss. */
+  /* The newest morning was already counted as a win, and then its check was missed: take the win back (the ladder
+     returns to where it stood before that morning) and count a miss. If the level was set by hand since, it stands
+     and the miss is counted from there. */
   var h=L.last?L.hist[L.last]:null;
-  if(h&&h.r==="win"&&h.was&&missed[L.last]){
-    L.level=h.was[0];L.prev=h.was[1];L.from=h.was[2];L.wins=0;
+  if(h&&h.r==="win"&&missed[L.last]){
+    if(h.was){L.level=h.was[0];L.prev=h.was[1];L.from=h.was[2];}
+    L.wins=0;
     ladderSet(L.level+5);
     h.r="miss";h.how="check";delete h.was;
     save(S_KEY,settings);
@@ -2833,8 +2836,11 @@ if(WA){
   });
   $("alarmFull").addEventListener("click",function(){try{WA.openSettings({what:"fullscreen"});}catch(e){}});
   function ladderMove(d){
-    if(!ladderSet(settings.ladder.level+d)) return;
-    settings.ladder.wins=0;save(S_KEY,settings);sfx("toggle");
+    var L=settings.ladder;
+    if(!ladderSet(L.level+d)) return;
+    /* A level set by hand stands: this morning's win can no longer be rewound to the level before it. */
+    if(L.last&&L.hist[L.last]) delete L.hist[L.last].was;
+    L.wins=0;save(S_KEY,settings);sfx("toggle");
     renderAll(new Date(),false);renderWake();scheduleSoon(true);
   }
   $("ladderEarlier").addEventListener("click",function(){ladderMove(-5);});

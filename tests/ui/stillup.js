@@ -74,6 +74,19 @@ const scan='2026-12-01|'+T('07:15')+'|'+T('07:18')+'|scan';
   ok(wk==='07:20','Thursday\'s alarm follows: '+wk+' (06:45 + 35)');
   ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
 
+  console.log('the level is moved by hand between the scan and the missed check');
+  p=await open(b,'2026-12-01T07:19:00-03:00',{settings:seed(),wakeStatus:{wakeLog:scan,check:true,checkState:'wait',checkAt:T('07:28'),checkDue:0,checkLog:''}});
+  await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(300);
+  await p.click('#ladderEarlier');await p.click('#ladderEarlier');await p.waitForTimeout(300);
+  L=await ladder(p);
+  ok(L.level===15&&!L.hist['2026-12-01'].was,'two taps on Earlier: +15, set by hand ('+L.level+')');
+  await p.evaluate(([log])=>{window.__st.checkState='';window.__st.checkAt=0;window.__st.checkLog=log;},['2026-12-01|'+T('07:28')+'|'+T('07:31')+'|miss']);
+  await look(p);
+  L=await ladder(p);
+  ok(L.level===20&&L.hist['2026-12-01'].r==='miss'&&L.hist['2026-12-01'].how==='check','the miss counts from the level set by hand: +20, not back to +35 ('+L.level+')');
+  await look(p);
+  ok((await ladder(p)).level===20&&p.errs.length===0,'once, and no page errors');
+
   console.log('the app is only opened later: the scan and the missed check arrive together');
   p=await open(b,'2026-12-01T09:00:00-03:00',{settings:seed(),wakeStatus:{wakeLog:scan,check:true,checkState:'',checkAt:0,checkDue:0,checkLog:'2026-12-01|'+T('07:28')+'|'+T('07:31')+'|miss'}});
   L=await ladder(p);
