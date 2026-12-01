@@ -173,6 +173,19 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .ladder-hist .m{color:var(--urgent)}
 #focusRow{cursor:pointer}
 body.fp-open{overflow:hidden}
+/* Desk mode: black, the order and one big countdown, for the phone on its charger */
+.deskgo{margin-left:auto}
+.desk{position:fixed;inset:0;z-index:70;background:#000;color:#D5DCE2;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px calc(env(safe-area-inset-bottom,0px) + 44px);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.desk[hidden]{display:none}
+.desk-in{width:100%;max-width:44rem;text-align:center;display:grid;gap:.9rem;transition:transform 2s ease}
+.desk-k{margin:0;font:700 .8rem/1 var(--font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--c,#8AAEFF)}
+.desk-t{margin:0;font:800 clamp(1.8rem,8vw,3.2rem)/1.02 var(--font-display);text-transform:uppercase;letter-spacing:.01em;color:#F3F6F9;text-wrap:balance;overflow-wrap:anywhere}
+.desk-left{margin:.3rem 0 0;font:600 min(21vw,34vh,11rem)/.95 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#F3F6F9}
+.desk-bar{height:4px;background:#1B2228;border-radius:2px;overflow:hidden}
+.desk-bar span{display:block;height:100%;width:0;background:var(--c,#8AAEFF);transition:width 1s linear}
+.desk-r,.desk-n{margin:0;font:500 1rem/1.3 var(--font-mono);font-variant-numeric:tabular-nums;color:#8D99A4}
+.desk-n b{color:#D5DCE2;font:700 1rem/1.3 var(--font-body)}
+.desk-x{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin:0;text-align:center;font:700 .66rem/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:#4A5560}
 .fpage{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;color:#F3F6F9;background:linear-gradient(var(--sky1,#0B1630),var(--sky2,#1E2F57) 70%);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .fp-top{display:flex;align-items:center;justify-content:space-between}
 .fp-k{font:700 .74rem/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;opacity:.85}
@@ -393,7 +406,7 @@ details .checks{margin-top:.3rem}
         <div id="nowChecks" hidden></div>
         <div id="nowScore" hidden></div>
       </article>
-      <p class="next" id="nextRow" style="--c:var(--cat-meal)"><span class="k">Next</span><span class="dot" aria-hidden="true"></span><time id="nextTime">12:00</time><b id="nextTitle">Lunch and a walk</b></p>
+      <p class="next" id="nextRow" style="--c:var(--cat-meal)"><span class="k">Next</span><span class="dot" aria-hidden="true"></span><time id="nextTime">12:00</time><b id="nextTitle">Lunch and a walk</b><button type="button" class="sbtn deskgo" id="deskBtn">Desk mode</button></p>
       <div class="trackers" id="trackers">
         <div class="trk" id="focusRow" role="group" aria-label="Focus sessions" hidden style="--c:var(--cat-study)">
           <span class="trk-k"><i aria-hidden="true"></i><span id="focusLabel">Focus</span></span>
@@ -578,6 +591,7 @@ details .checks{margin-top:.3rem}
             <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
             <dt>Sunday</dt><dd>Weekly reset 16:30 · prep Monday's study 18:00 · call someone 18:30</dd>
             <dt>Holidays</dt><dd>National holidays and 20 September run as days off. Mark any other day in the Day tab.</dd>
+            <dt>Desk mode</dt><dd>On the Now tab, next to what comes next: the current order and its countdown on a black screen, for the phone on its charger · the screen stays on · tap to leave · it closes when Sleep starts</dd>
             <dt>Events</dt><dd>A one-off appointment goes in the Day tab: Add an event · it replaces the blocks in that window, on that day only · count the trip there and back · the wake-up block always stays</dd>
             <dt>Yearly</dt><dd>Dentist in March and September · full checkup in March · income tax return in April</dd>
           </dl>
@@ -603,6 +617,17 @@ details .checks{margin-top:.3rem}
   <button type="button" id="tab-plan">Plan</button>
 </nav>
 
+<section class="desk" id="deskPage" aria-label="Desk mode. Tap anywhere to leave." hidden>
+  <div class="desk-in" id="deskIn">
+    <p class="desk-k" id="deskCat">Work</p>
+    <h2 class="desk-t" id="deskTitle">Work</h2>
+    <p class="desk-left" id="deskLeft">1:48:00</p>
+    <div class="desk-bar" aria-hidden="true"><span id="deskBar"></span></div>
+    <p class="desk-r"><span id="deskRange">10:00–12:00</span> · now <span id="deskClock">10:12</span></p>
+    <p class="desk-n" id="deskNext"></p>
+  </div>
+  <p class="desk-x">Tap to leave</p>
+</section>
 <section class="fpage" id="focusPage" aria-label="Focus" hidden>
   <div class="fp-top"><span class="fp-k" id="fpKicker">Focus</span><button type="button" class="fp-x" id="fpClose" aria-label="Close">&#215;</button></div>
   <div class="fp-clock"><span class="fp-time" id="fpTime"></span><span class="fp-sub" id="fpSub"></span></div>
@@ -1210,7 +1235,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=38;
+var APP_VERSION=39;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1334,9 +1359,9 @@ function sfx(name){
 
 /* Keep the screen on while the page is open. */
 var SCREEN=NATIVE?((CAP.Plugins&&CAP.Plugins.Screen)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("Screen"):null)):null;
-var lock=null,canWake=NATIVE?!!SCREEN:("wakeLock" in navigator);
+var lock=null,canWake=NATIVE?!!SCREEN:("wakeLock" in navigator),desk={open:false,shift:-1};
 function requestWake(){
-  if(!canWake||!settings.awake||document.hidden||lock) return;
+  if(!canWake||!(settings.awake||desk.open)||document.hidden||lock) return;
   if(NATIVE){
     lock={app:true};
     try{SCREEN.keepOn({on:true}).then(renderTools,function(){lock=null;renderTools();});}catch(e){lock=null;}
@@ -2222,6 +2247,50 @@ function closeFocusPage(){
   try{history.replaceState(null,"","#"+state.view);}catch(e){}
 }
 
+/* Desk mode: a black page with the current order and one big countdown, for the phone on its charger.
+   The screen stays on while it is open, and the block shifts a few pixels each minute so nothing burns in.
+   It closes by itself when Sleep starts, so the screen can go dark for the night. */
+function renderDesk(now,r){
+  if(!desk.open) return;
+  if(!r||r.block.key==="sleep"){closeDesk();return;}
+  var b=r.block,left=Math.max(0,b.endAt-now),total=b.endAt-b.startAt,nx=$("deskNext"),m=now.getMinutes();
+  $("deskPage").style.setProperty("--c",WIDGET_COLORS[b.cat]||"#8AAEFF");
+  $("deskCat").textContent=CAT[b.cat]||"";
+  $("deskTitle").textContent=b.title;
+  $("deskLeft").textContent=countdown(left);
+  $("deskBar").style.width=(Math.max(0,Math.min(1,1-left/total))*100).toFixed(2)+"%";
+  $("deskRange").textContent=hhmm(b.startAt)+"–"+hhmm(b.endAt);
+  $("deskClock").textContent=hhmm(now);
+  nx.textContent="";
+  if(r.next) nx.append(document.createTextNode("Next "+hhmm(r.next.startAt)+" "),el("b",null,r.next.title));
+  if(m!==desk.shift){desk.shift=m;$("deskIn").style.transform="translate("+((m*7)%25-12)+"px,"+((m*11)%25-12)+"px)";}
+}
+function openDesk(push){
+  if(desk.open) return;
+  var now=new Date(),r=findNow(now,settings);
+  if(!r||r.block.key==="sleep") return;
+  desk.open=true;desk.shift=-1;
+  $("deskPage").hidden=false;
+  document.body.classList.add("fp-open");
+  if(push){try{history.pushState({desk:1},"","#desk");}catch(e){}}
+  requestWake();
+  renderDesk(now,r);
+}
+function hideDesk(){
+  if(!desk.open) return;
+  desk.open=false;
+  $("deskPage").hidden=true;
+  if(!fp.open) document.body.classList.remove("fp-open");
+  if(!settings.awake) releaseWake();
+  renderTools();
+}
+function closeDesk(){
+  if(!desk.open) return;
+  if(history.state&&history.state.desk){try{history.back();return;}catch(e){}}
+  hideDesk();
+  try{history.replaceState(null,"","#"+state.view);}catch(e){}
+}
+
 /* Water: a cup about every hour, logged with + Cup. */
 var W_KEY="ood.water.v1",waterLog=load(W_KEY,null)||{},WATER={every:60,cup:200,goal:10,endH:20};
 (function(){var cut=ymd(addDays(new Date(),-21));Object.keys(waterLog).forEach(function(k){if(k<cut) delete waterLog[k];});})();
@@ -2331,6 +2400,7 @@ function renderAll(now,animate){
   focusAdvance(now.getTime());
   renderFocus(now,r);
   if(fp.open) renderFocusPage(now);
+  renderDesk(now,r);
   earlier.all=false;
   renderEarlier(now);
   state.lastKey=r?r.block.day+"/"+r.block.key:"";
@@ -2392,6 +2462,7 @@ function tick(){
     var fa=focusAdvance(now.getTime());
     renderFocus(now,r);
     if(fp.open) renderFocusPage(now);
+    renderDesk(now,r);
     if(fa){
       if(!fa.late&&!document.hidden){
         if(fa.ev==="break"){sfx("block");var fr=$("focusRow");if(!fr.hidden) burst(center(fr).x,center(fr).y,["var(--cat-home)"],10,{power:60,gravity:20,size:6});}
@@ -2441,7 +2512,9 @@ $("focusRow").addEventListener("click",function(){sfx("tap");openFocusPage(true)
 $("fpClose").addEventListener("click",function(){sfx("tap");closeFocusPage();});
 $("fpGo").addEventListener("click",startFocus);
 $("fpStop").addEventListener("click",stopFocus);
-window.addEventListener("popstate",function(){if(fp.open&&location.hash!=="#focus") hideFocusPage();});
+window.addEventListener("popstate",function(){if(fp.open&&location.hash!=="#focus") hideFocusPage();if(desk.open&&location.hash!=="#desk") hideDesk();});
+$("deskBtn").addEventListener("click",function(){sfx("tap");openDesk(true);});
+$("deskPage").addEventListener("click",function(){sfx("tap");closeDesk();});
 $("waterUndo").addEventListener("click",undoCup);
 $("wtPause").addEventListener("click",pauseOrResume);
 $("wtStop").addEventListener("click",stopTimer);
@@ -3098,6 +3171,7 @@ renderAll(new Date(),false);
 showPane(settings.planPane,false);
 show((location.hash||"").replace("#",""),false);
 if(location.hash==="#focus") openFocusPage(false);
+if(location.hash==="#desk") openDesk(false);
 requestWake();
 setInterval(tick,1000);
 })();
