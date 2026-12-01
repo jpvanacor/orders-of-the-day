@@ -129,5 +129,23 @@ ok(s.train.plan===3&&s.train.done===1,'weekScore training count '+JSON.stringify
   const third=L.timeline(new Date(2026,11,20),st).filter(b=>b.key==='weekly')[0];
   ok(third&&third.items.some(i=>i.id==='weekly.obackup'&&/Plan tab, Settings, Backup/.test(i.text)),'the monthly backup order points to Plan, Settings, Backup');
 }
+// The week's blocks, for the history: [skipped, planned] per block that ended with a checklist of its own.
+{
+  const st={officeDays:[],overrides:{},dayMarks:{},alarm:true,ladder:{level:0,prev:0,from:'',wins:0,last:'',hist:{}}};
+  const sun=new Date(2026,11,6,23,59,59);
+  let w=L.weekScore(sun,st,{'2026-11-30':['study.phone','wake.scan'],'2026-12-01':['study.anki'],'2026-12-03':['snack.am']},{});
+  // Study blocks in a week of home days: 5 mornings, 4 evenings (Mon-Thu), 2 on Saturday, 1 on Sunday
+  ok(w.blocks.Study&&w.blocks.Study[1]===12&&w.blocks.Study[0]===10,'a full week has 12 study blocks with a checklist, 10 skipped when 2 were ticked: '+JSON.stringify(w.blocks.Study));
+  ok(w.blocks['Wake up'][1]===7&&w.blocks['Wake up'][0]===6&&w.blocks.Work===undefined,'wake-ups 6 of 7 skipped; Work has no checklist of its own, so it is not counted: '+JSON.stringify(w.blocks['Wake up']));
+  ok(w.skipped.length===3&&w.skipped.every(x=>w.blocks[x[0]][0]===x[1]),'the top three come from the same counts');
+  // flags: 3 of the last 4 weeks, planned twice or more, skipped at least half the time
+  const wk=(a,b,c)=>({blocks:{'House reset':a,'Study':b,'Weekly reset':c}});
+  ok(L.weekFlags([wk([3,5],[1,12],[1,1]),wk([4,5],[2,12],[1,1])]).length===0,'two weeks are not enough to flag anything');
+  let f=L.weekFlags([wk([3,5],[1,12],[1,1]),wk([4,5],[2,12],[1,1]),wk([1,5],[0,12],[1,1]),wk([5,5],[6,12],[0,1])]);
+  ok(f.length===1&&f[0].name==='House reset'&&f[0].skipped===13&&f[0].planned===20,'skipped half or more in 3 of 4 weeks is flagged, with the totals: '+JSON.stringify(f));
+  f=L.weekFlags([wk([2,5],[6,12],[1,1]),wk([4,5],[6,12],[1,1]),wk([1,5],[7,12],[1,1]),wk([5,5],[1,12],[1,1]),wk([5,5],[12,12],[1,1])]);
+  ok(f.length===1&&f[0].name==='Study','only the last 4 weeks count, and a block planned once a week is never flagged: '+JSON.stringify(f));
+  ok(L.weekFlags(null).length===0&&L.weekFlags([{},{},{blocks:null}]).length===0,'missing data flags nothing');
+}
 console.log(`${days} days, ${checks} checks, ${fails} fails`);
 for(const m of seen.values()) console.log('  FAIL',m);

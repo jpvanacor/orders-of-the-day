@@ -253,6 +253,9 @@ body.fp-open{overflow:hidden}
 .tile{border:1px solid var(--line);border-radius:4px;padding:.65rem .55rem;display:grid;gap:.35rem;background:var(--surface);min-width:0}
 .tile b{font:600 1.2rem/1 var(--font-mono);font-variant-numeric:tabular-nums}
 .tile small{font:700 .72rem/1.25 var(--font-body);color:var(--muted)}
+.hist{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:.5rem .9rem;align-items:baseline;font:500 .82rem/1.2 var(--font-mono);font-variant-numeric:tabular-nums;margin:.2rem 0 .8rem}
+.hist-h{font:700 .66rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.hist-w{font-weight:600}
 .sc-k{margin:0;font:700 .72rem/1.4 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
 .sc-skip{margin:0;font-weight:700;max-width:62ch}
 #nowScore{border-top:1px solid var(--line);padding:.9rem 1.1rem 1rem}
@@ -478,6 +481,10 @@ details .checks{margin-top:.3rem}
         <section class="sec" id="scoreSec">
           <h2>This week</h2>
           <div id="planScore"></div>
+        </section>
+        <section class="sec" id="histSec">
+          <h2>Last weeks</h2>
+          <div id="histBox"></div>
         </section>
         <section class="sec">
           <h2>This month <span class="sub-h" id="monthName">October 2026</span></h2>
@@ -1196,7 +1203,7 @@ function monthSpecials(date,settings){
    the snacks have their own count. */
 function weekScore(now,settings,checks,focusLog){
   var today=startOfDay(now),mon=addDays(today,-mod(today.getDay()-1,7));
-  var train={plan:0,done:0},study={plan:0,done:0},snacks={plan:0,done:0},items={all:0,done:0},skipped={},focused=0;
+  var train={plan:0,done:0},study={plan:0,done:0},snacks={plan:0,done:0},items={all:0,done:0},skipped={},blocks={},focused=0;
   for(var d=mon;d<=today;d=addDays(d,1)){
     var got=(checks&&checks[ymd(d)])||[];
     timeline(d,settings).forEach(function(b){
@@ -1214,7 +1221,12 @@ function weekScore(now,settings,checks,focusLog){
       var t=b.items.filter(function(i){return /\.(session|circuit)$/.test(i.id);})[0];
       if(t){train.plan++;if(has(t)) train.done++;}
       var own=b.items.filter(function(i){return typeof i.at!=="number";});
-      if(ended&&own.length&&!own.some(has)){var name=b.title.split(":")[0];skipped[name]=(skipped[name]||0)+1;}
+      /* blocks: for every block with a checklist of its own that ended, [times skipped, times planned]. */
+      if(ended&&own.length){
+        var name=b.title.split(":")[0],rec=blocks[name]||(blocks[name]=[0,0]);
+        rec[1]++;
+        if(!own.some(has)){rec[0]++;skipped[name]=(skipped[name]||0)+1;}
+      }
     });
     ((focusLog&&focusLog[ymd(d)])||[]).forEach(function(x){
       if(!x||x.c!=="study") return;
@@ -1224,7 +1236,25 @@ function weekScore(now,settings,checks,focusLog){
   }
   study.done=Math.max(0,Math.round(focused/60000));
   var top=Object.keys(skipped).map(function(k){return [k,skipped[k]];}).sort(function(a,b){return b[1]-a[1]||(a[0]<b[0]?-1:1);}).slice(0,3);
-  return {from:mon,to:today,train:train,study:study,snacks:snacks,items:items,skipped:top};
+  return {from:mon,to:today,train:train,study:study,snacks:snacks,items:items,skipped:top,blocks:blocks};
+}
+/* Pruning: the blocks to change or drop. recs: the finished weeks, newest first, each with blocks {name:[skipped,planned]}.
+   A block is flagged when, in at least 3 of the last 4 weeks, it was planned twice or more and skipped at least half the time. */
+function weekFlags(recs){
+  var last=(recs||[]).slice(0,4),names={},out=[];
+  if(last.length<3) return out;
+  last.forEach(function(r){Object.keys((r&&r.blocks)||{}).forEach(function(n){names[n]=1;});});
+  Object.keys(names).forEach(function(n){
+    var weeks=0,skip=0,plan=0;
+    last.forEach(function(r){
+      var b=r&&r.blocks&&r.blocks[n];
+      if(!b||!(b[1]>=2)) return;
+      skip+=b[0];plan+=b[1];
+      if(b[0]*2>=b[1]) weeks++;
+    });
+    if(weeks>=3) out.push({name:n,skipped:skip,planned:plan});
+  });
+  return out.sort(function(a,b){return b.skipped/b.planned-a.skipped/a.planned||(a.name<b.name?-1:1);});
 }
 </script>
 
@@ -1235,7 +1265,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=39;
+var APP_VERSION=40;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1263,6 +1293,7 @@ var checks=load(C_KEY,null)||{};
 var T_KEY="ood.timer.v1",timer=load(T_KEY,null),stopArm=0;
 if(typeof settings.timerTarget!=="number") settings.timerTarget=430;
 syncFlow(new Date());
+var urgentWas=settings.urgent&&settings.urgent.from&&settings.urgent.until?{from:settings.urgent.from,until:settings.urgent.until}:null;
 (function prune(){
   var cut=ymd(addDays(new Date(),-21));
   Object.keys(checks).forEach(function(k){if(k<cut) delete checks[k];});
@@ -1849,6 +1880,7 @@ function renderPlan(now){
   });
   $("bookMonth").textContent=bookOfMonth(now);
   renderScore($("planScore"),now);
+  renderHistory();
   renderTune(now);
   renderTools();
 }
@@ -1899,6 +1931,9 @@ function renderScore(box,now){
   box.append(el("p","sc-k","Since "+shortDay(s.from)),grid,
     el("p","sc-skip",s.skipped.length?"Most skipped: "+s.skipped.map(function(x){return x[0]+" ×"+x[1];}).join(" · "):"Nothing skipped so far."),
     el("p","hint","Study counts the minutes you spend in focus sessions during study blocks: start one from the Focus row. A skipped block is one that ended with nothing on its checklist ticked."));
+  /* Sunday's weekly reset also names the blocks to change or drop (the Plan tab has them under Last weeks). */
+  var flags=box.id==="nowScore"?historyFlags():[];
+  if(flags.length) box.append(el("p","sc-skip",flagText(flags)));
 }
 function renderDayBar(now){
   var c=dayContext(now,settings),bar=$("dayBar"),txt=null,col=null;
@@ -2295,6 +2330,64 @@ function closeDesk(){
 var W_KEY="ood.water.v1",waterLog=load(W_KEY,null)||{},WATER={every:60,cup:200,goal:10,endH:20};
 (function(){var cut=ymd(addDays(new Date(),-21));Object.keys(waterLog).forEach(function(k){if(k<cut) delete waterLog[k];});})();
 function cupsOn(key){return waterLog[key]||[];}
+
+/* History: when a week is over, what got done in it is kept (ood.history.v1, by its Monday), for eight weeks.
+   A week: {study:[focus min, planned min], train:[done, planned], snacks:[done, due], cups, items:[ticked, all],
+   wake:[wins, mornings with an alarm], blocks:{name:[skipped, planned]}}. */
+var H_KEY="ood.history.v1",weekHist=load(H_KEY,null)||{};
+function historyRecord(mon,st){
+  var end=new Date(mon.getFullYear(),mon.getMonth(),mon.getDate()+6,23,59,59,999),cups=0,wins=0,mornings=0,any=false;
+  for(var i=0;i<7;i++){
+    var k=ymd(addDays(mon,i)),h=settings.ladder.hist[k];
+    cups+=cupsOn(k).length;
+    if(h){mornings++;if(h.r==="win") wins++;}
+    if(h||(checks[k]&&checks[k].length)||(focusLog[k]&&focusLog[k].length)||cupsOn(k).length) any=true;
+  }
+  /* A week with no trace at all (before the app was installed) is not a week of zeros: it is left out. */
+  if(!any) return null;
+  var s=weekScore(end,st,checks,focusLog);
+  return {study:[s.study.done,s.study.plan],train:[s.train.done,s.train.plan],snacks:[s.snacks.done,s.snacks.plan],cups:cups,items:[s.items.done,s.items.all],wake:[wins,mornings],blocks:s.blocks};
+}
+/* Closes the last two weeks if they are not in yet (the ticks of older ones are gone). True when one was added. */
+function historyClose(now,st){
+  var mon=addDays(startOfDay(now),-mod(now.getDay()-1,7)),added=false;
+  [2,1].forEach(function(n){
+    var m=addDays(mon,-7*n),k=ymd(m);
+    if(weekHist[k]) return;
+    var rec=historyRecord(m,st||settings);
+    if(rec){weekHist[k]=rec;added=true;}
+  });
+  if(added){
+    var h={};
+    Object.keys(weekHist).sort().slice(-8).forEach(function(k){h[k]=weekHist[k];});
+    weekHist=h;
+    save(H_KEY,weekHist);
+  }
+  return added;
+}
+function historyFlags(){
+  return weekFlags(Object.keys(weekHist).sort().reverse().map(function(k){return weekHist[k];}));
+}
+function flagText(flags){
+  return "Skipped half the time or more in 3 of the last 4 weeks: "+flags.map(function(f){return f.name+" ("+f.skipped+" of "+f.planned+")";}).join(" · ")+". Change them or drop them.";
+}
+function renderHistory(){
+  var box=$("histBox"),keys=Object.keys(weekHist).sort().reverse();
+  box.textContent="";
+  if(!keys.length){box.append(el("p","hint","No finished week yet. The first one shows here on Monday."));return;}
+  var t=el("div","hist");
+  ["Week of","Study","Gym","Wake","Snacks"].forEach(function(h){t.append(el("span","hist-h",h));});
+  keys.forEach(function(k){
+    var r=weekHist[k],d=keyDate(k);
+    t.append(el("span","hist-w",d.getDate()+" "+MON[d.getMonth()]),el("span",null,fmtH(r.study[0])+" / "+fmtH(r.study[1])),el("span",null,r.train[0]+"/"+r.train[1]),
+      el("span",null,r.wake[1]?r.wake[0]+"/"+r.wake[1]:"–"),el("span",null,r.snacks[0]+"/"+r.snacks[1]));
+  });
+  box.append(t);
+  var flags=historyFlags();
+  if(flags.length) box.append(el("p","sc-skip",flagText(flags)));
+  box.append(el("p","hint","Study is focus time against planned study time. Wake is wins against mornings with an alarm. Eight weeks are kept."));
+}
+historyClose(new Date(),urgentWas?Object.assign({},settings,{urgent:urgentWas}):settings);
 function waterStart(tl){return tl[0].ctx.sick?tl[0].startAt:tl[0].endAt;}
 function waterNext(now){
   var key=ymd(now),log=cupsOn(key),tl=timeline(now,settings);
@@ -2444,7 +2537,7 @@ function showPane(pane,animate){
 function tick(){
   /* A waiting work timer moves the end of work, and the evening with it. */
   var now=new Date(),flow=syncFlow(now),r=findNow(now,settings),key=r?r.block.day+"/"+r.block.key:"",day=ymd(now);
-  if(day!==state.lastDay) state.selected=null;
+  if(day!==state.lastDay){state.selected=null;historyClose(now);}
   if(key!==state.lastKey||day!==state.lastDay||flow){
     var changed=state.lastKey!==null&&key!==state.lastKey;
     renderAll(now,changed);
@@ -3050,7 +3143,7 @@ if(WA){
    Android app: saved and opened through Android's file picker (OrdersBackup plugin). Web: a download and a file input.
    Restoring replaces what is stored and starts the app again, so nothing in memory can write over it. */
 var BK=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersBackup)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("OrdersBackup"):null)):null;
-var BACKUP_KEYS=[S_KEY,C_KEY,T_KEY,W_KEY,F_KEY,FL_KEY];
+var BACKUP_KEYS=[S_KEY,C_KEY,T_KEY,W_KEY,F_KEY,FL_KEY,H_KEY];
 var backup={picked:null,msg:"",bad:false};
 function backupText(){
   save(S_KEY,settings);save(C_KEY,checks);

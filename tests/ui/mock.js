@@ -16,6 +16,7 @@ module.exports=async function(ctx,at,opts){
         ladder:{level:0,prev:0,from:'',wins:0,last:'',hist:{}}},opts.settings||{})));
       if(opts.checks) localStorage.setItem('ood.checks.v1',JSON.stringify(opts.checks));
       if(opts.focusLog) localStorage.setItem('ood.focuslog.v1',JSON.stringify(opts.focusLog));
+      if(opts.history) localStorage.setItem('ood.history.v1',JSON.stringify(opts.history));
     }
     if(opts.native===false) return;
     const st={enabled:true,practice:true,next:0,workAt:0,wakeLog:'',ringing:false,exact:true,fullScreen:true,notifications:true,camera:true};

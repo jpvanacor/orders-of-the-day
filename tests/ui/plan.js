@@ -28,10 +28,10 @@ const part=async(p,name)=>{await p.click('#planMark [data-pane="'+name+'"]');awa
   let p=await open(b,'2026-12-01T09:00:00-03:00',{checks,focusLog});
   const where=await p.evaluate(()=>({all:document.querySelectorAll('#view-plan .sec').length,
     week:document.querySelectorAll('#pane-week>.sec').length,settings:document.querySelectorAll('#pane-settings>.sec').length,ref:document.querySelectorAll('#pane-ref>.sec').length}));
-  ok(where.all===13&&where.week===3&&where.settings===8&&where.ref===2,'every section sits in one part: '+JSON.stringify(where));
+  ok(where.all===14&&where.week===4&&where.settings===8&&where.ref===2,'every section sits in one part: '+JSON.stringify(where));
   await p.click('#tab-plan');await p.waitForTimeout(400);
   let s=await seen(p);
-  ok(s.pressed.join()==='Week'&&s.heads.join(' | ')==='This week | This month | Urgent mode','it opens on Week: '+s.heads.join(' | '));
+  ok(s.pressed.join()==='Week'&&s.heads.join(' | ')==='This week | Last weeks | This month | Urgent mode','it opens on Week: '+s.heads.join(' | '));
   let t=await tiles(p);
   ok(t.length===5,'five tiles: '+t.join(' / '));
   ok(t[0]==='2 of 2 training sessions','training: '+t[0]);
