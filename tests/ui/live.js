@@ -34,7 +34,7 @@ const lnTitles=p=>p.evaluate(()=>window.__sched.map(n=>n.title));
   let t=await lnTitles(p);
   ok(!t.includes('Gym')&&!t.includes('Study')&&!t.some(x=>/^In 5 min: (?!work time)/.test(x)),'ordinary notifications no longer include block starts or their heads-ups');
   ok(t.includes('Snack time')&&t.includes('Leave the gym')&&t.includes('Drink a cup of water')&&t.includes('Open Orders today'),'snacks, the gym alert, water and the keep-open reminder are still ordinary notifications ('+t.length+' in all)');
-  await p.click('#tab-plan');await p.waitForTimeout(400);
+  await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(400);
   ok(!(await p.$eval('#liveRow',e=>e.hidden))&&(await p.$eval('#liveTog',e=>e.textContent))==='On','the switch shows On');
   console.log('       status: '+await p.$eval('#notifStatus',e=>e.textContent));
   await p.screenshot({path:OUT+'/l-plan.png',clip:{x:0,y:0,width:412,height:915}});
@@ -73,7 +73,7 @@ const lnTitles=p=>p.evaluate(()=>window.__sched.map(n=>n.title));
   await p.waitForTimeout(1500);
   t=await lnTitles(p);
   ok(t.includes('Gym')&&t.some(x=>/^In 5 min: Gym/.test(x)),'fallback: every block gets its own notification ('+t.length+')');
-  await p.click('#tab-plan');await p.waitForTimeout(300);
+  await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(300);
   ok(!(await p.$eval('#liveNote',e=>e.hidden)),'and the Plan tab says so');
   ok(p.errs.length===0,'no page errors');
 

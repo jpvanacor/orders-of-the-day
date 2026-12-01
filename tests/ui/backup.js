@@ -14,7 +14,7 @@ const stored=p=>p.evaluate(()=>{const o={};for(const k of ['ood.settings.v1','oo
   let p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(String(e)));
   await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(1200);
   await p.evaluate(()=>localStorage.setItem('ood.focuslog.v1',JSON.stringify({'2026-12-01':[{s:1,e:2,c:'study',d:1}]})));
-  await p.click('#tab-plan');await p.waitForTimeout(300);
+  await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(300);
   ok(/No backup saved yet/.test(await p.$eval('#backupStatus',e=>e.textContent)),'status: '+await p.$eval('#backupStatus',e=>e.textContent));
   const [dl]=await Promise.all([p.waitForEvent('download'),p.click('#backupSave')]);
   const file=path.join(OUT,'bk-'+dl.suggestedFilename());await dl.saveAs(file);
@@ -24,7 +24,7 @@ const stored=p=>p.evaluate(()=>{const o={};for(const k of ['ood.settings.v1','oo
   ok(/Last backup saved: Tue 1 December, 11:20/.test(await p.$eval('#backupStatus',e=>e.textContent)),'status: '+await p.$eval('#backupStatus',e=>e.textContent));
   // change things, then bring the backup back
   await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('ood.settings.v1'));s.ladder.level=55;s.officeDays=[1,2];localStorage.setItem('ood.settings.v1',JSON.stringify(s));localStorage.setItem('ood.checks.v1',JSON.stringify({'2026-12-01':['x.y']}));localStorage.removeItem('ood.focuslog.v1');});
-  await p.reload();await p.waitForTimeout(1200);await p.click('#tab-plan');await p.waitForTimeout(300);
+  await p.reload();await p.waitForTimeout(1200);await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(300);
   ok((await stored(p))['ood.settings.v1'].ladder.level===55,'(data changed: ladder 55, other ticks, no focus history)');
   // a wrong file first
   const bad=path.join(OUT,'bk-bad.json');fs.writeFileSync(bad,'{"hello":1}');
@@ -47,7 +47,7 @@ const stored=p=>p.evaluate(()=>{const o={};for(const k of ['ood.settings.v1','oo
   ok(st['ood.settings.v1'].ladder.level===20&&JSON.stringify(st['ood.settings.v1'].officeDays)==='[3]'&&st['ood.settings.v1'].timerTarget===445,'after the restore: ladder 20, office Wednesday, timer 7h25');
   ok(Object.keys(st['ood.checks.v1']).length===3&&st['ood.checks.v1']['2026-11-30'].includes('early.session')&&!JSON.stringify(st['ood.checks.v1']).includes('x.y'),'the ticks are the backup\'s');
   ok(st['ood.focuslog.v1']&&st['ood.focuslog.v1']['2026-12-01'].length===1,'the focus history is back');
-  await p.click('#tab-plan');await p.waitForTimeout(300);
+  await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(300);
   ok(errs.length===0,'no page errors'+(errs.length?': '+errs.join(' | '):''));
 
   // ---------- Android app (mocked picker)
@@ -56,13 +56,13 @@ const stored=p=>p.evaluate(()=>{const o={};for(const k of ['ood.settings.v1','oo
   await mock(ctx,'2026-12-01T11:20:00-03:00',{settings:seed.settings,checks:seed.checks});
   p=await ctx.newPage();const errs2=[];p.on('pageerror',e=>errs2.push(String(e)));
   await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(1800);
-  await p.click('#tab-plan');await p.waitForTimeout(300);
+  await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(300);
   await p.click('#backupSave');await p.waitForTimeout(500);
   const sent=await p.evaluate(()=>window.__bk);
   ok(sent&&sent.name==='orders-backup-2026-12-01.json'&&JSON.parse(sent.text).data['ood.settings.v1'].ladder.level===20,'Save hands the file to the picker plugin: '+(sent&&sent.name));
   ok(/Last backup saved/.test(await p.$eval('#backupStatus',e=>e.textContent)),'status: '+await p.$eval('#backupStatus',e=>e.textContent));
   await p.evaluate(()=>{const s=JSON.parse(localStorage.getItem('ood.settings.v1'));s.ladder.level=5;localStorage.setItem('ood.settings.v1',JSON.stringify(s));});
-  await p.reload();await p.waitForTimeout(1800);await p.click('#tab-plan');await p.waitForTimeout(300);
+  await p.reload();await p.waitForTimeout(1800);await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(300);
   await p.click('#backupLoad');await p.waitForTimeout(500);
   ok(/This backup is from Tue 1 December/.test(await p.$eval('#backupStatus',e=>e.textContent)),'Restore reads the picked file: '+(await p.$eval('#backupStatus',e=>e.textContent)).slice(0,70));
   await Promise.all([p.waitForNavigation(),p.click('#backupGo')]);await p.waitForTimeout(2200);

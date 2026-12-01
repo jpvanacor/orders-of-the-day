@@ -98,5 +98,36 @@ for(const office of [[],[3],[1,3,5]]){
 }
 const s=L.weekScore(new Date(2026,10,18,12,0),{officeDays:[3],overrides:{},dayMarks:{},alarm:true,ladder:{level:30,prev:30,from:'',wins:0,last:'',hist:{}}},{'2026-11-16':['early.go','early.session','early.back']});
 ok(s.train.plan===3&&s.train.done===1,'weekScore training count '+JSON.stringify(s.train));
+
+// The week score: Tuesday 1 December 2026, 15:00, home days, at the 06:45 goal.
+{
+  const st={officeDays:[],overrides:{},dayMarks:{},alarm:true,ladder:{level:0,prev:0,from:'',wins:0,last:'',hist:{}}},at=(d,h,m)=>new Date(2026,11,d,h,m).getTime();
+  const now=new Date(2026,11,1,15,0);
+  // Monday: study 08:45-10:00 (75), evening study 20:20-20:50 (30), prep 20:50-21:20 (30). Tuesday so far: study 08:45-10:00 (75).
+  let w=L.weekScore(now,st,{},{});
+  ok(w.study.plan===75+30+30+75&&w.study.done===0,'study planned so far is 3h30, none focused: '+JSON.stringify(w.study));
+  ok(w.snacks.plan===3+1&&w.snacks.done===0,'snacks due so far: 3 on Monday, 1 on Tuesday: '+JSON.stringify(w.snacks));
+  ok(!w.skipped.some(x=>x[0]==='Work'),'Work is not "skipped" for an unticked snack: '+JSON.stringify(w.skipped));
+  ok(!w.skipped.some(x=>x[0]==='Snacks')&&w.skipped.length===3&&w.skipped.every(x=>x[1]>=1),'missed snacks stay in their own count, the list names three blocks: '+JSON.stringify(w.skipped));
+  // focus sessions: 50 min of study on Monday, 25 on Tuesday, one in a work block (not study), one still running
+  const log={'2026-11-30':[{s:at(0,8,45),e:at(0,9,35),c:'study',d:1},{s:1,e:60001,c:'work',d:1}],
+    '2026-12-01':[{s:at(1,9,0),e:at(1,9,25),c:'study',d:0},{s:at(1,14,50),e:at(1,15,30),c:'study',d:0}]};
+  w=L.weekScore(now,st,{},log);
+  ok(w.study.done===50+25+10,'study counts focus minutes, only in study blocks, a running session up to now: '+w.study.done);
+  // ticking the snack and a block's own list
+  w=L.weekScore(now,st,{'2026-11-30':['snack.am','snack.pm','snack.eve','study.phone'],'2026-12-01':['snack.am']},log);
+  ok(w.snacks.done===4&&w.snacks.plan===4,'ticked snacks count: '+JSON.stringify(w.snacks));
+  ok(w.skipped.filter(x=>x[0]==='Study').every(x=>x[1]<=2),'a study block with one item ticked is not skipped: '+JSON.stringify(w.skipped));
+  // a snack whose minute hasn't come is not due yet (16:00 on Tuesday, it is 15:00)
+  ok(L.weekScore(new Date(2026,11,1,10,29),st,{},{}).snacks.plan===3&&L.weekScore(new Date(2026,11,1,10,30),st,{},{}).snacks.plan===4,'a snack is due from its own minute');
+  // the gym's "leave" item has its own time too: an unticked one never makes the Gym block skipped by itself
+  w=L.weekScore(now,st,{'2026-12-01':['early.go','early.session']},{});
+  ok(!w.skipped.some(x=>x[0]==='Gym'&&x[1]>1),'a gym with its workout ticked is not skipped: '+JSON.stringify(w.skipped));
+  // a damaged entry, one with no end, and one that starts after "now" count nothing
+  ok(L.weekScore(now,st,{},{'2026-12-01':[null,{s:at(1,9,0),c:'study'},{s:at(1,16,0),e:at(1,16,30),c:'study'}]}).study.done===0,'damaged and future focus entries count nothing');
+  // the monthly backup order says where the button is
+  const third=L.timeline(new Date(2026,11,20),st).filter(b=>b.key==='weekly')[0];
+  ok(third&&third.items.some(i=>i.id==='weekly.obackup'&&/Plan tab, Settings, Backup/.test(i.text)),'the monthly backup order points to Plan, Settings, Backup');
+}
 console.log(`${days} days, ${checks} checks, ${fails} fails`);
 for(const m of seen.values()) console.log('  FAIL',m);

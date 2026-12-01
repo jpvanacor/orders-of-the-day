@@ -233,6 +233,7 @@ body.fp-open{overflow:hidden}
 .daymark{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 1rem}
 .daymark button:disabled{opacity:.4;cursor:default}
 .score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.5rem 0 .7rem}
+.score .tile:last-child:nth-child(odd){grid-column:1/-1}
 .tile{border:1px solid var(--line);border-radius:4px;padding:.65rem .55rem;display:grid;gap:.35rem;background:var(--surface);min-width:0}
 .tile b{font:600 1.2rem/1 var(--font-mono);font-variant-numeric:tabular-nums}
 .tile small{font:700 .72rem/1.25 var(--font-body);color:var(--muted)}
@@ -272,10 +273,12 @@ details .checks{margin-top:.3rem}
 @keyframes beacon{50%{box-shadow:0 0 0 .55rem color-mix(in srgb,var(--c) 8%,transparent)}}
 .rail.cascade .stop{animation:stopIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*25ms)}
 @keyframes stopIn{from{opacity:0;transform:translateX(-12px)}}
-.view.in{animation:viewIn .3s cubic-bezier(.2,.8,.2,1)}
+.view.in,.pane.in{animation:viewIn .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
 
 /* Plan */
+.planmark{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 1.5rem}
+.planmark button{padding-inline:.3rem}
 .sec{margin-bottom:1.9rem}
 .sec>h2{margin:0 0 .75rem;font:800 1.35rem/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
 .sub-h{font:500 .85rem/1 var(--font-mono);color:var(--muted);text-transform:none;letter-spacing:0}
@@ -415,124 +418,135 @@ details .checks{margin-top:.3rem}
     </section>
 
     <section id="view-plan" class="view" aria-label="Plan" hidden>
-      <section class="sec" id="urgentSec">
-        <h2>Urgent mode <span class="sub-h" id="urgentState">Off</span></h2>
-        <p class="hint" style="margin-top:0">For periods when work comes first. Work takes the study blocks, an extra hour on home-day evenings and about 6 hours of each weekend day. Sleep, meals, a short daily workout and your evenings off stay.</p>
-        <div id="urgentOff">
-          <p class="hs-k" style="margin-top:.9rem">Turn on until</p>
-          <div class="ends" id="urgentEnds"></div>
-          <label class="pick" for="urgentPick">Or pick the last day <input type="date" id="urgentPick"></label>
-        </div>
-        <div id="urgentOn" hidden>
-          <p class="ustatus" id="urgentStatus"></p>
-          <div class="btnrow"><button type="button" class="switch" id="urgentEnd">End urgent mode</button></div>
-          <label class="pick" for="urgentMove">Change the last day <input type="date" id="urgentMove"></label>
-        </div>
-      </section>
-      <section class="sec" id="scoreSec">
-        <h2>This week</h2>
-        <div id="planScore"></div>
-      </section>
-      <section class="sec">
-        <h2>Office days</h2>
-        <div class="toggles" id="officeDays"></div>
-        <p class="hint" id="officeHint"></p>
-      </section>
-      <section class="sec" id="alarmSec" hidden>
-        <h2>Wake alarm</h2>
-        <div class="switchrow"><span>Rings at your wake time: 06:45 on weekdays, 07:30 on weekends and days off, never on sick days. It only stops when you scan the code by the shower.</span><button type="button" class="switch" id="alarmTog" aria-pressed="false">Off</button></div>
-        <div class="ladder" id="ladder" hidden>
-          <div class="ladder-top"><span class="ladder-k">Wake ladder</span><span class="ladder-lv" id="ladderLevel"></span><span class="trk-btns"><button type="button" class="sbtn" id="ladderEarlier">Earlier</button><button type="button" class="sbtn" id="ladderLater">Later</button></span></div>
-          <div class="ladder-steps" id="ladderSteps" aria-hidden="true"></div>
-          <p class="hint" id="ladderText"></p>
-          <p class="ladder-hist" id="ladderHist"></p>
-        </div>
-        <div class="switchrow"><span>Practice mornings: a plain Stop button on the alarm screen, in case the code doesn't scan. Turn it off once scanning works.</span><button type="button" class="switch" id="alarmPracticeTog" aria-pressed="true">On</button></div>
-        <p class="hint" id="alarmStatus">Checking the alarm.</p>
-        <div class="btnrow"><button type="button" class="switch" id="alarmCam" hidden>Allow the camera</button><button type="button" class="switch" id="alarmFull" hidden>Allow full screen</button><button type="button" class="switch" id="alarmTest">Test in 10 s</button></div>
-        <p class="hint">The code to print: <a href="https://jpvanacor.github.io/orders-of-the-day/shower-code.pdf" target="_blank" rel="noopener">shower-code.pdf</a>. Tape it next to the shower, at eye level, in a plastic sleeve. Can't scan it? The alarm screen also takes a typed sentence.</p>
-      </section>
-      <section class="sec" id="notifSec" hidden>
-        <h2>Notifications</h2>
-        <div class="switchrow"><span>A notification when each block starts, even with the app closed</span><button type="button" class="switch" id="notifTog" aria-pressed="true">On</button></div>
-        <div class="switchrow" style="margin-top:.9rem" id="liveRow"><span>One live notification: it always shows the current block with a countdown, and a Done button that ticks its checklist. Off: a new notification for every block</span><button type="button" class="switch" id="liveTog" aria-pressed="true">On</button></div>
-        <p class="hint" id="liveNote" hidden>The live notification could not start, so each block gets its own notification for now.</p>
-        <div class="switchrow" style="margin-top:.9rem"><span>A quiet heads-up 5 minutes before each block</span><button type="button" class="switch" id="warnTog" aria-pressed="true">On</button></div>
-        <div class="switchrow" style="margin-top:.9rem"><span>Water: a cup (200 ml) about every hour, up to 10 a day, until 20:00</span><button type="button" class="switch" id="waterTog" aria-pressed="true">On</button></div>
-        <p class="hint" id="notifStatus">Checking notifications.</p>
-        <div class="btnrow"><button type="button" class="switch" id="notifAllow" hidden>Allow notifications</button><button type="button" class="switch" id="notifTest">Send a test</button></div>
-      </section>
-      <section class="sec">
-        <h2>This month <span class="sub-h" id="monthName">October 2026</span></h2>
-        <ul class="month" id="monthList"></ul>
-        <p class="hint">Book of the month: <span id="bookMonth">philosophy</span>. One non-study book, on paper.</p>
-      </section>
-      <section class="sec">
-        <h2>Every week</h2>
-        <dl class="ref">
-          <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · each evening, prep the next morning's study</dd>
-          <dt>Gym</dt><dd>Every weekday: 10 min there, 45 min of Fitbod, 10 min back · weekends: the gym or a walk</dd>
-          <dt>Work</dt><dd>Start the work timer when you sit down · work ends when the timer does and the evening follows it · bedtime doesn't move · the end rings for 30 seconds at most: tap its notification, wake the phone or open Orders to stop it sooner</dd>
-          <dt>House reset</dt><dd>Mon bathroom · Tue floors · Wed kitchen and laundry · Thu fold laundry and bedroom · Fri fridge and grocery list</dd>
-          <dt>Saturday</dt><dd>Roomba on, then groceries 13:00 · weekly cleaning 14:00, mop after the Roomba</dd>
-          <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
-          <dt>Sunday</dt><dd>Weekly reset 16:30 · prep Monday's study 18:00 · call someone 18:30</dd>
-          <dt>Holidays</dt><dd>National holidays and 20 September run as days off. Mark any other day in the Day tab.</dd>
-          <dt>Yearly</dt><dd>Dentist in March and September · full checkup in March · income tax return in April</dd>
-        </dl>
-      </section>
-      <section class="sec">
-        <h2>Rules</h2>
-        <ul class="rules">
-          <li>Missed a block? Drop it and do what the clock says now. Never try to catch up.</li>
-          <li>Dishes right after every meal. The sink is empty before bed.</li>
-          <li>Phone in the drawer for every study block.</li>
-          <li>No gaming, no series. Evenings are for people, books and sleep.</li>
-          <li>The phone charges across the room at night.</li>
-        </ul>
-      </section>
-      <section class="sec">
-        <h2>Sound and screen</h2>
-        <div class="switchrow"><span>Sound effects: the chime for each new order, the last 3 seconds, checks and finished blocks</span><button type="button" class="switch" id="soundTog" aria-pressed="true">On</button></div>
-        <div class="switchrow" id="awakeRow"><span>Keep the screen on while Orders is open, so the chime can reach you</span><button type="button" class="switch" id="awakeTog" aria-pressed="false">Off</button></div>
-        <p class="hint">Sound starts after your first tap on the page and plays only while the page is open.</p>
-      </section>
-      <section class="sec" id="backupSec">
-        <h2>Backup</h2>
-        <p class="hint" style="margin-top:0">Your ticks, the wake ladder, the focus history and your settings live only on this phone. A backup file brings them back after a new phone or a reinstall.</p>
-        <div class="btnrow"><button type="button" class="switch" id="backupSave">Save a backup</button><button type="button" class="switch" id="backupLoad">Restore a backup</button><button type="button" class="switch" id="backupGo" hidden>Restore it now</button><button type="button" class="switch" id="backupCancel" hidden>Cancel</button></div>
-        <input type="file" id="backupFile" accept="application/json,.json,text/plain" hidden>
-        <p class="hint" id="backupStatus" role="status"></p>
-      </section>
-      <section class="sec" id="apkSec">
-        <h2>Android app</h2>
-        <p class="hint" style="margin-top:0">The Android app sends a notification when each block starts, even with the app closed.</p>
-        <ol class="steps">
-          <li>Tap Download the app on your phone.</li>
-          <li>Open the downloaded file and allow installs from your browser when Android asks.</li>
-          <li>Open Orders and allow notifications.</li>
-        </ol>
-        <a class="switch" id="apkLink" href="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk">Download the app</a>
-      </section>
-      <section class="sec" id="installSec">
-        <h2>On your home screen</h2>
-        <div class="homescreen">
-          <img src="icons/icon-192.png" alt="Orders of the Day icon: a colored day line with the current stop lit" width="88" height="88">
-          <div>
-            <p class="hint" id="installedNote" hidden>Installed. Open it from the icon on your home screen.</p>
-            <div id="installHow">
-              <button type="button" class="switch" id="installBtn" hidden>Install app</button>
-              <p class="hs-k">Android</p>
-              <p class="hs-p">In Chrome, open the &#8942; menu and tap Install app.</p>
-              <p class="hs-k">iPhone</p>
-              <p class="hs-p">In Safari, tap Share, then Add to Home Screen.</p>
+      <div class="daytype planmark" id="planMark" role="group" aria-label="Part of the plan">
+        <button type="button" data-pane="week" aria-pressed="true">Week</button>
+        <button type="button" data-pane="settings" aria-pressed="false">Settings</button>
+        <button type="button" data-pane="ref" aria-pressed="false">Reference</button>
+      </div>
+      <div class="pane" id="pane-week">
+        <section class="sec" id="scoreSec">
+          <h2>This week</h2>
+          <div id="planScore"></div>
+        </section>
+        <section class="sec">
+          <h2>This month <span class="sub-h" id="monthName">October 2026</span></h2>
+          <ul class="month" id="monthList"></ul>
+          <p class="hint">Book of the month: <span id="bookMonth">philosophy</span>. One non-study book, on paper.</p>
+        </section>
+        <section class="sec" id="urgentSec">
+          <h2>Urgent mode <span class="sub-h" id="urgentState">Off</span></h2>
+          <p class="hint" style="margin-top:0">For periods when work comes first. Work takes the study blocks, an extra hour on home-day evenings and about 6 hours of each weekend day. Sleep, meals, a short daily workout and your evenings off stay.</p>
+          <div id="urgentOff">
+            <p class="hs-k" style="margin-top:.9rem">Turn on until</p>
+            <div class="ends" id="urgentEnds"></div>
+            <label class="pick" for="urgentPick">Or pick the last day <input type="date" id="urgentPick"></label>
+          </div>
+          <div id="urgentOn" hidden>
+            <p class="ustatus" id="urgentStatus"></p>
+            <div class="btnrow"><button type="button" class="switch" id="urgentEnd">End urgent mode</button></div>
+            <label class="pick" for="urgentMove">Change the last day <input type="date" id="urgentMove"></label>
+          </div>
+        </section>
+      </div>
+      <div class="pane" id="pane-settings" hidden>
+        <section class="sec">
+          <h2>Office days</h2>
+          <div class="toggles" id="officeDays"></div>
+          <p class="hint" id="officeHint"></p>
+        </section>
+        <section class="sec" id="alarmSec" hidden>
+          <h2>Wake alarm</h2>
+          <div class="switchrow"><span>Rings at your wake time: 06:45 on weekdays, 07:30 on weekends and days off, never on sick days. It only stops when you scan the code by the shower.</span><button type="button" class="switch" id="alarmTog" aria-pressed="false">Off</button></div>
+          <div class="ladder" id="ladder" hidden>
+            <div class="ladder-top"><span class="ladder-k">Wake ladder</span><span class="ladder-lv" id="ladderLevel"></span><span class="trk-btns"><button type="button" class="sbtn" id="ladderEarlier">Earlier</button><button type="button" class="sbtn" id="ladderLater">Later</button></span></div>
+            <div class="ladder-steps" id="ladderSteps" aria-hidden="true"></div>
+            <p class="hint" id="ladderText"></p>
+            <p class="ladder-hist" id="ladderHist"></p>
+          </div>
+          <div class="switchrow"><span>Practice mornings: a plain Stop button on the alarm screen, in case the code doesn't scan. Turn it off once scanning works.</span><button type="button" class="switch" id="alarmPracticeTog" aria-pressed="true">On</button></div>
+          <p class="hint" id="alarmStatus">Checking the alarm.</p>
+          <div class="btnrow"><button type="button" class="switch" id="alarmCam" hidden>Allow the camera</button><button type="button" class="switch" id="alarmFull" hidden>Allow full screen</button><button type="button" class="switch" id="alarmTest">Test in 10 s</button></div>
+          <p class="hint">The code to print: <a href="https://jpvanacor.github.io/orders-of-the-day/shower-code.pdf" target="_blank" rel="noopener">shower-code.pdf</a>. Tape it next to the shower, at eye level, in a plastic sleeve. Can't scan it? The alarm screen also takes a typed sentence.</p>
+        </section>
+        <section class="sec" id="notifSec" hidden>
+          <h2>Notifications</h2>
+          <div class="switchrow"><span>A notification when each block starts, even with the app closed</span><button type="button" class="switch" id="notifTog" aria-pressed="true">On</button></div>
+          <div class="switchrow" style="margin-top:.9rem" id="liveRow"><span>One live notification: it always shows the current block with a countdown, and a Done button that ticks its checklist. Off: a new notification for every block</span><button type="button" class="switch" id="liveTog" aria-pressed="true">On</button></div>
+          <p class="hint" id="liveNote" hidden>The live notification could not start, so each block gets its own notification for now.</p>
+          <div class="switchrow" style="margin-top:.9rem"><span>A quiet heads-up 5 minutes before each block</span><button type="button" class="switch" id="warnTog" aria-pressed="true">On</button></div>
+          <div class="switchrow" style="margin-top:.9rem"><span>Water: a cup (200 ml) about every hour, up to 10 a day, until 20:00</span><button type="button" class="switch" id="waterTog" aria-pressed="true">On</button></div>
+          <p class="hint" id="notifStatus">Checking notifications.</p>
+          <div class="btnrow"><button type="button" class="switch" id="notifAllow" hidden>Allow notifications</button><button type="button" class="switch" id="notifTest">Send a test</button></div>
+        </section>
+        <section class="sec">
+          <h2>Sound and screen</h2>
+          <div class="switchrow"><span>Sound effects: the chime for each new order, the last 3 seconds, checks and finished blocks</span><button type="button" class="switch" id="soundTog" aria-pressed="true">On</button></div>
+          <div class="switchrow" id="awakeRow"><span>Keep the screen on while Orders is open, so the chime can reach you</span><button type="button" class="switch" id="awakeTog" aria-pressed="false">Off</button></div>
+          <p class="hint">Sound starts after your first tap on the page and plays only while the page is open.</p>
+        </section>
+        <section class="sec" id="backupSec">
+          <h2>Backup</h2>
+          <p class="hint" style="margin-top:0">Your ticks, the wake ladder, the focus history and your settings live only on this phone. A backup file brings them back after a new phone or a reinstall.</p>
+          <div class="btnrow"><button type="button" class="switch" id="backupSave">Save a backup</button><button type="button" class="switch" id="backupLoad">Restore a backup</button><button type="button" class="switch" id="backupGo" hidden>Restore it now</button><button type="button" class="switch" id="backupCancel" hidden>Cancel</button></div>
+          <input type="file" id="backupFile" accept="application/json,.json,text/plain" hidden>
+          <p class="hint" id="backupStatus" role="status"></p>
+        </section>
+        <section class="sec" id="apkSec">
+          <h2>Android app</h2>
+          <p class="hint" style="margin-top:0">The Android app sends a notification when each block starts, even with the app closed.</p>
+          <ol class="steps">
+            <li>Tap Download the app on your phone.</li>
+            <li>Open the downloaded file and allow installs from your browser when Android asks.</li>
+            <li>Open Orders and allow notifications.</li>
+          </ol>
+          <a class="switch" id="apkLink" href="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk">Download the app</a>
+        </section>
+        <section class="sec" id="installSec">
+          <h2>On your home screen</h2>
+          <div class="homescreen">
+            <img src="icons/icon-192.png" alt="Orders of the Day icon: a colored day line with the current stop lit" width="88" height="88">
+            <div>
+              <p class="hint" id="installedNote" hidden>Installed. Open it from the icon on your home screen.</p>
+              <div id="installHow">
+                <button type="button" class="switch" id="installBtn" hidden>Install app</button>
+                <p class="hs-k">Android</p>
+                <p class="hs-p">In Chrome, open the &#8942; menu and tap Install app.</p>
+                <p class="hs-k">iPhone</p>
+                <p class="hs-p">In Safari, tap Share, then Add to Home Screen.</p>
+              </div>
             </div>
           </div>
-        </div>
-        <div class="linkrow"><code id="appLink"></code><button type="button" class="switch" id="copyLink">Copy link</button></div>
-        <p class="hint">Checks and settings stay on this phone. After the first visit the app also opens without internet.</p>
+          <div class="linkrow"><code id="appLink"></code><button type="button" class="switch" id="copyLink">Copy link</button></div>
+          <p class="hint">Checks and settings stay on this phone. After the first visit the app also opens without internet.</p>
+        </section>
         <p class="hint" id="appVersion">Version 2</p>
-      </section>
+      </div>
+      <div class="pane" id="pane-ref" hidden>
+        <section class="sec">
+          <h2>Every week</h2>
+          <dl class="ref">
+            <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · each evening, prep the next morning's study</dd>
+            <dt>Gym</dt><dd>Every weekday: 10 min there, 45 min of Fitbod, 10 min back · weekends: the gym or a walk</dd>
+            <dt>Work</dt><dd>Start the work timer when you sit down · work ends when the timer does and the evening follows it · bedtime doesn't move · the end rings for 30 seconds at most: tap its notification, wake the phone or open Orders to stop it sooner</dd>
+            <dt>House reset</dt><dd>Mon bathroom · Tue floors · Wed kitchen and laundry · Thu fold laundry and bedroom · Fri fridge and grocery list</dd>
+            <dt>Saturday</dt><dd>Roomba on, then groceries 13:00 · weekly cleaning 14:00, mop after the Roomba</dd>
+            <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
+            <dt>Sunday</dt><dd>Weekly reset 16:30 · prep Monday's study 18:00 · call someone 18:30</dd>
+            <dt>Holidays</dt><dd>National holidays and 20 September run as days off. Mark any other day in the Day tab.</dd>
+            <dt>Yearly</dt><dd>Dentist in March and September · full checkup in March · income tax return in April</dd>
+          </dl>
+        </section>
+        <section class="sec">
+          <h2>Rules</h2>
+          <ul class="rules">
+            <li>Missed a block? Drop it and do what the clock says now. Never try to catch up.</li>
+            <li>Dishes right after every meal. The sink is empty before bed.</li>
+            <li>Phone in the drawer for every study block.</li>
+            <li>No gaming, no series. Evenings are for people, books and sleep.</li>
+            <li>The phone charges across the room at night.</li>
+          </ul>
+        </section>
+      </div>
     </section>
   </main>
 </div>
@@ -951,7 +965,7 @@ function dayBlocks(c){
       if(c.month===8) rs.push(["dentist","Book the dentist for this month","Yearly"]);
       if(c.month===3) rs.push(["tax","File the income tax return this month","Yearly"]);
     }
-    if(c.nth===3){rs.push(["digital","Digital cleanup: downloads, photos, backup","Monthly"]);rs.push(["obackup","Save an Orders backup: Plan tab, Backup","Monthly"]);}
+    if(c.nth===3){rs.push(["digital","Digital cleanup: downloads, photos, backup","Monthly"]);rs.push(["obackup","Save an Orders backup: Plan tab, Settings, Backup","Monthly"]);}
     if(c.lastOfMonth) rs.push(["mevents","Check next month's birthdays and events","Monthly"]);
     add("weekly",wk,wkEnd,"plan","Weekly reset","Cook, review, plan the week.",rs);
     if(c.prepTomorrow) prep(wkEnd);
@@ -1007,25 +1021,44 @@ function monthSpecials(date,settings){
   return out;
 }
 
-/* What got done this week, Monday to now. A block counts when every item on it is checked. */
-function weekScore(now,settings,checks){
+/* What got done this week, Monday to now.
+   Training: the workouts ticked. Study: the minutes spent in focus sessions during study blocks, against the study
+   time that has passed so far (focusLog: per day, [{s,e,c}] with c the block's category).
+   Snacks: counted on their own once their minute has passed. The checklist: every item of blocks that ended.
+   Most skipped: blocks whose own checklist ended with nothing ticked. An item with its own time (a snack, leaving
+   the gym) is not the block's checklist, so a missed snack never makes the block it sits in look skipped:
+   the snacks have their own count. */
+function weekScore(now,settings,checks,focusLog){
   var today=startOfDay(now),mon=addDays(today,-mod(today.getDay()-1,7));
-  var train={plan:0,done:0},study={plan:0,done:0},items={all:0,done:0},skipped={};
+  var train={plan:0,done:0},study={plan:0,done:0},snacks={plan:0,done:0},items={all:0,done:0},skipped={},focused=0;
   for(var d=mon;d<=today;d=addDays(d,1)){
     var got=(checks&&checks[ymd(d)])||[];
     timeline(d,settings).forEach(function(b){
+      if(b.cat==="study"&&b.startAt<now) study.plan+=Math.round((Math.min(now.getTime(),b.endAt.getTime())-b.startAt.getTime())/60000);
       if(!b.items.length) return;
-      var n=b.items.filter(function(i){return got.indexOf(i.id)>=0;}).length,ended=b.endAt<=now,full=n===b.items.length;
+      var has=function(i){return got.indexOf(i.id)>=0;};
+      var n=b.items.filter(has).length,ended=b.endAt<=now,full=n===b.items.length;
+      b.items.forEach(function(i){
+        if(typeof i.at!=="number"||!/^snack\./.test(i.id)||new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,i.at)>now) return;
+        snacks.plan++;
+        if(has(i)) snacks.done++;
+      });
       if(!ended&&!full) return;
       items.all+=b.items.length;items.done+=n;
       var t=b.items.filter(function(i){return /\.(session|circuit)$/.test(i.id);})[0];
-      if(t){train.plan++;if(got.indexOf(t.id)>=0) train.done++;}
-      if(b.cat==="study"){study.plan+=b.minutes;if(full) study.done+=b.minutes;}
-      if(ended&&n===0){var name=b.title.split(":")[0];skipped[name]=(skipped[name]||0)+1;}
+      if(t){train.plan++;if(has(t)) train.done++;}
+      var own=b.items.filter(function(i){return typeof i.at!=="number";});
+      if(ended&&own.length&&!own.some(has)){var name=b.title.split(":")[0];skipped[name]=(skipped[name]||0)+1;}
+    });
+    ((focusLog&&focusLog[ymd(d)])||[]).forEach(function(x){
+      if(!x||x.c!=="study") return;
+      var e=Math.min(x.e,now.getTime());
+      if(e>x.s) focused+=e-x.s;
     });
   }
+  study.done=Math.max(0,Math.round(focused/60000));
   var top=Object.keys(skipped).map(function(k){return [k,skipped[k]];}).sort(function(a,b){return b[1]-a[1]||(a[0]<b[0]?-1:1);}).slice(0,3);
-  return {from:mon,to:today,train:train,study:study,items:items,skipped:top};
+  return {from:mon,to:today,train:train,study:study,snacks:snacks,items:items,skipped:top};
 }
 </script>
 
@@ -1036,7 +1069,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=33;
+var APP_VERSION=34;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1075,8 +1108,8 @@ var DOW_FULL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Satur
 var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var MON_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var CAT={sleep:"Sleep",routine:"Routine",body:"Body",study:"Study",work:"Work",home:"Home",meal:"Meal",people:"People",mind:"Mind",commute:"Commute",plan:"Plan"};
-var VIEWS=["now","day","plan"];
-var state={view:"now",selected:null,weekOffset:0,lastKey:null,lastDay:null,lastSec:null,nowBlock:null,nowStop:null};
+var VIEWS=["now","day","plan"],PANES=["week","settings","ref"];
+var state={view:"now",pane:null,selected:null,weekOffset:0,lastKey:null,lastDay:null,lastSec:null,nowBlock:null,nowStop:null};
 var RMQ=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
 function RM(){return !!(RMQ&&RMQ.matches);}
 
@@ -1532,16 +1565,20 @@ function renderUrgent(now){
 }
 function fmtH(min){var h=Math.floor(min/60),m=min%60;return h+"h"+(m?pad(m):"");}
 function renderScore(box,now){
-  var s=weekScore(now,settings,checks),grid=el("div","score");
+  /* Study counts focus minutes: the sessions logged this week, plus the one running now. */
+  var fl={},live=focus&&focus.phase==="focus"&&focus.day===ymd(now)?{s:focus.phaseStart,e:now.getTime(),c:focus.cat}:null;
+  Object.keys(focusLog).forEach(function(k){fl[k]=focusLog[k];});
+  if(live) fl[focus.day]=(fl[focus.day]||[]).concat([live]);
+  var s=weekScore(now,settings,checks,fl),grid=el("div","score");
   box.textContent="";
   var cupsWeek=0,daysWeek=0;
   for(var d=s.from;d<=s.to;d=addDays(d,1)){cupsWeek+=cupsOn(ymd(d)).length;daysWeek++;}
-  [[String(s.train.done),"of "+s.train.plan+" training sessions"],[fmtH(s.study.done),"of "+fmtH(s.study.plan)+" study"],[String(cupsWeek),"of "+(daysWeek*WATER.goal)+" cups of water"],[(s.items.all?Math.round(100*s.items.done/s.items.all):0)+"%","of the checklist"]].forEach(function(x){
+  [[String(s.train.done),"of "+s.train.plan+" training sessions"],[fmtH(s.study.done),"of "+fmtH(s.study.plan)+" study, in focus sessions"],[String(s.snacks.done),"of "+s.snacks.plan+" snacks"],[String(cupsWeek),"of "+(daysWeek*WATER.goal)+" cups of water"],[(s.items.all?Math.round(100*s.items.done/s.items.all):0)+"%","of the checklist"]].forEach(function(x){
     var t=el("div","tile");t.append(el("b",null,x[0]),el("small",null,x[1]));grid.append(t);
   });
   box.append(el("p","sc-k","Since "+shortDay(s.from)),grid,
     el("p","sc-skip",s.skipped.length?"Most skipped: "+s.skipped.map(function(x){return x[0]+" ×"+x[1];}).join(" · "):"Nothing skipped so far."),
-    el("p","hint","A block counts as done when every item on it is checked."));
+    el("p","hint","Study counts the minutes you spend in focus sessions during study blocks: start one from the Focus row. A skipped block is one that ended with nothing on its checklist ticked."));
 }
 function renderDayBar(now){
   var c=dayContext(now,settings),bar=$("dayBar"),txt=null,col=null;
@@ -2013,6 +2050,7 @@ function show(view,remember){
   });
   if(remember){try{history.replaceState(null,"","#"+view);}catch(e){}}
   if(view==="now"&&changed) renderEarlier(new Date());
+  if(view==="plan"&&changed) renderScore($("planScore"),new Date());
   window.scrollTo(0,0);
   if(changed&&!RM()) restart(v,"in");
   if(view==="day"){
@@ -2022,6 +2060,18 @@ function show(view,remember){
       if(s&&s.scrollIntoView) s.scrollIntoView({block:"center",behavior:RM()?"auto":"smooth"});
     },changed?260:0);
   }
+}
+/* The Plan tab has three parts: this week, the settings, and the standing rules. It opens on the one used last. */
+function showPane(pane,animate){
+  if(PANES.indexOf(pane)<0) pane="week";
+  var changed=state.pane!==pane;
+  state.pane=pane;
+  PANES.forEach(function(x){$("pane-"+x).hidden=x!==pane;});
+  document.querySelectorAll("#planMark button").forEach(function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-pane")===pane));});
+  if(settings.planPane!==pane){settings.planPane=pane;save(S_KEY,settings);}
+  if(!changed) return;
+  if(pane==="week") renderScore($("planScore"),new Date());
+  if(animate&&!RM()) restart($("pane-"+pane),"in");
 }
 
 function tick(){
@@ -2037,7 +2087,11 @@ function tick(){
     $("clock").textContent=hhmm(now);
     if(r) tickNow(now,r);
     renderTimer(now);
-    if(now.getSeconds()===0) renderWater(now,false);
+    if(now.getSeconds()===0){
+      renderWater(now,false);
+      /* On screen, the week score keeps up with the clock: study time passes and a focus session adds up. */
+      if(state.view==="plan"&&state.pane==="week") renderScore($("planScore"),now);
+    }
     var fa=focusAdvance(now.getTime());
     renderFocus(now,r);
     if(fp.open) renderFocusPage(now);
@@ -2099,7 +2153,15 @@ $("wtPlus").addEventListener("click",function(){adjustTimer(5);});
 $("urgentPick").addEventListener("change",function(){setUrgent(this.value);});
 $("urgentMove").addEventListener("change",function(){if(this.value) setUrgent(this.value);});
 $("urgentEnd").addEventListener("click",endUrgent);
-$("urgentBar").addEventListener("click",function(){sfx("tap");show("plan",true);});
+$("urgentBar").addEventListener("click",function(){
+  sfx("tap");showPane("week",false);show("plan",true);
+  setTimeout(function(){var s=$("urgentSec");if(s.scrollIntoView) s.scrollIntoView({block:"start",behavior:RM()?"auto":"smooth"});},260);
+});
+document.querySelectorAll("#planMark button").forEach(function(btn){btn.addEventListener("click",function(){
+  var pane=btn.getAttribute("data-pane");
+  if(state.pane!==pane) sfx("tap");
+  showPane(pane,true);
+});});
 $("dayBar").addEventListener("click",function(){sfx("tap");state.weekOffset=0;state.selected=null;renderDay(new Date(),findNow(new Date(),settings));show("day",true);});
 $("wkPrev").addEventListener("click",function(){if(state.weekOffset>-1){state.weekOffset--;sfx("tap");var t=new Date();renderDay(t,findNow(t,settings));}});
 $("wkNext").addEventListener("click",function(){if(state.weekOffset<12){state.weekOffset++;sfx("tap");var t=new Date();renderDay(t,findNow(t,settings));}});
@@ -2656,6 +2718,7 @@ if(LIVE){
 save(S_KEY,settings);
 save(C_KEY,checks);
 renderAll(new Date(),false);
+showPane(settings.planPane,false);
 show((location.hash||"").replace("#",""),false);
 if(location.hash==="#focus") openFocusPage(false);
 requestWake();
