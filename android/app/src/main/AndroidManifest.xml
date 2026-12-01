@@ -67,6 +67,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- Live notification: its own alarm at each block start and heads-up. -->
+        <receiver
+            android:name=".LiveReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

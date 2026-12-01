@@ -38,5 +38,7 @@ public class WakeAlarmReceiver extends BroadcastReceiver {
         }
         WakeAlarm.scheduleNext(context);
         WakeAlarm.scheduleWork(context);
+        // After a reboot, an update or a clock change the live notification is gone or out of date: put it back.
+        LiveNow.tick(context, false);
     }
 }
