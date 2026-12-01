@@ -35,6 +35,9 @@ module.exports=async function(ctx,at,opts){
     window.__pressDone=(ref,at)=>{window.__pendingDone.push({ref:ref,at:at});window.__liveListeners.forEach(f=>f({}));};
     plugins.OrdersBackup={save:async o=>{if(opts.backupCancel) return {saved:false};window.__bk=o;sessionStorage.setItem('bk',o.text);return {saved:true,name:o.name};},
       open:async()=>{const t=opts.backupText!=null?opts.backupText:sessionStorage.getItem('bk');return t==null?{picked:false}:{picked:true,name:'orders-backup.json',text:t};}};
+    // the other apps on the phone, and which one the page asked to open
+    window.__opened=[];
+    plugins.OrdersApps={has:async()=>({installed:opts.apps||[]}),open:async o=>{if(!(opts.apps||[]).includes(o.pkg)) throw new Error('That app is not on this phone');window.__opened.push(o.pkg);return {};}};
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',Plugins:plugins,registerPlugin:n=>plugins[n]||null};
   },[at,opts||{}]);
 };

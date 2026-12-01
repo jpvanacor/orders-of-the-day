@@ -28,6 +28,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ScreenPlugin.class);
         registerPlugin(LivePlugin.class);
         registerPlugin(BackupPlugin.class);
+        registerPlugin(AppsPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

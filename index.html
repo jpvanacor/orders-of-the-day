@@ -139,6 +139,11 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .checks input.just{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 @keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
 .checks input:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.checks li.has-app{display:flex;align-items:center;gap:.6rem}
+.checks li.has-app label{flex:1}
+.checks li+li.has-app{border-top:1px solid var(--line)}
+.checks li+li.has-app label{border-top:0}
+.appgo{flex:none}
 .checks .txt{flex:1;min-width:0;padding-top:.05rem;transition:color .3s}
 .s{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px;transition:background-size .35s ease;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .checks input:checked+.txt{color:var(--muted)}
@@ -1128,7 +1133,7 @@ function dayBlocks(c){
       add("uwork2","13:00","16:00","work","Work, 3 hours","Stop at 16:00.",[["breaks","10-minute break each hour"],["left","Write down what's left for Monday"]]);
       if(toMin(wk)>toMin("16:00")) add("rest","16:00",wk,"people","Rest","Away from work. People, a book or outside.");
     } else add("rest","13:00",wk,"people","Time with people and rest","People, a book or outside. No gaming, no series.");
-    var rs=[["cook","Cook for Mon–Wed"],["beef","Cook ground beef and rice for the week's 16:00 snacks: portion it, freeze half"],["journal","Read this week's journal"],["score","Read the week score"],["money","Log the week's spending in Central"],["plan","Plan the week in TickTick"],["recycling","Take the recycling out"]];
+    var rs=[["cook","Cook for Mon–Wed"],["beef","Cook ground beef and rice for the week's 16:00 snacks: portion it, freeze half"],["journal","Read this week's journal"],["score","Read the week score"],["money","Log the week's spending in Central"],["plan","Plan the week in Central"],["recycling","Take the recycling out"]];
     if(c.nth===1){rs.push(["bills","Pay bills and check subscriptions","Monthly"]);rs.push(["mmoney","Monthly review: money","Monthly"]);}
     if(c.nth===2){
       rs.push(["mstudy","Monthly review: study progress","Monthly"]);
@@ -1265,7 +1270,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=40;
+var APP_VERSION=41;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1495,9 +1500,26 @@ function checklist(b,prefix){
     txt.append(el("span","s",it.text));
     lab.append(cb,txt);
     if(it.tag) lab.append(el("span","tag",it.tag));
-    li.append(lab);ul.append(li);
+    li.append(lab);
+    var app=itemApp(it.id);
+    if(app){
+      var go=el("button","sbtn appgo","Open "+app.name);
+      go.type="button";
+      go.addEventListener("click",function(){sfx("tap");try{APPSP.open({pkg:app.pkg}).then(function(){},function(){});}catch(e){}});
+      li.classList.add("has-app");
+      li.append(go);
+    }
+    ul.append(li);
   });
   return ul;
+}
+/* Open buttons (Android app): an item that names another app gets a button that opens it, when that app is on the phone.
+   The same three packages are listed in AppsPlugin.java and in the manifest's queries. */
+var APPS={anki:{pkg:"com.ichi2.anki",name:"Anki"},fitbod:{pkg:"com.fitbod.fitbod",name:"Fitbod"},central:{pkg:"io.github.jpvanacor.central",name:"Central"}};
+var APPSP=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersApps)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("OrdersApps"):null)):null,appsOn={};
+function itemApp(id){
+  var k=/\.anki$/.test(id)?"anki":/\.session$/.test(id)?"fitbod":(id==="weekly.money"||id==="weekly.plan")?"central":"";
+  return k&&appsOn[APPS[k].pkg]?APPS[k]:null;
 }
 
 /* Earlier, still unticked: items from blocks that already ended, ticked right here instead of going back in the Day tab.
@@ -3252,6 +3274,14 @@ if(NATIVE&&LN){
 }
 if(NATIVE){
   pushWidget();
+}
+if(APPSP&&typeof APPSP.has==="function"){
+  try{
+    APPSP.has().then(function(r){
+      ((r&&r.installed)||[]).forEach(function(p){appsOn[p]=true;});
+      if(Object.keys(appsOn).length) renderAll(new Date(),false);
+    },function(){});
+  }catch(e){}
 }
 if(LIVE){
   takeDone();

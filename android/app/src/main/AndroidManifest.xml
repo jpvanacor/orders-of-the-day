@@ -88,6 +88,13 @@
         </provider>
     </application>
 
+    <!-- The apps the day's orders can open (AppsPlugin): Android only shows an app to another one that names it here. -->
+    <queries>
+        <package android:name="com.ichi2.anki" />
+        <package android:name="com.fitbod.fitbod" />
+        <package android:name="io.github.jpvanacor.central" />
+    </queries>
+
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
