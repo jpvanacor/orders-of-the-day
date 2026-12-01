@@ -10,6 +10,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WakeAlarmPlugin.class);
         registerPlugin(ScreenPlugin.class);
         registerPlugin(LivePlugin.class);
+        registerPlugin(BackupPlugin.class);
         super.onCreate(savedInstanceState);
     }
 }

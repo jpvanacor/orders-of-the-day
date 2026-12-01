@@ -280,6 +280,7 @@ details .checks{margin-top:.3rem}
 .sec>h2{margin:0 0 .75rem;font:800 1.35rem/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
 .sub-h{font:500 .85rem/1 var(--font-mono);color:var(--muted);text-transform:none;letter-spacing:0}
 .hint{margin:.65rem 0 0;color:var(--muted);font-size:.92rem;max-width:62ch}
+.hint.warn{color:var(--urgent)}
 .hint a{color:var(--ink);text-underline-offset:.2em}
 .toggles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}
 .dtog{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:.75rem 0;font:700 .8rem/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;min-width:0}
@@ -495,6 +496,13 @@ details .checks{margin-top:.3rem}
         <div class="switchrow"><span>Sound effects: the chime for each new order, the last 3 seconds, checks and finished blocks</span><button type="button" class="switch" id="soundTog" aria-pressed="true">On</button></div>
         <div class="switchrow" id="awakeRow"><span>Keep the screen on while Orders is open, so the chime can reach you</span><button type="button" class="switch" id="awakeTog" aria-pressed="false">Off</button></div>
         <p class="hint">Sound starts after your first tap on the page and plays only while the page is open.</p>
+      </section>
+      <section class="sec" id="backupSec">
+        <h2>Backup</h2>
+        <p class="hint" style="margin-top:0">Your ticks, the wake ladder, the focus history and your settings live only on this phone. A backup file brings them back after a new phone or a reinstall.</p>
+        <div class="btnrow"><button type="button" class="switch" id="backupSave">Save a backup</button><button type="button" class="switch" id="backupLoad">Restore a backup</button><button type="button" class="switch" id="backupGo" hidden>Restore it now</button><button type="button" class="switch" id="backupCancel" hidden>Cancel</button></div>
+        <input type="file" id="backupFile" accept="application/json,.json,text/plain" hidden>
+        <p class="hint" id="backupStatus" role="status"></p>
       </section>
       <section class="sec" id="apkSec">
         <h2>Android app</h2>
@@ -943,7 +951,7 @@ function dayBlocks(c){
       if(c.month===8) rs.push(["dentist","Book the dentist for this month","Yearly"]);
       if(c.month===3) rs.push(["tax","File the income tax return this month","Yearly"]);
     }
-    if(c.nth===3) rs.push(["digital","Digital cleanup: downloads, photos, backup","Monthly"]);
+    if(c.nth===3){rs.push(["digital","Digital cleanup: downloads, photos, backup","Monthly"]);rs.push(["obackup","Save an Orders backup: Plan tab, Backup","Monthly"]);}
     if(c.lastOfMonth) rs.push(["mevents","Check next month's birthdays and events","Monthly"]);
     add("weekly",wk,wkEnd,"plan","Weekly reset","Cook, review, plan the week.",rs);
     if(c.prepTomorrow) prep(wkEnd);
@@ -1028,11 +1036,12 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=30;
+var APP_VERSION=31;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
-function save(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+var restoring=false;
+function save(k,v){if(restoring) return;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
 var settings=load(S_KEY,null)||{};
 if(!Array.isArray(settings.officeDays)) settings.officeDays=[];
 if(!settings.overrides||typeof settings.overrides!=="object") settings.overrides={};
@@ -2479,6 +2488,88 @@ if(WA){
   });
   document.addEventListener("visibilitychange",function(){if(!document.hidden){refreshWake();pushWake(false);}});
 }
+
+/* Backup: everything the app keeps (settings with the wake ladder, ticks, focus history, water, timer) in one file.
+   Android app: saved and opened through Android's file picker (OrdersBackup plugin). Web: a download and a file input.
+   Restoring replaces what is stored and starts the app again, so nothing in memory can write over it. */
+var BK=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersBackup)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("OrdersBackup"):null)):null;
+var BACKUP_KEYS=[S_KEY,C_KEY,T_KEY,W_KEY,F_KEY,FL_KEY];
+var backup={picked:null,msg:"",bad:false};
+function backupText(){
+  save(S_KEY,settings);save(C_KEY,checks);
+  var data={};
+  BACKUP_KEYS.forEach(function(k){try{var v=localStorage.getItem(k);if(v!=null) data[k]=JSON.parse(v);}catch(e){}});
+  return JSON.stringify({app:"orders-of-the-day",format:1,version:APP_VERSION,savedAt:new Date().toISOString(),data:data});
+}
+function backupParse(text){
+  var o=null,data={};
+  try{o=JSON.parse(text);}catch(e){}
+  if(!o||o.app!=="orders-of-the-day"||!o.data||typeof o.data!=="object") throw new Error("That file isn't an Orders backup.");
+  BACKUP_KEYS.forEach(function(k){var v=o.data[k];if(v&&typeof v==="object") data[k]=v;});
+  if(!data[S_KEY]||Array.isArray(data[S_KEY])) throw new Error("That backup has no settings in it.");
+  var when=new Date(o.savedAt||""),days=data[C_KEY]&&!Array.isArray(data[C_KEY])?Object.keys(data[C_KEY]).length:0;
+  return {when:isNaN(when)?null:when,version:+o.version||0,days:days,data:data};
+}
+function backupWhen(d){return DOW[d.getDay()]+" "+d.getDate()+" "+MON_FULL[d.getMonth()]+(d.getFullYear()!==new Date().getFullYear()?" "+d.getFullYear():"")+", "+hhmm(d);}
+function renderBackup(){
+  var pk=backup.picked,st=$("backupStatus"),txt;
+  $("backupSave").hidden=!!pk;$("backupLoad").hidden=!!pk;
+  $("backupGo").hidden=!pk;$("backupCancel").hidden=!pk;
+  if(pk) txt="This backup is from "+(pk.when?backupWhen(pk.when):"an unknown date")+", with "+(pk.days===1?"1 day":pk.days+" days")+" of ticks. Restoring it replaces everything Orders has on this phone now.";
+  else if(backup.msg) txt=backup.msg;
+  else if(settings.lastBackup) txt="Last backup saved: "+backupWhen(new Date(settings.lastBackup))+".";
+  else txt="No backup saved yet.";
+  st.textContent=txt;
+  st.classList.toggle("warn",!!backup.bad&&!pk);
+}
+function backupSaved(){settings.lastBackup=Date.now();save(S_KEY,settings);backup.msg="";backup.bad=false;sfx("done");renderBackup();}
+function backupFail(e){backup.msg=errText(e);backup.bad=true;backup.picked=null;renderBackup();}
+function backupPicked(text){
+  try{backup.picked=backupParse(text);backup.msg="";backup.bad=false;}catch(e){backupFail(e);return;}
+  renderBackup();
+}
+$("backupSave").addEventListener("click",function(){
+  var text=backupText(),name="orders-backup-"+ymd(new Date())+".json";
+  sfx("tap");
+  if(BK){
+    try{BK.save({name:name,text:text}).then(function(r){if(r&&r.saved) backupSaved();},backupFail);}catch(e){backupFail(e);}
+    return;
+  }
+  try{
+    var url=URL.createObjectURL(new Blob([text],{type:"application/json"})),a=el("a");
+    a.href=url;a.download=name;document.body.append(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(url);},4000);
+    backupSaved();
+  }catch(e){backupFail(e);}
+});
+$("backupLoad").addEventListener("click",function(){
+  sfx("tap");
+  if(BK){
+    try{BK.open().then(function(r){if(r&&r.picked) backupPicked(r.text);},backupFail);}catch(e){backupFail(e);}
+    return;
+  }
+  $("backupFile").value="";$("backupFile").click();
+});
+$("backupFile").addEventListener("change",function(){
+  var f=this.files&&this.files[0];
+  if(!f) return;
+  if(f.size>5*1024*1024){backupFail(new Error("That file is too big to be an Orders backup."));return;}
+  var rd=new FileReader();
+  rd.onload=function(){backupPicked(String(rd.result||""));};
+  rd.onerror=function(){backupFail(new Error("Could not read that file."));};
+  rd.readAsText(f);
+});
+$("backupCancel").addEventListener("click",function(){backup.picked=null;sfx("tap");renderBackup();});
+$("backupGo").addEventListener("click",function(){
+  var pk=backup.picked;
+  if(!pk) return;
+  restoring=true;
+  try{
+    BACKUP_KEYS.forEach(function(k){if(pk.data[k]!=null) localStorage.setItem(k,JSON.stringify(pk.data[k])); else localStorage.removeItem(k);});
+  }catch(e){restoring=false;backupFail(new Error("Could not store the backup on this phone."));return;}
+  location.reload();
+});
+renderBackup();
 
 var deferredInstall=null;
 function isStandalone(){try{return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;}catch(e){return false;}}
