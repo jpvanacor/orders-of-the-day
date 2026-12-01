@@ -2,10 +2,11 @@
 
 These are the checks run before each release. Nothing here ships in the app.
 
-- `schedule.test.js`, `flow.test.js`: the day plans, from the logic inside `index.html`. Two years of days at every
-  wake-ladder level, and every possible end of the work timer.
+- `schedule.test.js`, `flow.test.js`, `events.test.js`: the day plans, from the logic inside `index.html`. Two years
+  of days at every wake-ladder level, every possible end of the work timer, and random one-off events on every day.
 - `ui/`: the app in a headless browser, with a clock the test moves and the Android plugins mocked
-  (the timer scenario, the live notification's plan, the Done button, the backup, the Plan tab and its week score).
+  (the timer scenario, the live notification's plan, the Done button, the backup, the Plan tab and its week score,
+  one-off events).
 - `android/LiveSim.java`: the live notification's schedule logic in plain Java, over a real week of the plan.
 - `android/LiveNowSim.java`: the real notification code (`LiveNow`, `LiveReceiver`) against a small fake of Android
   in `android/fake/`, with a clock the test moves.

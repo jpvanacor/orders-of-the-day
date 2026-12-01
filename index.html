@@ -47,7 +47,7 @@ a.switch{display:inline-block;text-decoration:none}
 :root{
   --bg:#E9EDF0; --surface:#F7F9FA; --ink:#101920; --muted:#56636E; --line:#CFD7DD; --soft:#DDE3E8; --on-cat:#FFFFFF; --urgent:#B81D35;
   --cat-sleep:#3B4196; --cat-routine:#0B6F78; --cat-body:#23752F; --cat-study:#1E5BD0; --cat-work:#46515E; --cat-home:#8A5C0C;
-  --cat-meal:#B2420F; --cat-people:#A82B74; --cat-mind:#6E42B8; --cat-commute:#4F6A84; --cat-plan:#566312;
+  --cat-meal:#B2420F; --cat-people:#A82B74; --cat-mind:#6E42B8; --cat-commute:#4F6A84; --cat-plan:#566312; --cat-event:var(--ink);
   --font-display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
   --font-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-mono:"Spline Sans Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
@@ -241,6 +241,21 @@ body.fp-open{overflow:hidden}
 .sc-skip{margin:0;font-weight:700;max-width:62ch}
 #nowScore{border-top:1px solid var(--line);padding:.9rem 1.1rem 1rem}
 #nowScore .hint{margin-top:.5rem}
+.events{margin:0 0 1rem}
+.evlist{list-style:none;margin:0 0 .7rem;padding:0;border-top:1px solid var(--line)}
+.evlist:empty{display:none}
+.evlist li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.15rem .75rem;align-items:center;padding:.6rem 0;border-bottom:1px solid var(--line)}
+.ev-h{min-width:0;font-weight:700;overflow-wrap:anywhere}
+.ev-h time{font:600 .88rem/1.2 var(--font-mono);font-variant-numeric:tabular-nums;margin-right:.55rem}
+.ev-i{grid-column:1/-1;margin:0;color:var(--muted);font-size:.88rem}
+.evform{border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:.85rem;display:grid;gap:.75rem}
+.evform label{display:grid;gap:.35rem;font:700 .72rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);min-width:0}
+.evform input{font:500 1rem/1.2 var(--font-body);letter-spacing:0;text-transform:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:.6rem;min-width:0;width:100%}
+.evform input[type="time"]{font-family:var(--font-mono)}
+.evform input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.evtimes{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
+.evform .hint,.evform .btnrow{margin:0}
+.chip.has-event .cd::after{content:"";display:inline-block;width:.32rem;height:.32rem;margin-left:.25rem;border-radius:50%;background:currentColor;vertical-align:middle}
 .dayhead{margin-bottom:1rem}
 .dayhead h2{margin:0;font:800 1.6rem/1 var(--font-display);text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
 .dayhead p{margin:.35rem 0 0;color:var(--muted)}
@@ -270,6 +285,7 @@ details .checks{margin-top:.3rem}
 .stop.is-now .t{color:var(--ink);font-weight:600}
 .stop.is-past .t,.stop.is-past .body{opacity:.5}
 .stop.is-past .seg::before,.stop.is-past .seg::after{opacity:.4}
+.stop.is-event .seg::before{background:repeating-linear-gradient(var(--c) 0 5px,transparent 5px 9px)}
 @keyframes beacon{50%{box-shadow:0 0 0 .55rem color-mix(in srgb,var(--c) 8%,transparent)}}
 .rail.cascade .stop{animation:stopIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*25ms)}
 @keyframes stopIn{from{opacity:0;transform:translateX(-12px)}}
@@ -414,6 +430,19 @@ details .checks{margin-top:.3rem}
         <button type="button" data-mark="off" aria-pressed="false">Day off</button>
         <button type="button" data-mark="sick" aria-pressed="false">Sick</button>
       </div>
+      <div class="events" id="dayEvents">
+        <ul class="evlist" id="evList"></ul>
+        <button type="button" class="switch" id="evAdd">Add an event</button>
+        <form class="evform" id="evForm" hidden novalidate>
+          <label for="evTitle">One-off event<input type="text" id="evTitle" maxlength="40" placeholder="Dentist" autocomplete="off" enterkeyhint="done"></label>
+          <div class="evtimes">
+            <label for="evFrom">From<input type="time" id="evFrom"></label>
+            <label for="evTo">To<input type="time" id="evTo"></label>
+          </div>
+          <p class="hint" id="evNote" role="status"></p>
+          <div class="btnrow"><button type="submit" class="switch" id="evSave">Add it</button><button type="button" class="switch" id="evCancel">Cancel</button></div>
+        </form>
+      </div>
       <ol class="rail" id="rail"></ol>
     </section>
 
@@ -533,6 +562,7 @@ details .checks{margin-top:.3rem}
             <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
             <dt>Sunday</dt><dd>Weekly reset 16:30 · prep Monday's study 18:00 · call someone 18:30</dd>
             <dt>Holidays</dt><dd>National holidays and 20 September run as days off. Mark any other day in the Day tab.</dd>
+            <dt>Events</dt><dd>A one-off appointment goes in the Day tab: Add an event · it replaces the blocks in that window, on that day only · count the trip there and back · the wake-up block always stays</dd>
             <dt>Yearly</dt><dd>Dentist in March and September · full checkup in March · income tax return in April</dd>
           </dl>
         </section>
@@ -656,7 +686,7 @@ function dayContext(date,settings){
     nextWake:t.sick?"08:30":hm(toMin(lateTomorrow?"07:30":"06:45")+morningShift(t,settings)),
     /* Once today's work timer runs, the app hands over where it will end (minutes of the day) and the evening follows it. */
     workEnd:settings&&settings.workEnd&&settings.workEnd.day===f.key&&typeof settings.workEnd.min==="number"?settings.workEnd.min:null,
-    book:bookOfMonth(d),deep:deepJob(d),qjob:quarterJob(d)};
+    book:bookOfMonth(d),deep:deepJob(d),qjob:quarterJob(d),events:dayEvents(settings,f.key)};
 }
 
 /* Bulking: three snacks a day on top of the meals, plus one right after morning training.
@@ -677,14 +707,77 @@ function snackPlan(c){
 }
 function addSnacks(B,c){
   snackPlan(c).forEach(function(s){
-    var m=toMin(s[1]);
+    var planned=toMin(s[1]),m=planned;
     for(var i=0;i<B.length;i++){
       var b=B[i];
-      if(b.key!=="sleep"&&b.start<=m&&m<b.end){
-        b.items.push({id:"snack."+s[0],text:s[1]+" snack: "+s[2],tag:"",at:m,note:s[2].charAt(0).toUpperCase()+s[2].slice(1)+"."});
-        return;
-      }
+      if(b.key==="sleep"||m<b.start||m>=b.end) continue;
+      /* A snack that falls inside a one-off event waits for its end, up to 2 hours. Later than that, it is dropped for the day. */
+      if(b.cat==="event"){m=b.end;if(m-planned>SNACK_WAIT) return;continue;}
+      b.items.push({id:"snack."+s[0],text:hm(m)+" snack: "+s[2],tag:"",at:m,note:s[2].charAt(0).toUpperCase()+s[2].slice(1)+"."});
+      return;
     }
+  });
+  return B;
+}
+var SNACK_WAIT=120;
+
+/* One-off events: "Thursday 15:00-16:00, dentist". Saved per day as settings.events[key]=[{id,start,end,title}],
+   times in minutes of the day. An event that overlaps an earlier one is left out. */
+function dayEvents(settings,key){
+  var list=settings&&settings.events&&settings.events[key],out=[],last=-1;
+  if(!Array.isArray(list)) return out;
+  list.filter(function(e){return e&&typeof e.start==="number"&&typeof e.end==="number"&&e.end>e.start&&e.title;})
+    .sort(function(a,b){return a.start-b.start;})
+    .forEach(function(e){
+      if(e.start<last) return;
+      out.push({id:String(e.id),start:e.start,end:e.end,title:String(e.title)});
+      last=e.end;
+    });
+  return out;
+}
+/* The part of the day an event may take. The wake-up block stays whole (the alarm and the scan belong to it), the
+   day ends at 23:59, and an event can push bedtime later but can't start after it. Null: nothing is left of it. */
+var EVENT_MIN=5,EVENT_LEFT=10;
+function eventWindow(B,ev){
+  var wake=B.filter(function(b){return b.key==="wake";})[0],sleep=B[B.length-1];
+  var s=Math.max(ev.start,wake?wake.end:B[0].start),e=Math.min(ev.end,1439);
+  return e-s>=EVENT_MIN&&s<sleep.start?{s:s,e:e,floor:wake?wake.end:B[0].start,bed:sleep.start}:null;
+}
+/* Each event takes its window out of the day's plan. Blocks inside it go. A block it cuts into is shortened and says
+   why. A block it cuts in two continues afterwards (key + "~", without the checklist). A leftover under 10 minutes
+   joins its neighbor instead of becoming a block of its own. */
+function applyEvents(B,c){
+  (c.events||[]).forEach(function(ev){
+    var win=eventWindow(B,ev);
+    if(!win) return;
+    var s=win.s,e=win.e,sleep=B[B.length-1],left=[],right=[],cutL=null,cutR=null;
+    function timed(b){b.items=b.items.filter(function(i){return typeof i.at!=="number"||(i.at>=b.start&&i.at<b.end);});}
+    B.slice(0,-1).forEach(function(b){
+      if(b.end<=s){left.push(b);return;}
+      if(b.start>=e){right.push(b);return;}
+      var head=b.start<s,rest=b.end>e;
+      if(head&&rest){
+        cutR={key:b.key+"~",start:e,end:b.end,cat:b.cat,title:b.title,detail:"Back to it after "+ev.title+".",
+          items:b.items.filter(function(i){return typeof i.at==="number"&&i.at>=e;})};
+        right.push(cutR);
+      }
+      if(head){
+        b.end=s;b.detail+=" Stops at "+hm(s)+" for "+ev.title+".";timed(b);
+        left.push(b);cutL=b;
+      } else if(rest){
+        b.start=e;b.detail+=" Starts at "+hm(e)+", after "+ev.title+".";timed(b);
+        right.push(b);cutR=b;
+      }
+    });
+    if(cutL&&cutL.end-cutL.start<EVENT_LEFT&&left.length>1&&left[left.length-2].cat!=="event"){
+      left.pop();left[left.length-1].end=s;
+    }
+    if(cutR&&cutR.end-cutR.start<EVENT_LEFT){
+      var nx=right.length>1?right[1]:sleep;
+      if(nx.cat!=="event"){right.shift();nx.start=e;if(nx===sleep) nx.end=e;}
+    }
+    if(e>sleep.start) sleep.start=sleep.end=e;
+    B=left.concat([{key:"ev"+ev.id,start:s,end:e,cat:"event",title:ev.title,detail:"Not part of the routine. The plan picks up at "+hm(e)+".",items:[]}],right,[sleep]);
   });
   return B;
 }
@@ -793,7 +886,7 @@ function dayBlocks(c){
     add("dinner","19:00","20:00","meal","Dinner","Defrost first, 10 minutes.",[["defrost","Put dinner in to defrost"],["eat","Dinner"]]);
     add("evening","20:00","21:30","mind","Quiet evening","Something light. Shower if you feel up to it.",[["teeth","Brush your teeth"],["phone","Phone charging across the room"]]);
     add("sleep","21:30","21:30","sleep","Sleep","Early night. Wake at "+c.nextWake+".");
-    return B;
+    return applyEvents(B,c);
   }
 
   /* Weekday holiday or day off: a weekend morning, no work. */
@@ -815,7 +908,7 @@ function dayBlocks(c){
       add("study2","16:00",studyEnd("18:00"),"study","Study",studyNote,study);
     }
     tail(c.urgent?"18:00":studyEnd("18:00"),"Dinner and time with people","Defrost first. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]]);
-    return addSnacks(B,c);
+    return addSnacks(applyEvents(B,c),c);
   }
 
   if(c.weekday&&c.urgent){
@@ -972,7 +1065,7 @@ function dayBlocks(c){
     add("call","18:30","19:00","people","Call someone","Someone you don't see often. At 18:50, put dinner in to defrost.",[["call","Call someone you don't see often"],["defrost","At 18:50, put dinner in to defrost"]]);
     tail("19:00","Dinner and time with people","Dishes right after. No screens.",[["dishes","Dishes right after"]],true);
   }
-  return addSnacks(B,c);
+  return addSnacks(applyEvents(B,c),c);
 }
 
 function timeline(date,settings){
@@ -1013,7 +1106,9 @@ function monthSpecials(date,settings){
     if(c.sick) items.push({text:"Sick day",tag:"Sick",block:"",time:""});
     else if(c.holiday&&c.mark!=="normal") items.push({text:"Holiday: "+c.holiday,tag:"Holiday",block:"",time:""});
     else if(c.off) items.push({text:"Day off",tag:"Day off",block:"",time:""});
-    dayBlocks(c).forEach(function(b){
+    var B=dayBlocks(c);
+    B.forEach(function(b){if(b.cat==="event") items.push({text:hm(b.start)+"–"+hm(b.end)+" "+b.title,tag:"Event",block:b.title,time:hm(b.start)});});
+    B.forEach(function(b){
       b.items.forEach(function(it){if(it.tag) items.push({text:it.text,tag:it.tag,block:b.title,time:fmtMin(b.start)});});
     });
     if(items.length) out.push({date:dt,key:ymd(dt),items:items});
@@ -1069,7 +1164,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=34;
+var APP_VERSION=35;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1091,6 +1186,7 @@ if(typeof settings.alarmPractice!=="boolean") settings.alarmPractice=true;
 if(!settings.ladder||typeof settings.ladder.level!=="number") settings.ladder={level:30,prev:30,from:"",wins:0,last:"",hist:{}};
 if(!settings.ladder.hist) settings.ladder.hist={};
 if(!settings.dayMarks||typeof settings.dayMarks!=="object") settings.dayMarks={};
+if(!settings.events||typeof settings.events!=="object"||Array.isArray(settings.events)) settings.events={};
 var checks=load(C_KEY,null)||{};
 var T_KEY="ood.timer.v1",timer=load(T_KEY,null),stopArm=0;
 if(typeof settings.timerTarget!=="number") settings.timerTarget=430;
@@ -1101,13 +1197,14 @@ syncFlow(new Date());
   Object.keys(settings.overrides).forEach(function(k){if(k<cut) delete settings.overrides[k];});
   if(settings.urgent&&(!settings.urgent.until||settings.urgent.until<ymd(new Date()))) delete settings.urgent;
   Object.keys(settings.dayMarks).forEach(function(k){if(k<cut) delete settings.dayMarks[k];});
+  Object.keys(settings.events).forEach(function(k){if(k<cut||!Array.isArray(settings.events[k])||!settings.events[k].length) delete settings.events[k];});
 })();
 
 var DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 var DOW_FULL=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
 var MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 var MON_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
-var CAT={sleep:"Sleep",routine:"Routine",body:"Body",study:"Study",work:"Work",home:"Home",meal:"Meal",people:"People",mind:"Mind",commute:"Commute",plan:"Plan"};
+var CAT={sleep:"Sleep",routine:"Routine",body:"Body",study:"Study",work:"Work",home:"Home",meal:"Meal",people:"People",mind:"Mind",commute:"Commute",plan:"Plan",event:"Event"};
 var VIEWS=["now","day","plan"],PANES=["week","settings","ref"];
 var state={view:"now",pane:null,selected:null,weekOffset:0,lastKey:null,lastDay:null,lastSec:null,nowBlock:null,nowStop:null};
 var RMQ=window.matchMedia?window.matchMedia("(prefers-reduced-motion: reduce)"):null;
@@ -1433,6 +1530,7 @@ function renderDay(now,r){
     if(f.urgent) b.classList.add("is-urgent");
     if(f.weekday&&f.off) b.classList.add("is-off");
     if(f.sick) b.classList.add("is-sick");
+    if(dayEvents(settings,k).length) b.classList.add("has-event");
     b.append(el("span","cd",DOW[d.getDay()]),el("span","cn",String(d.getDate())));
     b.addEventListener("click",function(){
       var t=new Date();
@@ -1453,6 +1551,7 @@ function renderDay(now,r){
     btn.disabled=m==="off"&&!c.weekday;
     btn.title=btn.disabled?"Weekends are already off":"";
   });
+  renderEvents(sel,now);
   rail.textContent="";
   state.nowStop=null;
   tl.forEach(function(b,idx){
@@ -1460,6 +1559,7 @@ function renderDay(now,r){
     li.style.setProperty("--c","var(--cat-"+b.cat+")");
     li.style.setProperty("--i",idx);
     if(isNow) li.classList.add("is-now"); else if(b.endAt<=now) li.classList.add("is-past");
+    if(b.cat==="event") li.classList.add("is-event");
     var seg=el("span","seg"),body=el("div","body"),head=el("span","head");
     seg.setAttribute("aria-hidden","true");
     if(isNow){seg.append(el("span","here"));state.nowStop=li;}
@@ -1495,6 +1595,100 @@ function refreshCounts(){
     total+=ids.length;done+=n;
   });
   $("dayProgress").textContent=done+" of "+total+" checked";
+}
+
+/* One-off events: added for one day here. The plan, the notifications and the week score follow. */
+var evForm={open:false},evArm={id:"",until:0},EV_HELP="It replaces the blocks in that window, on this day only. Count the trip there and back.";
+function evClean(t){return String(t||"").replace(/[|\r\n\t]+/g," ").replace(/\s+/g," ").trim().slice(0,40);}
+function evTime(v){return /^\d\d:\d\d/.test(v||"")?toMin(v.slice(0,5)):NaN;}
+/* What the window s-e takes out of the plan B, in words. */
+function evTakes(B,s,e){
+  var parts=[],sleep=B[B.length-1];
+  B.forEach(function(b){
+    if(b.key==="sleep"||b.cat==="event"||b.end<=s||b.start>=e) return;
+    var m=Math.min(b.end,e)-Math.max(b.start,s);
+    parts.push(m>=b.end-b.start?b.title:len(m)+" of "+b.title);
+  });
+  if(e>sleep.start) parts.push("lights out moves to "+hm(e));
+  return parts.length?"Replaces: "+parts.join(" · ")+".":"";
+}
+/* Can an event from s to e go on that day? {error} or {s,e,takes}. */
+function evCheck(day,s,e,now){
+  if(isNaN(s)||isNaN(e)) return {error:"Set both times."};
+  if(e<=s) return {error:"It has to end after it starts."};
+  if(e-s<10) return {error:"Make it at least 10 minutes."};
+  var c=dayContext(day,settings),B=dayBlocks(c),wake=B.filter(function(b){return b.key==="wake";})[0],floor=wake?wake.end:B[0].start,bed=B[B.length-1].start;
+  if(s<floor) return {error:wake?"It can't start before "+hm(floor)+": the wake-up block stays.":"It can't start before "+hm(floor)+", when this day starts."};
+  if(s>=bed) return {error:"That is after lights out ("+hm(bed)+")."};
+  var clash=c.events.filter(function(x){return x.start<e&&x.end>s;})[0];
+  if(clash) return {error:"It overlaps "+clash.title+" ("+hm(clash.start)+"–"+hm(clash.end)+")."};
+  if(ymd(day)===ymd(now)&&e<=now.getHours()*60+now.getMinutes()) return {error:"That time has already passed today."};
+  return {s:s,e:e,takes:evTakes(B,s,e)};
+}
+function evRead(){return {title:evClean($("evTitle").value),s:evTime($("evFrom").value),e:evTime($("evTo").value)};}
+function evPreview(){
+  var note=$("evNote"),v=evRead(),r=isNaN(v.s)||isNaN(v.e)?null:evCheck(state.selected||new Date(),v.s,v.e,new Date());
+  note.textContent=r?(r.error||r.takes):EV_HELP;
+  note.classList.toggle("warn",!!(r&&r.error));
+}
+function renderEvents(day,now){
+  var list=$("evList"),past=ymd(day)<ymd(now),c=dayContext(day,settings);
+  list.textContent="";
+  c.events.forEach(function(ev){
+    /* What it takes is measured against the day without it. */
+    var rest=dayContext(day,settings);
+    rest.events=rest.events.filter(function(x){return x.id!==ev.id;});
+    var B=dayBlocks(rest),win=eventWindow(B,ev),li=el("li"),h=el("span","ev-h"),rm=el("button","sbtn",evArm.id===ev.id&&Date.now()<evArm.until?"Sure?":"Remove");
+    h.append(el("time",null,hm(win?win.s:ev.start)+"–"+hm(win?win.e:ev.end)),document.createTextNode(ev.title));
+    rm.type="button";
+    rm.setAttribute("aria-label","Remove "+ev.title);
+    rm.addEventListener("click",function(){removeEvent(day,ev.id);});
+    li.append(h,rm,el("p","ev-i",win?evTakes(B,win.s,win.e):"Not in the plan: it falls outside this day's waking hours."));
+    list.append(li);
+  });
+  if(past) evForm.open=false;
+  $("evAdd").hidden=past||evForm.open;
+  $("evForm").hidden=!evForm.open;
+  if(evForm.open) evPreview();
+}
+function openEvForm(){
+  evForm.open=true;
+  $("evTitle").value="";$("evFrom").value="";$("evTo").value="";
+  sfx("tap");
+  renderEvents(state.selected||new Date(),new Date());
+  try{$("evTitle").focus();}catch(e){}
+}
+function closeEvForm(){evForm.open=false;renderEvents(state.selected||new Date(),new Date());}
+function addEvent(){
+  var day=state.selected||new Date(),now=new Date(),v=evRead(),note=$("evNote");
+  var r=!v.title?{error:"Give it a name."}:evCheck(day,v.s,v.e,now);
+  if(r.error){note.textContent=r.error;note.classList.add("warn");return;}
+  var key=ymd(day);
+  (settings.events[key]||(settings.events[key]=[])).push({id:Date.now().toString(36)+Math.floor(Math.random()*1296).toString(36),start:r.s,end:r.e,title:v.title});
+  save(S_KEY,settings);
+  sfx("toggle");
+  evForm.open=false;
+  renderAll(now,key===ymd(now));
+  scheduleSoon(true);
+}
+/* Two taps to remove: the first asks, for 3 seconds. */
+function removeEvent(day,id){
+  var n=Date.now(),key=ymd(day);
+  if(evArm.id!==id||n>=evArm.until){
+    evArm={id:id,until:n+3000};
+    sfx("tap");
+    renderEvents(day,new Date());
+    setTimeout(function(){if(evArm.id===id&&Date.now()>=evArm.until){evArm={id:"",until:0};renderEvents(state.selected||new Date(),new Date());}},3100);
+    return;
+  }
+  evArm={id:"",until:0};
+  settings.events[key]=(settings.events[key]||[]).filter(function(x){return !x||String(x.id)!==id;});
+  if(!settings.events[key].length) delete settings.events[key];
+  save(S_KEY,settings);
+  sfx("uncheck");
+  var now=new Date();
+  renderAll(now,key===ymd(now));
+  scheduleSoon(true);
 }
 
 function renderPlan(now){
@@ -1624,16 +1818,18 @@ function timerState(nowMs){
   var ref=timer.stoppedAt||timer.pausedAt||nowMs,worked=Math.max(0,ref-timer.startedAt-(timer.pausedTotal||0)),left=timer.target*60000-worked;
   return {worked:worked,left:left,stopped:!!timer.stoppedAt,paused:!timer.stoppedAt&&!!timer.pausedAt,running:!timer.stoppedAt&&!timer.pausedAt,endsAt:nowMs+left};
 }
-/* Work follows the timer: where today's work will end, counting the part of the lunch break still ahead.
+/* Work follows the timer: where today's work will end, counting the breaks still ahead (lunch, one-off events).
    A guess while the timer runs or waits, exact once it has stopped. */
 function workEndGuess(now){
   if(!timer||timer.day!==ymd(now)) return null;
   var nowMs=now.getTime(),ts=timerState(nowMs);
   if(ts.stopped) return timer.stoppedAt;
-  var left=Math.max(0,ts.left),lunch=null,rest=0;
-  timeline(now,settings).forEach(function(b){if(b.key==="lunch") lunch=b;});
-  if(lunch&&nowMs+left>lunch.startAt.getTime()) rest=Math.max(0,lunch.endAt.getTime()-Math.max(nowMs,lunch.startAt.getTime()));
-  return nowMs+left+rest;
+  var end=nowMs+Math.max(0,ts.left);
+  /* The breaks still ahead push the end: lunch, and any one-off event (the timer is paused for those too). */
+  timeline(now,settings).forEach(function(b){
+    if((b.key==="lunch"||b.cat==="event")&&end>b.startAt.getTime()) end+=Math.max(0,b.endAt.getTime()-Math.max(nowMs,b.startAt.getTime()));
+  });
+  return end;
 }
 /* Hands that end to the plan, rounded to 5 minutes. True when the plan has to be drawn and scheduled again. */
 function syncFlow(now){
@@ -1717,7 +1913,7 @@ function focusEnd(r,nowMs){
 }
 /* Offered in any block you sit down for (not sleep, routines, meals or the gym),
    whenever at least one 25-minute session is left in it. */
-var FOCUS_SKIP={sleep:1,routine:1,meal:1,body:1};
+var FOCUS_SKIP={sleep:1,routine:1,meal:1,body:1,event:1};
 function focusOffer(r,nowMs){
   if(!r||FOCUS_SKIP[r.block.cat]) return null;
   var end=focusEnd(r,nowMs);
@@ -1946,7 +2142,7 @@ function waterTimes(day,now){
   var end=new Date(day.getFullYear(),day.getMonth(),day.getDate(),WATER.endH,0);
   var t=log.length?new Date(log[log.length-1]+WATER.every*60000):waterStart(tl);
   while(t<=end&&out.length<left){
-    var quiet=tl.some(function(b){return QUIET[b.key]&&b.startAt<=t&&t<b.endAt;});
+    var quiet=tl.some(function(b){return (QUIET[b.key]||b.cat==="event")&&b.startAt<=t&&t<b.endAt;});
     if(t>now&&!quiet) out.push(new Date(t));
     t=new Date(t.getTime()+WATER.every*60000);
   }
@@ -2166,6 +2362,19 @@ $("dayBar").addEventListener("click",function(){sfx("tap");state.weekOffset=0;st
 $("wkPrev").addEventListener("click",function(){if(state.weekOffset>-1){state.weekOffset--;sfx("tap");var t=new Date();renderDay(t,findNow(t,settings));}});
 $("wkNext").addEventListener("click",function(){if(state.weekOffset<12){state.weekOffset++;sfx("tap");var t=new Date();renderDay(t,findNow(t,settings));}});
 document.querySelectorAll("#dayMark button").forEach(function(btn){btn.addEventListener("click",function(){if(!btn.disabled) setMark(state.selected||new Date(),btn.getAttribute("data-mark"));});});
+$("evAdd").addEventListener("click",openEvForm);
+$("evCancel").addEventListener("click",function(){sfx("tap");closeEvForm();});
+$("evForm").addEventListener("submit",function(e){e.preventDefault();addEvent();});
+$("evTitle").addEventListener("input",evPreview);
+/* Enter on the name closes the keyboard; the times still have to be set. */
+$("evTitle").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();this.blur();}});
+$("evTo").addEventListener("input",evPreview);
+/* The end follows the start by an hour until you set it yourself. */
+$("evFrom").addEventListener("input",function(){
+  var s=evTime(this.value);
+  if(!isNaN(s)&&!$("evTo").value) $("evTo").value=hm(Math.min(1439,s+60));
+  evPreview();
+});
 $("dtOffice").addEventListener("click",function(){setToday("office");});
 $("sndBtn").addEventListener("click",toggleSound);
 $("soundTog").addEventListener("click",toggleSound);
@@ -2242,7 +2451,7 @@ function notifPlan(now){
   out.sort(function(a,b){return a.at-b.at;});
   return out;
 }
-function settingsSig(){return JSON.stringify([settings.officeDays,settings.overrides,settings.notify,settings.urgent||null,settings.dayMarks,settings.warn,settings.water,settings.workEnd||null,!!settings.live,waterLog[ymd(new Date())]||[],focus?[focus.phase,focus.phaseEnd,focus.done,focus.n]:null,timer?[timer.target,timer.startedAt,timer.pausedAt,timer.pausedTotal,timer.stoppedAt]:null]);}
+function settingsSig(){return JSON.stringify([settings.officeDays,settings.overrides,settings.notify,settings.urgent||null,settings.dayMarks,settings.events,settings.warn,settings.water,settings.workEnd||null,!!settings.live,waterLog[ymd(new Date())]||[],focus?[focus.phase,focus.phaseEnd,focus.done,focus.n]:null,timer?[timer.target,timer.startedAt,timer.pausedAt,timer.pausedTotal,timer.stoppedAt]:null]);}
 function errText(e){return (e&&e.message)||String(e);}
 function ensureChannel(){
   if(!LN) return Promise.resolve();
@@ -2307,7 +2516,7 @@ function reschedule(force){
    If the hand-over fails, every block gets its own notification again. */
 var LIVE=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersLive)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("OrdersLive"):null)):null;
 var live={failed:false};
-var LIVE_COLORS={sleep:"#3B4196",routine:"#0B6F78",body:"#23752F",study:"#1E5BD0",work:"#46515E",home:"#8A5C0C",meal:"#B2420F",people:"#A82B74",mind:"#6E42B8",commute:"#4F6A84",plan:"#566312"};
+var LIVE_COLORS={sleep:"#3B4196",routine:"#0B6F78",body:"#23752F",study:"#1E5BD0",work:"#46515E",home:"#8A5C0C",meal:"#B2420F",people:"#A82B74",mind:"#6E42B8",commute:"#4F6A84",plan:"#566312",event:"#101920"};
 function liveOn(){return !!(LIVE&&settings.live&&!live.failed);}
 /* One line per entry (LiveSchedule.java reads it). Blocks: B|start|end|color|flags|title|text|next|ref, with flags
    q = no sound at its start (in bed, resting), h = nothing shown (asleep), a = it has a checklist, so the notification
@@ -2381,7 +2590,7 @@ function scheduleSoon(force){clearTimeout(notif.timer);notif.timer=setTimeout(fu
 
 /* Android home screen widget: the app hands it the next days of blocks. */
 var OW=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersWidget)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("OrdersWidget"):null)):null;
-var WIDGET_COLORS={sleep:"#A3A8F7",routine:"#57CCD5",body:"#6FD17B",study:"#8AAEFF",work:"#AEB8C4",home:"#E8B357",meal:"#FF9468",people:"#F286C7",mind:"#C0A4F7",commute:"#A6C1DC",plan:"#C6D56A"};
+var WIDGET_COLORS={sleep:"#A3A8F7",routine:"#57CCD5",body:"#6FD17B",study:"#8AAEFF",work:"#AEB8C4",home:"#E8B357",meal:"#FF9468",people:"#F286C7",mind:"#C0A4F7",commute:"#A6C1DC",plan:"#C6D56A",event:"#E6ECF0"};
 function widgetText(s){return String(s||"").replace(/[|\r\n]+/g," ");}
 function widgetData(now){
   var start=startOfDay(now),lines=[];
