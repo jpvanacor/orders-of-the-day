@@ -607,6 +607,7 @@ details .checks{margin-top:.3rem}
             <dt>Holidays</dt><dd>National holidays and 20 September run as days off. Mark any other day in the Day tab.</dd>
             <dt>Desk mode</dt><dd>On the Now tab, next to what comes next: the current order and its countdown on a black screen, for the phone on its charger · the screen stays on · tap to leave · it closes when Sleep starts</dd>
             <dt>Events</dt><dd>A one-off appointment goes in the Day tab: Add an event · it replaces the blocks in that window, on that day only · count the trip there and back · the wake-up block always stays</dd>
+            <dt>Curfew</dt><dd>The Android app hands these hours to Curfew, your phone blocker, each time they change: the study blocks, the work blocks and the night, from the wind-down to the alarm · in Curfew, turn on Follow Orders</dd>
             <dt>Yearly</dt><dd>Dentist in March and September · full checkup in March · income tax return in April</dd>
           </dl>
         </section>
@@ -1185,6 +1186,21 @@ function findNow(now,settings){
   return null;
 }
 
+/* Curfew, the phone blocker, can follow the day's real hours (its Follow Orders switch). One line per stretch of time:
+   S = a study block (phone in the drawer), W = a work block, N = the night, from the wind-down to the alarm; then its
+   start and its end in milliseconds. The prep for tomorrow's study is not an S: the phone isn't put away for it.
+   Yesterday is included for the night that may still be running. OrdersLink.java in Curfew reads these lines. */
+function curfewLines(now,settings,days){
+  var start=startOfDay(now),lines=[];
+  for(var d=-1;d<days;d++){
+    timeline(addDays(start,d),settings).forEach(function(b){
+      var key=b.key.replace(/~+$/,""),kind=key==="wind"||key==="bed"||key==="sleep"?"N":b.cat==="work"?"W":b.cat==="study"&&key!=="prep"?"S":"";
+      if(kind&&b.endAt>b.startAt) lines.push(kind+"|"+b.startAt.getTime()+"|"+b.endAt.getTime());
+    });
+  }
+  return lines.join("\n");
+}
+
 function monthSpecials(date,settings){
   var y=date.getFullYear(),m=date.getMonth(),dim=daysInMonth(date),out=[];
   for(var d=1;d<=dim;d++){
@@ -1273,7 +1289,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=42;
+var APP_VERSION=43;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1521,7 +1537,8 @@ function checklist(b,prefix){
 var APPS={anki:{pkg:"com.ichi2.anki",name:"Anki"},fitbod:{pkg:"com.fitbod.fitbod",name:"Fitbod"},central:{pkg:"io.github.jpvanacor.central",name:"Central"}};
 var APPSP=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersApps)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("OrdersApps"):null)):null,appsOn={};
 function itemApp(id){
-  var k=/\.anki$/.test(id)?"anki":/\.session$/.test(id)?"fitbod":(id==="weekly.money"||id==="weekly.plan")?"central":"";
+  /* Anki only on the commute: in a study block the phone is in the drawer, so nothing there opens an app on it. */
+  var k=/^commute2?\.anki$/.test(id)?"anki":/\.session$/.test(id)?"fitbod":(id==="weekly.money"||id==="weekly.plan")?"central":"";
   return k&&appsOn[APPS[k].pkg]?APPS[k]:null;
 }
 
@@ -2578,7 +2595,7 @@ function showPane(pane,animate){
 function tick(){
   /* A waiting work timer moves the end of work, and the evening with it. */
   var now=new Date(),flow=syncFlow(now),r=findNow(now,settings),key=r?r.block.day+"/"+r.block.key:"",day=ymd(now);
-  if(day!==state.lastDay){state.selected=null;historyClose(now);}
+  if(day!==state.lastDay){state.selected=null;historyClose(now);pushCurfew(false);}
   if(key!==state.lastKey||day!==state.lastDay||flow){
     var changed=state.lastKey!==null&&key!==state.lastKey;
     renderAll(now,changed);
@@ -2703,7 +2720,7 @@ $("copyLink").addEventListener("click",function(){
 });
 document.addEventListener("pointerdown",function(){unlock();if(settings.awake&&!lock) requestWake();},{passive:true});
 document.addEventListener("keydown",unlock);
-document.addEventListener("visibilitychange",function(){if(!document.hidden){tick();requestWake();reschedule(false);pushWidget();checkUpdate();takeDone();}});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){tick();requestWake();reschedule(false);pushWidget();pushCurfew(true);checkUpdate();takeDone();}});
 
 /* Android app: a local notification at the start of every block. */
 var NOTIF_DAYS=7,CHANNEL="blocks",WARN_CHANNEL="headsup";
@@ -2902,7 +2919,7 @@ function takeDone(){
     });
   }catch(e){live.taking=null;}
 }
-function scheduleSoon(force){clearTimeout(notif.timer);notif.timer=setTimeout(function(){pushWidget();pushWake(false);pushWorkAlarm(false);if(LN) reschedule(force);},700);}
+function scheduleSoon(force){clearTimeout(notif.timer);notif.timer=setTimeout(function(){pushWidget();pushCurfew(false);pushWake(false);pushWorkAlarm(false);if(LN) reschedule(force);},700);}
 
 /* Android home screen widget: the app hands it the next days of blocks. */
 var OW=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersWidget)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("OrdersWidget"):null)):null;
@@ -2921,6 +2938,17 @@ function widgetData(now){
 function pushWidget(){
   if(!OW||typeof OW.update!=="function") return;
   try{var p=OW.update({blocks:widgetData(new Date())});if(p&&p.catch) p.catch(function(){});}catch(e){}
+}
+/* Curfew, the phone blocker, follows the day's real hours when its Follow Orders switch is on. The app hands them over
+   (curfewLines) each time they change, each new day and each time it is opened: PlanPlugin keeps them and tells Curfew,
+   and Curfew then reads them from PlanProvider. */
+var PLAN=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersPlan)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("OrdersPlan"):null)):null,planSig=null;
+function pushCurfew(force){
+  if(!PLAN||typeof PLAN.setWindows!=="function") return;
+  var data=curfewLines(new Date(),settings,NOTIF_DAYS);
+  if(!force&&data===planSig) return;
+  planSig=data;
+  try{PLAN.setWindows({data:data}).then(function(){},function(){planSig=null;});}catch(e){planSig=null;}
 }
 function askPermission(){
   return LN.requestPermissions().then(function(q){
@@ -3293,6 +3321,7 @@ if(NATIVE&&LN){
 }
 if(NATIVE){
   pushWidget();
+  pushCurfew(true);
 }
 if(APPSP&&typeof APPSP.has==="function"){
   try{

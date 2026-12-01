@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <application
         android:allowBackup="true"
@@ -77,6 +78,14 @@
             android:name=".StillUpReceiver"
             android:exported="false" />
 
+        <!-- The day's real hours, for Curfew (the phone blocker) to follow. Open to other apps on purpose, but
+             PlanProvider answers only Curfew, and there is nothing in it to change. -->
+        <provider
+            android:name=".PlanProvider"
+            android:authorities="io.github.jpvanacor.orders.plan"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"
@@ -88,11 +97,13 @@
         </provider>
     </application>
 
-    <!-- The apps the day's orders can open (AppsPlugin): Android only shows an app to another one that names it here. -->
+    <!-- The apps the day's orders can open (AppsPlugin), and Curfew, which is told when the hours change (PlanPlugin):
+         Android only shows an app to another one that names it here. -->
     <queries>
         <package android:name="com.ichi2.anki" />
         <package android:name="com.fitbod.fitbod" />
         <package android:name="io.github.jpvanacor.central" />
+        <package android:name="io.github.jpvanacor.curfew" />
     </queries>
 
     <!-- Permissions -->

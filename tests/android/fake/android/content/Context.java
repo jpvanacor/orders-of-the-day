@@ -8,5 +8,8 @@ public class Context {
     public Object getSystemService(String n) { return NOTIFICATION_SERVICE.equals(n) ? nm : ALARM_SERVICE.equals(n) ? am : null; }
     public SharedPreferences getSharedPreferences(String name, int mode) { FakePrefs p = prefs.get(name); if (p == null) { p = new FakePrefs(); prefs.put(name, p); } return p; }
     public Context getApplicationContext() { return this; }
+    /** Broadcasts sent, newest last. A test can make sending fail. */
+    public final java.util.List<Intent> sent = new java.util.ArrayList<>(); public boolean sendFails;
+    public void sendBroadcast(Intent i) { if (sendFails) throw new SecurityException("not allowed"); sent.add(i); }
     public String getPackageName() { return "io.github.jpvanacor.orders"; }
 }

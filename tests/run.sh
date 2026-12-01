@@ -12,13 +12,14 @@ node tests/schedule.test.js
 node tests/flow.test.js
 node tests/events.test.js
 node tests/tune.test.js
+node tests/curfew.test.js
 
 echo "== the app in a browser"
 python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
-for t in flow live done backup plan events stillup tune desk history apps city; do
+for t in flow live done backup plan events stillup tune desk history apps city curfew; do
   echo "-- $t"
   node tests/ui/$t.js | grep -v "^  ok" || true
 done
@@ -33,6 +34,9 @@ java -cp "$OUT/now" io.github.jpvanacor.orders.LiveNowSim "$OUT/live-data.txt" "
 mkdir -p "$OUT/up"
 javac -nowarn -proc:none -d "$OUT/up" $(find tests/android/fake -name "*.java") $J/StillUp.java $J/StillUpReceiver.java tests/android/StillUpSim.java
 java -cp "$OUT/up" io.github.jpvanacor.orders.StillUpSim
+mkdir -p "$OUT/plan"
+javac -nowarn -proc:none -d "$OUT/plan" $(find tests/android/fake -name "*.java") $J/PlanProvider.java tests/android/PlanSim.java
+java -cp "$OUT/plan" io.github.jpvanacor.orders.PlanSim
 
 if [ -n "$ANDROID_JAR" ]; then
   echo "== every Android source compiles against the Android API"

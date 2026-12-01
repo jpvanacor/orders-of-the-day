@@ -38,6 +38,9 @@ module.exports=async function(ctx,at,opts){
     // the other apps on the phone, and which one the page asked to open
     window.__opened=[];
     plugins.OrdersApps={has:async()=>({installed:opts.apps||[]}),open:async o=>{if(!(opts.apps||[]).includes(o.pkg)) throw new Error('That app is not on this phone');window.__opened.push(o.pkg);return {};}};
+    // the hours handed to Curfew, newest last; an older app has no such plugin
+    window.__plan=[];
+    if(opts.plan!==false) plugins.OrdersPlan={setWindows:async o=>{if(opts.planFails) throw new Error('boom');window.__plan.push(o.data);return {at:Date.now()};}};
     window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',Plugins:plugins,registerPlugin:n=>plugins[n]||null};
   },[at,opts||{}]);
 };

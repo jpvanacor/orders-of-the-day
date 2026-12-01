@@ -16,15 +16,22 @@ const ANKI='com.ichi2.anki',FIT='com.fitbod.fitbod',CEN='io.github.jpvanacor.cen
   console.log('Android app with Anki, Fitbod and Central on the phone');
   let p=await open(b,'2026-12-01T09:00:00-03:00',{apps:[ANKI,FIT,CEN]});
   let l=await btns(p,'#nowChecks');
-  ok(l.join(' / ')==='Phone in the drawer / Your Anki schedule [Open Anki]','the study block: '+l.join(' / '));
-  await p.click('#nowChecks .appgo');await p.waitForTimeout(300);
-  ok(JSON.stringify(await p.evaluate(()=>window.__opened))===JSON.stringify([ANKI])&&!(await p.$eval('#nowChecks input[data-item="study.anki"]',e=>e.checked)),'the button opens Anki and does not tick the item');
-  await p.click('#nowChecks label[for$="study-anki"]');await p.waitForTimeout(300);
-  ok(await p.$eval('#nowChecks input[data-item="study.anki"]',e=>e.checked),'the item itself still ticks');
-  await p.screenshot({path:OUT+'/a-now.png',clip:{x:0,y:150,width:412,height:420}});
+  ok(l.join(' / ')==='Phone in the drawer / Your Anki schedule','the study block has no button, the phone is in the drawer: '+l.join(' / '));
   await p.click('#tab-day');await p.waitForTimeout(500);
   const gym=await p.$$eval('#rail .stop',l=>l.filter(x=>x.querySelector('.ttl').textContent==='Gym').map(x=>[...x.querySelectorAll('.appgo')].map(a=>a.textContent).join())[0]);
   ok(gym==='Open Fitbod','the gym\'s workout item opens Fitbod: '+gym);
+  // Wednesday at the office: Anki on the commute, both ways
+  p=await open(b,'2026-12-02T09:10:00-03:00',{apps:[ANKI,FIT,CEN]});
+  l=await btns(p,'#nowChecks');
+  ok(l.join(' / ')==='Anki or an audio class [Open Anki]','the commute: '+l.join(' / '));
+  await p.click('#nowChecks .appgo');await p.waitForTimeout(300);
+  ok(JSON.stringify(await p.evaluate(()=>window.__opened))===JSON.stringify([ANKI])&&!(await p.$eval('#nowChecks input[data-item="commute.anki"]',e=>e.checked)),'the button opens Anki and does not tick the item');
+  await p.click('#nowChecks label[for$="commute-anki"]');await p.waitForTimeout(300);
+  ok(await p.$eval('#nowChecks input[data-item="commute.anki"]',e=>e.checked),'the item itself still ticks');
+  await p.screenshot({path:OUT+'/a-now.png',clip:{x:0,y:150,width:412,height:420}});
+  await p.click('#tab-day');await p.waitForTimeout(500);
+  const anki=await p.$$eval('#rail .stop',l=>l.filter(x=>x.querySelector('.appgo')&&x.querySelector('.appgo').textContent==='Open Anki').map(x=>x.querySelector('.ttl').textContent).join());
+  ok(anki==='Commute,Commute home','in the whole day, only the two commutes offer Anki: '+anki);
   // Sunday: the weekly reset names Central twice, and no longer TickTick
   p=await open(b,'2026-12-06T17:00:00-03:00',{apps:[ANKI,FIT,CEN]});
   l=await btns(p,'#nowChecks');
