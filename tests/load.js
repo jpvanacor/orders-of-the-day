@@ -1,0 +1,12 @@
+// Loads <script id="logic"> from index.html into a sandbox and returns it.
+const fs=require('fs'),vm=require('vm');
+module.exports=function load(file){
+  const html=fs.readFileSync(file||require('path').join(__dirname,'..','index.html'),'utf8');
+  const m=html.match(/<script id="logic">([\s\S]*?)<\/script>/);
+  if(!m) throw new Error('no logic script');
+  const ctx={console};
+  vm.createContext(ctx);
+  vm.runInContext(m[1]+'\n;this.__api={dayContext,dayBlocks,timeline,wakeShift,hm,toMin,fmtMin,ymd,addDays,startOfDay,weekScore,snackPlan,TRAIN_DAYS,'+
+    '_gym:typeof GYM!=="undefined"?GYM:null,_cap:typeof OFFICE_CAP!=="undefined"?OFFICE_CAP:null};',ctx);
+  return ctx.__api;
+};

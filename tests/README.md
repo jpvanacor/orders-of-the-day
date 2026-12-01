@@ -1,0 +1,17 @@
+# Checks
+
+These are the checks run before each release. Nothing here ships in the app.
+
+- `schedule.test.js`, `flow.test.js`: the day plans, from the logic inside `index.html`. Two years of days at every
+  wake-ladder level, and every possible end of the work timer.
+- `ui/`: the app in a headless browser, with a clock the test moves and the Android plugins mocked
+  (the timer scenario, the live notification's plan, the Done button, the backup).
+- `android/LiveSim.java`: the live notification's schedule logic in plain Java, over a real week of the plan.
+- `android/LiveNowSim.java`: the real notification code (`LiveNow`, `LiveReceiver`) against a small fake of Android
+  in `android/fake/`, with a clock the test moves.
+- `android/stubs/`: just enough of Capacitor to compile every Java file against an `android.jar`.
+
+Run everything with `sh tests/run.sh`. It needs Node, a JDK and Playwright (`npm i -g playwright`).
+Set `ANDROID_JAR=/path/to/android.jar` to also compile the Android sources against the Android API.
+
+What these checks cannot show: how anything looks, sounds or behaves on a real phone.

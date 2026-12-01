@@ -1,0 +1,35 @@
+// Shared test setup: a clock that can be moved (window.__setNow), saved settings, and mocked Android plugins that record calls.
+module.exports=async function(ctx,at,opts){
+  // the app's update check must not hit GitHub from the tests
+  await ctx.route(/api\.github\.com/,r=>r.fulfill({status:200,contentType:'application/json',body:'{}'}));
+  return ctx.addInitScript(([target,opts])=>{
+    const RealDate=Date;
+    // the moved clock survives a reload of the page
+    const kept=sessionStorage.getItem('shift');
+    window.__shift=kept!==null?+kept:new RealDate(target).getTime()-RealDate.now();
+    class FakeDate extends RealDate{constructor(...a){if(a.length===0) super(RealDate.now()+window.__shift); else super(...a);} static now(){return RealDate.now()+window.__shift;}}
+    window.Date=FakeDate;
+    window.__setNow=t=>{window.__shift=new RealDate(t).getTime()-RealDate.now();sessionStorage.setItem('shift',String(window.__shift));};
+    if(!sessionStorage.getItem('seeded')){
+      sessionStorage.setItem('seeded','1');
+      localStorage.setItem('ood.settings.v1',JSON.stringify(Object.assign({officeDays:[3],overrides:{},dayMarks:{},notify:true,warn:true,water:false,alarm:true,alarmPractice:true,
+        ladder:{level:0,prev:0,from:'',wins:0,last:'',hist:{}}},opts.settings||{})));
+      if(opts.checks) localStorage.setItem('ood.checks.v1',JSON.stringify(opts.checks));
+    }
+    if(opts.native===false) return;
+    const st={enabled:true,practice:true,next:0,workAt:0,wakeLog:'',ringing:false,exact:true,fullScreen:true,notifications:true,camera:true};
+    window.__sched=[];window.__wake=null;window.__live=[];window.__work=[];
+    const plugins={
+      LocalNotifications:{checkPermissions:async()=>({display:'granted'}),requestPermissions:async()=>({display:'granted'}),createChannel:async()=>{},
+        getPending:async()=>({notifications:[]}),cancel:async()=>{},schedule:async o=>{window.__sched=o.notifications;return {notifications:[]};},addListener:async()=>({remove(){}})},
+      WakeAlarm:{setSchedule:async o=>{window.__wake=o;return Object.assign({},st,{next:o.times[0]||0});},status:async()=>st,setWorkAlarm:async o=>{window.__work.push(o.at);return st;},test:async()=>st,requestCamera:async()=>st,openSettings:async()=>{}},
+      Screen:{keepOn:async o=>({on:o.on})},OrdersWidget:{update:async()=>({})}};
+    if(opts.live!==false) plugins.OrdersLive={setPlan:async o=>{if(opts.liveFails) throw new Error('boom');window.__live.push(o);return {shown:!!o.enabled,exact:true,notifications:true};},test:async()=>{window.__liveTests=(window.__liveTests||0)+1;return {shown:!opts.liveHidden};},
+      takeDone:async()=>({items:window.__pendingDone.splice(0)}),addListener:(ev,cb)=>{window.__liveListeners.push(cb);return Promise.resolve({remove(){}});}};
+    window.__pendingDone=(opts.pendingDone||[]).slice();window.__liveListeners=[];
+    window.__pressDone=(ref,at)=>{window.__pendingDone.push({ref:ref,at:at});window.__liveListeners.forEach(f=>f({}));};
+    plugins.OrdersBackup={save:async o=>{if(opts.backupCancel) return {saved:false};window.__bk=o;sessionStorage.setItem('bk',o.text);return {saved:true,name:o.name};},
+      open:async()=>{const t=opts.backupText!=null?opts.backupText:sessionStorage.getItem('bk');return t==null?{picked:false}:{picked:true,name:'orders-backup.json',text:t};}};
+    window.Capacitor={isNativePlatform:()=>true,getPlatform:()=>'android',Plugins:plugins,registerPlugin:n=>plugins[n]||null};
+  },[at,opts||{}]);
+};
