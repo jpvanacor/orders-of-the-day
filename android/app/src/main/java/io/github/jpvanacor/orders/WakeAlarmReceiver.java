@@ -14,6 +14,7 @@ public class WakeAlarmReceiver extends BroadcastReceiver {
             // Offered for the work timer, and for the wake alarm only on practice mornings.
             if (WakeAlarm.KIND_WORK.equals(WakeAlarm.ringKind(context)) || WakeAlarm.isPractice(context)) {
                 if (WakeAlarm.isRinging(context)) WakeAlarm.logWake(context, "practice");
+                WakeAlarmService.workRinging = false;
                 context.stopService(new Intent(context, WakeAlarmService.class));
                 WakeAlarm.markRinging(context, false, false);
                 NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);

@@ -25,9 +25,13 @@ final class WakeAlarm {
     static final String EXTRA_TEST = "test";
     static final String EXTRA_KIND = "kind";
     static final String KIND_WAKE = "wake";
-    /** The work timer's end: it rings like an alarm, and a plain Stop ends it. */
+    /**
+     * The work timer's end: it rings like an alarm, but only to be noticed. It stops by itself after half a minute,
+     * and before that at the first sign of the user: the phone woken or unlocked, Orders opened or touched,
+     * the notification tapped.
+     */
     static final String KIND_WORK = "work";
-    static final long WORK_LIMIT_MS = 15L * 60L * 1000L;
+    static final long WORK_LIMIT_MS = 30L * 1000L;
     /** It gives up after an hour, so a phone left at home doesn't ring all day. */
     static final long RING_LIMIT_MS = 60L * 60L * 1000L;
     private static final int REQ_FIRE = 7101;

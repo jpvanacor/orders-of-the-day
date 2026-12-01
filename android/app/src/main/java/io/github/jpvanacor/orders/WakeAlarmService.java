@@ -5,8 +5,10 @@ import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
+import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ServiceInfo;
 import android.graphics.drawable.Icon;
 import android.media.AudioAttributes;
@@ -19,6 +21,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
+import android.os.SystemClock;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
 
@@ -29,6 +32,11 @@ public class WakeAlarmService extends Service {
     static final int NOTIF_ID = 7201;
     private static final int NOTIF_MISSED = 7203;
     private static final int REQ_SCREEN = 7202;
+    /** The work alarm's own notification can wake the screen: screen changes in its first seconds are not the user. */
+    private static final long SCREEN_GRACE_MS = 3000L;
+    /** True while the work timer's alarm rings, so the app can stop it at the first touch without looking anything up. */
+    static volatile boolean workRinging;
+    private static volatile long workStartElapsed;
 
     private MediaPlayer player;
     private Vibrator vibrator;
@@ -37,6 +45,22 @@ public class WakeAlarmService extends Service {
     private int savedVolume = -1;
     private boolean ringing;
     private String kind = WakeAlarm.KIND_WAKE;
+    private long ringStartElapsed;
+    private boolean interactiveAtStart;
+    private boolean screenWatch;
+
+    /** The work alarm stops when the phone is woken or unlocked; turning the screen off counts only if it was on to begin with. */
+    private final BroadcastReceiver screen = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!ringing || !WakeAlarm.KIND_WORK.equals(kind)) return;
+            if (SystemClock.elapsedRealtime() - ringStartElapsed < SCREEN_GRACE_MS) return;
+            String a = intent != null ? intent.getAction() : null;
+            if (Intent.ACTION_SCREEN_OFF.equals(a) && !interactiveAtStart) return;
+            stopRinging();
+            stopSelf();
+        }
+    };
 
     private final Runnable limit = new Runnable() {
         @Override
@@ -45,6 +69,7 @@ public class WakeAlarmService extends Service {
             if (wake) WakeAlarm.logWake(WakeAlarmService.this, "timeout");
             stopRinging();
             if (wake) postMissed(WakeAlarmService.this);
+            else postWorkDone(WakeAlarmService.this);
             stopSelf();
         }
     };
@@ -57,6 +82,10 @@ public class WakeAlarmService extends Service {
         } catch (RuntimeException e) {
             // The system refused a foreground service: ring through a plain notification instead.
             WakeAlarm.markRinging(c, true, test, kind);
+            if (WakeAlarm.KIND_WORK.equals(kind)) {
+                workStartElapsed = SystemClock.elapsedRealtime();
+                workRinging = true;
+            }
             NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
             if (nm != null) {
                 Notification n = build(c, kind, test, true);
@@ -81,6 +110,8 @@ public class WakeAlarmService extends Service {
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         else startForeground(NOTIF_ID, n);
         startRinging(test);
+        // The work alarm has no screen of its own: it stops at the first sign of the user.
+        if (WakeAlarm.KIND_WORK.equals(kind)) return START_NOT_STICKY;
         // With the phone in use, Android shows the full-screen alarm as a banner; open the screen directly when allowed.
         try {
             startActivity(new Intent(this, AlarmActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
@@ -105,6 +136,23 @@ public class WakeAlarmService extends Service {
         if (pm != null) {
             wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "orders:wake");
             wakeLock.acquire(WakeAlarm.limitFor(kind) + 60000);
+        }
+        if (!wake) {
+            ringStartElapsed = SystemClock.elapsedRealtime();
+            workStartElapsed = ringStartElapsed;
+            workRinging = true;
+            interactiveAtStart = pm != null && pm.isInteractive();
+            IntentFilter f = new IntentFilter();
+            f.addAction(Intent.ACTION_SCREEN_ON);
+            f.addAction(Intent.ACTION_SCREEN_OFF);
+            f.addAction(Intent.ACTION_USER_PRESENT);
+            try {
+                if (Build.VERSION.SDK_INT >= 33) registerReceiver(screen, f, Context.RECEIVER_NOT_EXPORTED);
+                else registerReceiver(screen, f);
+                screenWatch = true;
+            } catch (RuntimeException e) {
+                screenWatch = false;
+            }
         }
         AudioManager audio = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
         // Only the wake alarm turns the alarm volume all the way up.
@@ -160,8 +208,37 @@ public class WakeAlarmService extends Service {
         return null;
     }
 
+    /**
+     * Stops the work timer's alarm, from anywhere in the app. Nothing happens when it isn't ringing.
+     *
+     * @param deliberate a touch or a tap. Otherwise it is only a sign (the app's window came to the front), which the
+     *                   alarm's own notification can cause as it appears, so in its first seconds it doesn't count.
+     */
+    static void stopWork(Context c, boolean deliberate) {
+        if (!workRinging) return;
+        if (!deliberate && SystemClock.elapsedRealtime() - workStartElapsed < SCREEN_GRACE_MS) return;
+        workRinging = false;
+        try {
+            c.stopService(new Intent(c, WakeAlarmService.class));
+            WakeAlarm.markRinging(c, false, false);
+            NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) nm.cancel(NOTIF_ID);
+        } catch (RuntimeException e) {
+            // it stops by itself within half a minute
+        }
+    }
+
     private void stopRinging() {
         handler.removeCallbacks(limit);
+        workRinging = false;
+        if (screenWatch) {
+            screenWatch = false;
+            try {
+                unregisterReceiver(screen);
+            } catch (RuntimeException ignored) {
+                // already gone
+            }
+        }
         if (player != null) {
             try {
                 player.stop();
@@ -228,14 +305,19 @@ public class WakeAlarmService extends Service {
             .setSmallIcon(R.drawable.ic_stat_orders)
             .setColor(0xFF1E5BD0)
             .setContentTitle(work ? "Work time done" : test ? "Test alarm" : "Wake up.")
-            .setContentText(work ? "Stop the alarm and close everything." : "Scan the code by the shower to stop it.")
+            .setContentText(work ? "Tap to stop. Waking the phone or opening Orders stops it too, and it stops by itself after 30 seconds." : "Scan the code by the shower to stop it.")
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
             .setAutoCancel(false)
-            .setShowWhen(true)
-            .setContentIntent(screen)
-            .setFullScreenIntent(screen, true);
+            .setShowWhen(true);
+        // The wake alarm takes the whole screen. The work alarm is one tap: the notification itself stops it.
+        if (work) {
+            b.setContentIntent(WakeAlarm.stopIntent(c));
+            if (fallback && Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(WakeAlarm.WORK_LIMIT_MS);
+        } else {
+            b.setContentIntent(screen).setFullScreenIntent(screen, true);
+        }
         if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE);
         if (work || WakeAlarm.isPractice(c)) {
             b.addAction(new Notification.Action.Builder(Icon.createWithResource(c, R.drawable.ic_stat_orders), work ? "Stop" : "Stop (practice)", WakeAlarm.stopIntent(c)).build());
@@ -251,6 +333,25 @@ public class WakeAlarmService extends Service {
     private static Notification.Builder builder(Context c, String channel) {
         if (Build.VERSION.SDK_INT >= 26) return new Notification.Builder(c, channel);
         return new Notification.Builder(c);
+    }
+
+    /** The work alarm rang its half minute with nobody there: a quiet note stays for when they are back. */
+    static void postWorkDone(Context c) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        nm.cancel(NOTIF_ID);
+        channels(c);
+        String at = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(System.currentTimeMillis() - WakeAlarm.WORK_LIMIT_MS));
+        Notification.Builder b = builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_orders)
+            .setColor(0xFF1E5BD0)
+            .setContentTitle("Work time done")
+            .setContentText("Your work timer ended at " + at + ".")
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(WakeAlarm.showIntent(c));
+        if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(3L * 60L * 60L * 1000L);
+        nm.notify(NOTIF_MISSED, b.build());
     }
 
     static void postMissed(Context c) {

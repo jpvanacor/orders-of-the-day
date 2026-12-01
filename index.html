@@ -472,7 +472,7 @@ details .checks{margin-top:.3rem}
         <dl class="ref">
           <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · each evening, prep the next morning's study</dd>
           <dt>Gym</dt><dd>Every weekday: 10 min there, 45 min of Fitbod, 10 min back · weekends: the gym or a walk</dd>
-          <dt>Work</dt><dd>Start the work timer when you sit down · work ends when the timer does and the evening follows it · bedtime doesn't move</dd>
+          <dt>Work</dt><dd>Start the work timer when you sit down · work ends when the timer does and the evening follows it · bedtime doesn't move · the end rings for 30 seconds at most: tap its notification, wake the phone or open Orders to stop it sooner</dd>
           <dt>House reset</dt><dd>Mon bathroom · Tue floors · Wed kitchen and laundry · Thu fold laundry and bedroom · Fri fridge and grocery list</dd>
           <dt>Saturday</dt><dd>Roomba on, then groceries 13:00 · weekly cleaning 14:00, mop after the Roomba</dd>
           <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
@@ -1036,7 +1036,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=32;
+var APP_VERSION=33;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -2399,7 +2399,8 @@ function pushWake(force){
     WA.setSchedule({enabled:!!settings.alarm,practice:!!settings.alarmPractice,times:times,note:note}).then(function(s){wake.error="";gotWake(s);},function(e){wake.sig="";wake.error=errText(e);renderWake();});
   }catch(e){wake.sig="";wake.error=errText(e);renderWake();}
 }
-/* The work timer's end rings like an alarm in the Android app, with a plain Stop. */
+/* The work timer's end rings like an alarm in the Android app, for 30 seconds at most. It stops at the first sign of you:
+   a tap on its notification, the phone woken or unlocked, Orders opened or touched (WakeAlarmService, MainActivity). */
 var workAlarmSig="";
 function pushWorkAlarm(force){
   if(!WA||typeof WA.setWorkAlarm!=="function") return;
