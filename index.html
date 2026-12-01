@@ -191,10 +191,15 @@ body.fp-open{overflow:hidden}
 @keyframes fpBlink{to{visibility:hidden}}
 @keyframes fpTwinkle{0%,100%{opacity:.9}50%{opacity:.3}}
 @media (prefers-reduced-motion:reduce){.fp-hook,.fp-blink,.fp-star{animation:none}}
-.earlier{margin-top:.75rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:.75rem .85rem .3rem}
-.earlier-h{display:flex;align-items:baseline;justify-content:space-between;gap:.5rem;margin:0}
+.earlier{margin-top:.75rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:0 .85rem}
+.earlier.is-open{padding-bottom:.3rem}
+.earlier-h{appearance:none;border:0;background:none;color:inherit;width:100%;display:flex;align-items:center;gap:.5rem;margin:0;padding:.85rem 0;min-height:2.75rem;text-align:left;cursor:pointer}
+.earlier-h:focus-visible{border-radius:4px}
 .earlier-h .k{font:700 .72rem/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.earlier-n{font:500 .8rem/1 var(--font-mono);color:var(--muted);white-space:nowrap}
+.earlier-n{margin-left:auto;font:500 .8rem/1 var(--font-mono);color:var(--muted);white-space:nowrap}
+.earlier-chev{flex:none;width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .18s ease}
+.earlier.is-open .earlier-chev{transform:rotate(-135deg) translate(-2px,-2px)}
+@media (prefers-reduced-motion:reduce){.earlier-chev{transition:none}}
 .eb+.eb{border-top:1px solid var(--line);margin-top:.15rem}
 .eb-h{display:flex;align-items:center;gap:.5rem;margin:.65rem 0 0;font:700 .86rem/1.25 var(--font-body);min-width:0}
 .eb-h i{width:.55rem;height:.55rem;border-radius:50%;background:var(--c);flex:none}
@@ -384,9 +389,11 @@ details .checks{margin-top:.3rem}
         </div>
       </div>
       <section class="earlier" id="earlier" aria-labelledby="earlierK" hidden>
-        <p class="earlier-h"><span class="k" id="earlierK">Earlier, still unticked</span><span class="earlier-n" id="earlierN"></span></p>
-        <div id="earlierList"></div>
-        <button type="button" class="earlier-more" id="earlierMore" hidden></button>
+        <button type="button" class="earlier-h" id="earlierToggle" aria-expanded="false" aria-controls="earlierBody"><span class="k" id="earlierK">Earlier, still unticked</span><span class="earlier-n" id="earlierN"></span><span class="earlier-chev" aria-hidden="true"></span></button>
+        <div id="earlierBody" hidden>
+          <div id="earlierList"></div>
+          <button type="button" class="earlier-more" id="earlierMore" hidden></button>
+        </div>
       </section>
       <p class="rule"><b>Standing rule.</b> Missed a block? Drop it and do what this screen says now. Never try to catch up.</p>
     </section>
@@ -462,6 +469,7 @@ details .checks{margin-top:.3rem}
         <dl class="ref">
           <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · each evening, prep the next morning's study</dd>
           <dt>Gym</dt><dd>Every weekday: 10 min there, 45 min of Fitbod, 10 min back · weekends: the gym or a walk</dd>
+          <dt>Work</dt><dd>Start the work timer when you sit down · work ends when the timer does and the evening follows it · bedtime doesn't move</dd>
           <dt>House reset</dt><dd>Mon bathroom · Tue floors · Wed kitchen and laundry · Thu fold laundry and bedroom · Fri fridge and grocery list</dd>
           <dt>Saturday</dt><dd>Roomba on, then groceries 13:00 · weekly cleaning 14:00, mop after the Roomba</dd>
           <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
@@ -622,7 +630,8 @@ function dayContext(date,settings){
     prepTomorrow:!f.sick&&!t.sick&&!t.urgent,
     ladder:f.sick?0:wakeShift(d,settings),shift:morningShift(f,settings),nextShift:morningShift(t,settings),
     nextWake:t.sick?"08:30":hm(toMin(lateTomorrow?"07:30":"06:45")+morningShift(t,settings)),
-
+    /* Once today's work timer runs, the app hands over where it will end (minutes of the day) and the evening follows it. */
+    workEnd:settings&&settings.workEnd&&settings.workEnd.day===f.key&&typeof settings.workEnd.min==="number"?settings.workEnd.min:null,
     book:bookOfMonth(d),deep:deepJob(d),qjob:quarterJob(d)};
 }
 
@@ -683,16 +692,14 @@ function dayBlocks(c){
   }
   /* Evening prep for tomorrow's study: the flashcards and the materials get done at night, so the morning is only study. */
   var PREP=30;
-  function prep(start){
-    var end=hm(toMin(start)+PREP);
+  function prep(start,end){
+    end=end||hm(toMin(start)+PREP);
     add("prep",start,end,"study","Prep tomorrow's study","Make the flashcards and organize the materials, so tomorrow morning is only study.",[["cards","Make tomorrow's flashcards"],["materials","Organize tomorrow's materials"]]);
     return end;
   }
   /* A study block that runs into the evening gives its last half hour to the prep. */
   function studyEnd(end){return c.prepTomorrow?hm(toMin(end)-PREP):end;}
-  function tail(start,title,detail,items,noPrep){
-    if(c.prepTomorrow&&!noPrep) start=prep(start);
-    add("people",start,w[0],"people",title,detail,items);
+  function night(){
     add("wind",w[0],w[1],"routine","Wind down","Journal 3 lines. Screens off.",[
       ["journal","Journal 3 lines: what worked, what derailed you, tomorrow's first move"],
       ["teeth","Brush your teeth"],
@@ -701,6 +708,47 @@ function dayBlocks(c){
       ["screens","Screens off"]]);
     add("bed",w[1],w[2],"mind","Read in bed","Paper book until lights out. This month: "+c.book+".");
     add("sleep",w[2],w[2],"sleep","Sleep","Lights out. Wake at "+c.nextWake+".");
+  }
+  function tail(start,title,detail,items,noPrep){
+    if(c.prepTomorrow&&!noPrep) start=prep(start);
+    add("people",start,w[0],"people",title,detail,items);
+    night();
+  }
+  /* Normal workdays follow the work timer. Until it starts, work ends at the usual time. Once it runs, work ends
+     when the timer will (c.workEnd) and the evening is rebuilt from there, with bedtime where it was.
+     `after` is what always comes after work (shutdown or the commute, then dinner): work never ends later than that allows. */
+  var W0=toMin(w[0]);
+  function workEndAt(usual,after){
+    if(c.workEnd==null) return {at:toMin(usual),note:""};
+    var want=Math.round(c.workEnd/5)*5,cap=W0-after,at=Math.max(toMin("13:00"),Math.min(cap,want));
+    return {at:at,note:want>cap?" Your timer runs past "+hm(cap)+", but work stops here so you still sleep on time.":" It ends with your work timer."};
+  }
+  /* Work done early (half an hour or more before 18:00): free time until 18:00, so dinner doesn't land in the middle of the afternoon. */
+  var EARLY=toMin("17:30");
+  function dinnerFrom(t){
+    if(t>EARLY) return t;
+    add("free",hm(t),"18:00","people","Free time","Work is done early. People, a book or outside. No screens.");
+    return toMin("18:00");
+  }
+  /* What's left of the evening, from `from` to the wind-down: the parts in order, then time with people.
+     Short on time, the evening gives up, in this order: time with people down to half an hour, the evening study,
+     the house reset, the rest of the time with people, and last the prep for tomorrow.
+     parts: {key, len, min (it can shrink to this; without it, it goes whole), add(start,end)} */
+  function evening(from,parts,title,detail){
+    var room=W0-from,by={};
+    parts.forEach(function(p){by[p.key]=p;});
+    function need(){var n=0;parts.forEach(function(p){n+=p.len;});return n;}
+    function cut(p,people){
+      if(!p) return;
+      var over=need()+people-room,keep=p.len-over;
+      if(over>0) p.len=p.min&&keep>=p.min?Math.floor(keep/5)*5:0;
+    }
+    cut(by.study2,30);cut(by.reset,30);cut(by.prep,0);
+    var t=from;
+    parts.forEach(function(p){if(p.len>0){p.add(hm(t),hm(t+p.len));t+=p.len;}});
+    if(W0-t>=15) add("people",hm(t),w[0],"people",title,detail);
+    else if(W0>t&&B.length) B[B.length-1].end=W0;
+    night();
   }
   var wakeBase=[["scan","Scan the code by the shower"],["water","Drink water"],["bed","Make the bed"]];
   var breakfast=[["eat","Eggs, bread and a fruit"],["dishes","Dishes right after"]];
@@ -758,12 +806,12 @@ function dayBlocks(c){
       var shU=[["shower","Shower"]];
       if(wedU) shU.push(["hang","Hang the laundry"]);
       add("shower","08:30","09:00","routine","Shower and get ready",wedU?"Shower, then hang the laundry.":"Leave at 09:00.",shU);
-      add("commute","09:00","10:00","commute","Commute","Read today's top 3, then rest your eyes.",[["top3","Read today's top 3"]]);
+      add("commute","09:00","10:00","commute","Commute","Rest your eyes on the way.");
       add("work1","10:00","11:50","work","Work","At the office.");
       add.apply(null,defrostLunch);
       add("lunch","12:00","12:45","meal","Lunch","Away from the desk. A 5-minute walk if it's dry.",lunchU);
       add("work2","12:45","19:00","work","Work","At the office.");
-      add("commute2","19:00","20:00","commute","Commute home","Rest. No work on the way.",[["top3","Before leaving: write tomorrow's top 3"]]);
+      add("commute2","19:00","20:00","commute","Commute home","Rest. No work on the way.");
       add("dinner","20:00","20:40","meal","Dinner","Defrost first, 10 minutes. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]]);
       add("reset","20:40","21:00","home","House reset","Only the basics in urgent mode.",basic);
       tail("21:00","Rest","Time with people or a book. No work, no screens.");
@@ -779,7 +827,7 @@ function dayBlocks(c){
       add("break","19:00","19:15","plan","Break","Dinner in to defrost. Note where you stopped.",[["defrost","Put dinner in to defrost"],["note","Note where you stopped"]]);
       add("dinner","19:15","20:00","meal","Dinner","Dishes right after.",[["dishes","Dishes right after"]]);
       add("reset","20:00","20:20","home","House reset","Only the basics in urgent mode.",basic);
-      add("uwork3","20:20","21:20","work","Work: last block","One task, then stop at 21:20.",[["one","Finish one task"],["top3","Write tomorrow's top 3"]]);
+      add("uwork3","20:20","21:20","work","Work: last block","One task, then stop at 21:20.",[["one","Finish one task"]]);
       tail("21:20","Rest","Time with people or a book. No work, no screens.");
     }
   } else if(c.weekday){
@@ -805,36 +853,42 @@ function dayBlocks(c){
       add("shower",at("08:30",m),shEnd,"routine","Shower",wed?"Shower, then hang the laundry."+(c.office&&!officeStudy?" Leave at 09:00.":""):next.trim(),sh2);
     }
     var reset=[["counters","Counters"],["trash","Trash out"],["zone",zone]];
+    var startNote=c.workEnd==null?" Start the work timer when you sit down: the evening follows it.":"";
     if(c.office){
       if(officeStudy) add("study",shEnd,"09:00","study","Study",studyNote,study);
       add("commute","09:00","10:00","commute","Commute","Anki or an audio class on the way.",[["anki","Anki or an audio class"]]);
-      add("work1","10:00","11:50","work","Work","At the office.");
+      add("work1","10:00","11:50","work","Work","At the office."+startNote);
       add.apply(null,defrostLunch);
       add("lunch","12:00","13:00","meal","Lunch and a walk","Away from the desk, then a 10-minute walk. If it rains, move around indoors.",[["lunch","Lunch away from the desk"],["teeth","Brush your teeth"],["walk","10-minute walk (rain: move around indoors)"]]);
-      add("work2","13:00","19:00","work","Work","At the office.");
-      var back=[["top3","Before leaving: write tomorrow's top 3"],["anki","Anki or an audio class"]];
+      var eo=workEndAt("19:00",100),to=eo.at;
+      if(to>toMin("13:00")) add("work2","13:00",hm(to),"work","Work","At the office."+eo.note);
+      var back=[["anki","Anki or an audio class"]];
       if(wed) back.push(["topup","On the way: buy fruit, bread and milk"]);
-      add("commute2","19:00","20:00","commute","Commute home","Anki or an audio class.",back);
-      add("dinner","20:00","20:40","meal","Dinner","Defrost first, 10 minutes. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]]);
-      add("reset","20:40","21:00","home","House reset",zone+".",reset);
-      if(c.dow===5) tail("21:00","Time with people","Go out or stay in with people.");
-      else tail("21:00","Time with people","Or a book. No screens.");
+      add("commute2",hm(to),hm(to+60),"commute","Commute home","Anki or an audio class.",back);
+      to=dinnerFrom(to+60);
+      add("dinner",hm(to),hm(to+40),"meal","Dinner","Defrost first, 10 minutes. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]]);
+      var po=[{key:"reset",len:20,add:function(a,b){add("reset",a,b,"home","House reset",zone+".",reset);}}];
+      if(c.prepTomorrow) po.push({key:"prep",len:PREP,min:15,add:prep});
+      evening(to+40,po,"Time with people",c.dow===5?"Go out or stay in with people.":"Or a book. No screens.");
     } else {
       add("study",shEnd,"10:00","study","Study",studyNote,study);
-      add("work1","10:00","11:50","work","Work","From home.");
+      add("work1","10:00","11:50","work","Work","From home."+startNote);
       add.apply(null,defrostLunch);
       var lunch=[["lunch","Lunch away from the desk"],["dishes","Dishes right after"],["teeth","Brush your teeth"],["walk","10-minute walk (rain: move around indoors)"]];
       if(wed) lunch.push(["topup","On the walk: buy fruit, bread and milk"]);
       add("lunch","12:00","13:00","meal","Lunch and a walk","Away from the desk, then a 10-minute walk. If it rains, move around indoors.",lunch);
-      add("work2","13:00","19:00","work","Work","From home.");
-      add("shutdown","19:00","19:15","plan","Shut down work","Dinner in to defrost, write tomorrow's top 3, then close everything.",[["defrost","Put dinner in to defrost"],["top3","Write tomorrow's top 3"],["close","Close everything"]]);
-      add("dinner","19:15","20:00","meal","Dinner","Dishes right after.",[["dishes","Dishes right after"]]);
-      add("reset","20:00","20:20","home","House reset",zone+".",reset);
-      if(c.dow===5) tail("20:20","Time with people","Go out or stay in with people.");
-      else {
-        add("study2","20:20",studyEnd("21:20"),"study","Study",studyNote,study);
-        tail(studyEnd("21:20"),"Time with people","Or a book. No screens.");
-      }
+      var eh=workEndAt("19:00",60),th=eh.at,early=th+15<=EARLY;
+      if(th>toMin("13:00")) add("work2","13:00",hm(th),"work","Work","From home."+eh.note);
+      /* Dinner goes in to defrost at shutdown, unless free time comes in between. */
+      if(early) add("shutdown",hm(th),hm(th+15),"plan","Shut down work","Close everything. You're done for today.",[["close","Close everything"]]);
+      else add("shutdown",hm(th),hm(th+15),"plan","Shut down work","Dinner in to defrost, then close everything.",[["defrost","Put dinner in to defrost"],["close","Close everything"]]);
+      th=dinnerFrom(th+15);
+      if(early) add("dinner",hm(th),hm(th+45),"meal","Dinner","Defrost first, 10 minutes. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]]);
+      else add("dinner",hm(th),hm(th+45),"meal","Dinner","Dishes right after.",[["dishes","Dishes right after"]]);
+      var ph=[{key:"reset",len:20,add:function(a,b){add("reset",a,b,"home","House reset",zone+".",reset);}}];
+      if(c.dow!==5) ph.push({key:"study2",len:c.prepTomorrow?30:60,min:15,add:function(a,b){add("study2",a,b,"study","Study",studyNote,study);}});
+      if(c.prepTomorrow) ph.push({key:"prep",len:PREP,min:15,add:prep});
+      evening(th+45,ph,"Time with people",c.dow===5?"Go out or stay in with people.":"Or a book. No screens.");
     }
   } else if(c.dow===6){
     add("wake",at("07:30"),at("08:10"),"routine","Wake up","Code by the shower, then breakfast."+wakeNote("07:30",s),wakeBase.concat(breakfast));
@@ -972,7 +1026,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=28;
+var APP_VERSION=29;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -995,6 +1049,7 @@ if(!settings.dayMarks||typeof settings.dayMarks!=="object") settings.dayMarks={}
 var checks=load(C_KEY,null)||{};
 var T_KEY="ood.timer.v1",timer=load(T_KEY,null),stopArm=0;
 if(typeof settings.timerTarget!=="number") settings.timerTarget=430;
+syncFlow(new Date());
 (function prune(){
   var cut=ymd(addDays(new Date(),-21));
   Object.keys(checks).forEach(function(k){if(k<cut) delete checks[k];});
@@ -1200,8 +1255,9 @@ function checklist(b,prefix){
 }
 
 /* Earlier, still unticked: items from blocks that already ended, ticked right here instead of going back in the Day tab.
-   Today's blocks only: yesterday is let go. The most recent come first. */
-var earlier={all:false,timer:null};
+   Today's blocks only: yesterday is let go. The most recent come first.
+   It stays one line with the count until you open it, so it doesn't sit under the current order as a list of misses. */
+var earlier={all:false,open:false,timer:null};
 function earlierBlocks(now){
   var out=[],start=startOfDay(now),today=ymd(start);
   [start].forEach(function(d){
@@ -1218,8 +1274,13 @@ function renderEarlier(now){
   clearTimeout(earlier.timer);
   list.textContent="";
   box.hidden=!groups.length;
-  if(!groups.length) return;
+  if(!groups.length){earlier.open=false;return;}
   groups.forEach(function(g){n+=g.open.length;});
+  box.classList.toggle("is-open",earlier.open);
+  $("earlierBody").hidden=!earlier.open;
+  $("earlierToggle").setAttribute("aria-expanded",String(earlier.open));
+  $("earlierN").textContent=n===1?"1 item":n+" items";
+  if(!earlier.open) return;
   shown.forEach(function(g){
     var b=g.b,wrap=el("div","eb"),h=el("p","eb-h"),only=Object.create(b);
     only.items=g.open;
@@ -1228,7 +1289,6 @@ function renderEarlier(now){
     wrap.append(h,checklist(only,"e"));
     list.append(wrap);
   });
-  $("earlierN").textContent=n===1?"1 item":n+" items";
   var more=groups.length-shown.length;
   $("earlierMore").hidden=!more;
   $("earlierMore").textContent=more===1?"1 more block":more+" more blocks";
@@ -1514,6 +1574,32 @@ function timerState(nowMs){
   var ref=timer.stoppedAt||timer.pausedAt||nowMs,worked=Math.max(0,ref-timer.startedAt-(timer.pausedTotal||0)),left=timer.target*60000-worked;
   return {worked:worked,left:left,stopped:!!timer.stoppedAt,paused:!timer.stoppedAt&&!!timer.pausedAt,running:!timer.stoppedAt&&!timer.pausedAt,endsAt:nowMs+left};
 }
+/* Work follows the timer: where today's work will end, counting the part of the lunch break still ahead.
+   A guess while the timer runs or waits, exact once it has stopped. */
+function workEndGuess(now){
+  if(!timer||timer.day!==ymd(now)) return null;
+  var nowMs=now.getTime(),ts=timerState(nowMs);
+  if(ts.stopped) return timer.stoppedAt;
+  var left=Math.max(0,ts.left),lunch=null,rest=0;
+  timeline(now,settings).forEach(function(b){if(b.key==="lunch") lunch=b;});
+  if(lunch&&nowMs+left>lunch.startAt.getTime()) rest=Math.max(0,lunch.endAt.getTime()-Math.max(nowMs,lunch.startAt.getTime()));
+  return nowMs+left+rest;
+}
+/* Hands that end to the plan, rounded to 5 minutes. True when the plan has to be drawn and scheduled again. */
+function syncFlow(now){
+  var g=workEndGuess(now),old=settings.workEnd,v=null;
+  if(g!=null) v={day:ymd(now),min:Math.round((g-startOfDay(now).getTime())/300000)*5};
+  if((!v&&!old)||(v&&old&&v.day===old.day&&v.min===old.min)) return false;
+  if(v) settings.workEnd=v; else delete settings.workEnd;
+  return true;
+}
+function timerChanged(snd){
+  saveTimer();
+  if(snd) sfx(snd);
+  var now=new Date();
+  if(syncFlow(now)) renderAll(now,false); else renderTimer(now);
+  scheduleSoon(true);
+}
 /* When the work time is done, the timer stops by itself at that minute. */
 function timerAutoStop(nowMs){
   if(!timer||timer.stoppedAt||timer.pausedAt) return false;
@@ -1535,11 +1621,11 @@ function renderTimer(now){
   var show=!!st||(!!lastWork&&now<lastWork);
   box.hidden=!show;
   if(!show) return;
-  var target=timer?timer.target:settings.timerTarget,val,sub="",c,cls="";
+  var target=timer?timer.target:settings.timerTarget,val,sub="",c,cls="",g=workEndGuess(now)||(st?st.endsAt:0);
   if(!st){val=fmtLen(target);c="var(--cat-work)";}
   else if(st.stopped){val=fmtLen(Math.round(st.worked/60000));sub="worked, "+hhmm(new Date(timer.startedAt))+"–"+hhmm(new Date(timer.stoppedAt));c="var(--cat-plan)";}
-  else if(st.paused){val=fmtClock(st.left);sub="paused";c="var(--cat-home)";}
-  else if(st.left>0){val=fmtClock(st.left);sub="ends "+hhmm(new Date(st.endsAt));c="var(--cat-body)";cls="is-running";}
+  else if(st.paused){val=fmtClock(st.left);sub=st.left>0?"paused, ends about "+hhmm(new Date(g)):"paused";c="var(--cat-home)";}
+  else if(st.left>0){val=fmtClock(st.left);sub=(g-st.endsAt>60000?"ends about ":"ends ")+hhmm(new Date(g));c="var(--cat-body)";cls="is-running";}
   else {val="+"+fmtClock(-st.left);sub="done at "+hhmm(new Date(st.endsAt));c="var(--cat-plan)";cls="is-due";}
   box.className="trk"+(cls?" "+cls:"");
   box.style.setProperty("--c",c);
@@ -1854,7 +1940,7 @@ function undoCup(){
 
 function startTimer(){
   timer={day:ymd(new Date()),target:settings.timerTarget,startedAt:Date.now(),pausedAt:null,pausedTotal:0,stoppedAt:null};
-  saveTimer();sfx("toggle");renderTimer(new Date());scheduleSoon(true);
+  timerChanged("toggle");
 }
 function pauseOrResume(){
   if(!timer) return;
@@ -1862,7 +1948,7 @@ function pauseOrResume(){
   if(timer.stoppedAt){timer.pausedTotal=(timer.pausedTotal||0)+(n-timer.stoppedAt);timer.stoppedAt=null;}
   else if(timer.pausedAt){timer.pausedTotal=(timer.pausedTotal||0)+(n-timer.pausedAt);timer.pausedAt=null;}
   else timer.pausedAt=n;
-  saveTimer();sfx("toggle");renderTimer(new Date());scheduleSoon(true);
+  timerChanged("toggle");
 }
 function stopTimer(){
   if(!timer||timer.stoppedAt) return;
@@ -1871,17 +1957,19 @@ function stopTimer(){
   stopArm=0;
   if(timer.pausedAt){timer.pausedTotal=(timer.pausedTotal||0)+(n-timer.pausedAt);timer.pausedAt=null;}
   timer.stoppedAt=n;
-  saveTimer();sfx("done");renderTimer(new Date());scheduleSoon(true);
+  timerChanged("done");
 }
 function adjustTimer(delta){
   var live=timer&&!timer.stoppedAt,t=Math.max(60,Math.min(720,(live?timer.target:settings.timerTarget)+delta));
   settings.timerTarget=t;save(S_KEY,settings);
-  if(live){timer.target=t;timer.doneSeen=false;saveTimer();scheduleSoon(true);}
-  sfx("tap");renderTimer(new Date());
+  sfx("tap");
+  if(live){timer.target=t;timer.doneSeen=false;timerChanged();}
+  else renderTimer(new Date());
 }
 
 function renderAll(now,animate){
   now=now||new Date();
+  syncFlow(now);
   var r=findNow(now,settings);
   $("clock").textContent=hhmm(now);
   $("dateLabel").textContent=DOW_FULL[now.getDay()]+" "+now.getDate()+" "+MON_FULL[now.getMonth()];
@@ -1924,12 +2012,14 @@ function show(view,remember){
 }
 
 function tick(){
-  var now=new Date(),r=findNow(now,settings),key=r?r.block.day+"/"+r.block.key:"",day=ymd(now);
+  /* A waiting work timer moves the end of work, and the evening with it. */
+  var now=new Date(),flow=syncFlow(now),r=findNow(now,settings),key=r?r.block.day+"/"+r.block.key:"",day=ymd(now);
   if(day!==state.lastDay) state.selected=null;
-  if(key!==state.lastKey||day!==state.lastDay){
+  if(key!==state.lastKey||day!==state.lastDay||flow){
     var changed=state.lastKey!==null&&key!==state.lastKey;
     renderAll(now,changed);
     if(changed&&!(r&&QUIET[r.block.key])) sfx("block");
+    if(flow) scheduleSoon(true);
   } else {
     $("clock").textContent=hhmm(now);
     if(r) tickNow(now,r);
@@ -1980,6 +2070,7 @@ $("wtStart").addEventListener("click",startTimer);
 $("waterAdd").addEventListener("click",addCup);
 $("earlierList").addEventListener("change",earlierTicked);
 $("earlierMore").addEventListener("click",function(){earlier.all=true;sfx("tap");renderEarlier(new Date());});
+$("earlierToggle").addEventListener("click",function(){earlier.open=!earlier.open;earlier.all=false;sfx("tap");renderEarlier(new Date());});
 $("focusGo").addEventListener("click",function(e){e.stopPropagation();startFocus();});
 $("focusStop").addEventListener("click",function(e){e.stopPropagation();stopFocus();});
 $("focusRow").addEventListener("click",function(){sfx("tap");openFocusPage(true);});
@@ -2075,7 +2166,7 @@ function notifPlan(now){
   out.sort(function(a,b){return a.at-b.at;});
   return out;
 }
-function settingsSig(){return JSON.stringify([settings.officeDays,settings.overrides,settings.notify,settings.urgent||null,settings.dayMarks,settings.warn,settings.water,waterLog[ymd(new Date())]||[],focus?[focus.phase,focus.phaseEnd,focus.done,focus.n]:null,timer?[timer.target,timer.startedAt,timer.pausedAt,timer.pausedTotal,timer.stoppedAt]:null]);}
+function settingsSig(){return JSON.stringify([settings.officeDays,settings.overrides,settings.notify,settings.urgent||null,settings.dayMarks,settings.warn,settings.water,settings.workEnd||null,waterLog[ymd(new Date())]||[],focus?[focus.phase,focus.phaseEnd,focus.done,focus.n]:null,timer?[timer.target,timer.startedAt,timer.pausedAt,timer.pausedTotal,timer.stoppedAt]:null]);}
 function errText(e){return (e&&e.message)||String(e);}
 function ensureChannel(){
   if(!LN) return Promise.resolve();

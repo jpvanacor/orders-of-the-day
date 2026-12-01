@@ -188,7 +188,7 @@ public class AlarmActivity extends Activity {
         title.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
         title.setPadding(0, dp(8), 0, 0);
         TextView sub = new TextView(this);
-        sub.setText("Stop the alarm, write tomorrow's top 3, and close everything.");
+        sub.setText("Stop the alarm and close everything.");
         sub.setTextColor(MUTED);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 18);
         sub.setPadding(0, dp(12), 0, dp(28));
