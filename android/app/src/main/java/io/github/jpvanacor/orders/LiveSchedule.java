@@ -8,8 +8,10 @@ import java.util.List;
  * No Android imports, so it runs in plain tests.
  *
  * One entry per line, times in epoch milliseconds:
- *   B|start|end|color|flags|title|text|next   a block; flags: q = no sound when it starts, h = show nothing during it
- *   W|at|until|title|text                     a heads-up shown from `at` until the block it announces starts
+ *   B|start|end|color|flags|title|text|next|ref   a block; flags: q = no sound when it starts, h = show nothing during it,
+ *                                                 a = it has a checklist (offer a Done button), d = that checklist is already ticked;
+ *                                                 ref names the block for the app ("2026-12-01/study")
+ *   W|at|until|title|text                         a heads-up shown from `at` until the block it announces starts
  */
 public final class LiveSchedule {
     /** A heads-up that comes due later than this is shown without a sound: it is old news. */
@@ -21,19 +23,25 @@ public final class LiveSchedule {
         public final String color;
         public final boolean quiet;
         public final boolean hide;
+        public final boolean action;
+        public final boolean done;
         public final String title;
         public final String text;
         public final String next;
+        public final String ref;
 
-        Block(long start, long end, String color, String flags, String title, String text, String next) {
+        Block(long start, long end, String color, String flags, String title, String text, String next, String ref) {
             this.start = start;
             this.end = end;
             this.color = color;
             this.quiet = flags.indexOf('q') >= 0;
             this.hide = flags.indexOf('h') >= 0;
+            this.action = flags.indexOf('a') >= 0 && !ref.isEmpty();
+            this.done = flags.indexOf('d') >= 0;
             this.title = title;
             this.text = text;
             this.next = next;
+            this.ref = ref;
         }
     }
 
@@ -92,7 +100,7 @@ public final class LiveSchedule {
                 if (p.length >= 8 && "B".equals(p[0])) {
                     long s = Long.parseLong(p[1].trim());
                     long e = Long.parseLong(p[2].trim());
-                    if (e > s) plan.blocks.add(new Block(s, e, p[3], p[4], p[5], p[6], p[7]));
+                    if (e > s) plan.blocks.add(new Block(s, e, p[3], p[4], p[5], p[6], p[7], p.length > 8 ? p[8] : ""));
                 } else if (p.length >= 5 && "W".equals(p[0])) {
                     long a = Long.parseLong(p[1].trim());
                     long u = Long.parseLong(p[2].trim());
@@ -129,6 +137,45 @@ public final class LiveSchedule {
         boolean alert = show && !current.quiet && current.start != lastBlock && now - current.start <= freshMs;
         boolean warnAlert = warn != null && warn.at != lastWarn && now - warn.at <= WARN_FRESH_MS;
         return new Step(show ? current : null, alert, warn, warnAlert, next, current != null ? current.start : lastBlock);
+    }
+
+    /** A short list kept as text, one entry per line: is this entry in it? */
+    public static boolean hasLine(String lines, String entry) {
+        if (lines == null || lines.isEmpty() || entry == null || entry.isEmpty()) return false;
+        for (String l : lines.split("\n")) {
+            if (l.equals(entry)) return true;
+        }
+        return false;
+    }
+
+    /** The list with one more entry at the end, keeping only the newest `max`. */
+    public static String addLine(String lines, String entry, int max) {
+        List<String> all = new ArrayList<>();
+        if (lines != null && !lines.isEmpty()) {
+            for (String l : lines.split("\n")) {
+                if (!l.isEmpty()) all.add(l);
+            }
+        }
+        all.add(entry);
+        StringBuilder sb = new StringBuilder();
+        for (int i = Math.max(0, all.size() - max); i < all.size(); i++) {
+            if (sb.length() > 0) sb.append('\n');
+            sb.append(all.get(i));
+        }
+        return sb.toString();
+    }
+
+    /** The list without the entries of another list. */
+    public static String without(String lines, String remove) {
+        StringBuilder sb = new StringBuilder();
+        if (lines != null && !lines.isEmpty()) {
+            for (String l : lines.split("\n")) {
+                if (l.isEmpty() || hasLine(remove, l)) continue;
+                if (sb.length() > 0) sb.append('\n');
+                sb.append(l);
+            }
+        }
+        return sb.toString();
     }
 
     private static long sooner(long best, long t, long now) {

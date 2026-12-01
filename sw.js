@@ -1,4 +1,4 @@
-const CACHE = "orders-v31";
+const CACHE = "orders-v32";
 const SHELL = [
   "./",
   "./index.html",

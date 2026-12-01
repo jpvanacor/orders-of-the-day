@@ -455,7 +455,7 @@ details .checks{margin-top:.3rem}
       <section class="sec" id="notifSec" hidden>
         <h2>Notifications</h2>
         <div class="switchrow"><span>A notification when each block starts, even with the app closed</span><button type="button" class="switch" id="notifTog" aria-pressed="true">On</button></div>
-        <div class="switchrow" style="margin-top:.9rem" id="liveRow"><span>One live notification: it always shows the current block with a countdown, and is replaced when the next block starts. Off: a new notification for every block</span><button type="button" class="switch" id="liveTog" aria-pressed="true">On</button></div>
+        <div class="switchrow" style="margin-top:.9rem" id="liveRow"><span>One live notification: it always shows the current block with a countdown, and a Done button that ticks its checklist. Off: a new notification for every block</span><button type="button" class="switch" id="liveTog" aria-pressed="true">On</button></div>
         <p class="hint" id="liveNote" hidden>The live notification could not start, so each block gets its own notification for now.</p>
         <div class="switchrow" style="margin-top:.9rem"><span>A quiet heads-up 5 minutes before each block</span><button type="button" class="switch" id="warnTog" aria-pressed="true">On</button></div>
         <div class="switchrow" style="margin-top:.9rem"><span>Water: a cup (200 ml) about every hour, up to 10 a day, until 20:00</span><button type="button" class="switch" id="waterTog" aria-pressed="true">On</button></div>
@@ -1036,7 +1036,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=31;
+var APP_VERSION=32;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1243,6 +1243,7 @@ function checklist(b,prefix){
     cb.checked=isChecked(b.day,it.id);
     cb.addEventListener("change",function(){
       setChecked(b.day,it.id,cb.checked);
+      pushLiveSoon();
       document.querySelectorAll('input[data-item="'+it.id+'"][data-day="'+b.day+'"]').forEach(function(o){o.checked=cb.checked;});
       refreshCounts();
       var isNowBlock=!!(state.nowBlock&&state.nowBlock.day===b.day&&state.nowBlock.key===b.key);
@@ -2115,7 +2116,7 @@ $("copyLink").addEventListener("click",function(){
 });
 document.addEventListener("pointerdown",function(){unlock();if(settings.awake&&!lock) requestWake();},{passive:true});
 document.addEventListener("keydown",unlock);
-document.addEventListener("visibilitychange",function(){if(!document.hidden){tick();requestWake();reschedule(false);pushWidget();checkUpdate();}});
+document.addEventListener("visibilitychange",function(){if(!document.hidden){tick();requestWake();reschedule(false);pushWidget();checkUpdate();takeDone();}});
 
 /* Android app: a local notification at the start of every block. */
 var NOTIF_DAYS=7,CHANNEL="blocks",WARN_CHANNEL="headsup";
@@ -2226,9 +2227,9 @@ function reschedule(force){
       var old=((pend&&pend.notifications)||[]).map(function(n){return {id:n.id};});
       return old.length?LN.cancel({notifications:old}):null;
     }).then(function(){
-      if(!settings.notify){notif.count=0;notif.warns=0;notif.next=null;pushLive(false,"");return null;}
+      if(!settings.notify){notif.count=0;notif.warns=0;notif.next=null;pushLive(false);return null;}
       var t=new Date(),plan=notifPlan(t),on=liveOn(),mine=on?plan.filter(function(n){return !n.live;}):plan;
-      pushLive(on,on?liveData(t,plan):"");
+      pushLive(on,function(){return liveData(t,plan);});
       return LN.schedule({notifications:mine.map(toNative)}).then(function(){
         notif.live=on;
         notif.count=mine.filter(function(n){return n.kind==="block";}).length;
@@ -2246,30 +2247,73 @@ var LIVE=NATIVE?((CAP.Plugins&&CAP.Plugins.OrdersLive)||(typeof CAP.registerPlug
 var live={failed:false};
 var LIVE_COLORS={sleep:"#3B4196",routine:"#0B6F78",body:"#23752F",study:"#1E5BD0",work:"#46515E",home:"#8A5C0C",meal:"#B2420F",people:"#A82B74",mind:"#6E42B8",commute:"#4F6A84",plan:"#566312"};
 function liveOn(){return !!(LIVE&&settings.live&&!live.failed);}
-/* One line per entry (LiveSchedule.java reads it). Blocks: B|start|end|color|flags|title|text|next, with flags
-   q = no sound at its start (in bed, resting) and h = nothing shown (asleep). Heads-ups: W|at|until|title|text. */
+/* One line per entry (LiveSchedule.java reads it). Blocks: B|start|end|color|flags|title|text|next|ref, with flags
+   q = no sound at its start (in bed, resting), h = nothing shown (asleep), a = it has a checklist, so the notification
+   offers a Done button, d = that checklist is already ticked. ref is the block's day and key, for when Done comes back.
+   Items with their own time (a snack, leaving the gym) don't count for the button: they have their own reminders.
+   Heads-ups: W|at|until|title|text. */
 function liveData(now,plan){
   var water={},lines=[],tls=[],start=startOfDay(now);
   plan.forEach(function(n){if(n.live==="block"&&n.water) water[n.at.getTime()]=1;});
   for(var d=-1;d<NOTIF_DAYS;d++) tls=tls.concat(timeline(addDays(start,d),settings));
   tls.forEach(function(b,i){
     if(b.endAt<=now||b.endAt<=b.startAt) return;
-    var nx=tls[i+1],s=b.startAt.getTime();
-    lines.push(["B",s,b.endAt.getTime(),LIVE_COLORS[b.cat]||"#1E5BD0",(QUIET[b.key]?"q":"")+(b.key==="sleep"?"h":""),widgetText(b.title),
+    var nx=tls[i+1],s=b.startAt.getTime(),list=b.items.filter(function(x){return typeof x.at!=="number";});
+    var ticked=list.length>0&&list.every(function(x){return isChecked(b.day,x.id);});
+    lines.push(["B",s,b.endAt.getTime(),LIVE_COLORS[b.cat]||"#1E5BD0",(QUIET[b.key]?"q":"")+(b.key==="sleep"?"h":"")+(list.length?"a":"")+(ticked?"d":""),widgetText(b.title),
       widgetText(hhmm(b.startAt)+"–"+hhmm(b.endAt)+(b.detail?" · "+b.detail:"")+(water[s]?" · Drink a cup of water.":"")),
-      nx?widgetText("Next: "+hhmm(nx.startAt)+" "+nx.title):""].join("|"));
+      nx?widgetText("Next: "+hhmm(nx.startAt)+" "+nx.title):"",widgetText(b.day+"/"+b.key)].join("|"));
   });
   plan.forEach(function(n){if(n.live==="warn") lines.push(["W",n.at.getTime(),n.until,widgetText(n.title),widgetText(n.body)].join("|"));});
   return lines.join("\n");
 }
-function pushLive(on,data){
+/* make() builds the plan at the last moment: after any Done presses still being collected are ticked. */
+function pushLive(on,make){
   if(!LIVE) return;
   function failed(){
     if(!on||live.failed) return;
     live.failed=true;
     reschedule(true);
   }
-  try{LIVE.setPlan({enabled:!!on,data:data}).then(function(){},failed);}catch(e){failed();}
+  function go(){try{LIVE.setPlan({enabled:!!on,data:on?make():""}).then(function(){},failed);}catch(e){failed();}}
+  if(live.taking) live.taking.then(go,go); else go();
+}
+/* Ticking in the app changes what the notification offers (its Done button goes away): hand the plan over again, lightly. */
+function pushLiveSoon(){
+  clearTimeout(live.timer);
+  live.timer=setTimeout(function(){
+    if(!liveOn()||!settings.notify||notif.perm!=="granted") return;
+    pushLive(true,function(){var t=new Date();return liveData(t,notifPlan(t));});
+  },1200);
+}
+/* Done pressed on the notification: tick that block's items. An item with its own time is ticked only if that time
+   had come when Done was pressed. */
+function applyDone(items){
+  var changed=false;
+  (items||[]).forEach(function(it){
+    var m=/^(\d{4}-\d\d-\d\d)\/(.+)$/.exec(String((it&&it.ref)||""));
+    if(!m) return;
+    var day=keyDate(m[1]),pressed=+it.at||Date.now();
+    timeline(day,settings).forEach(function(b){
+      if(b.key!==m[2]) return;
+      b.items.forEach(function(x){
+        var due=typeof x.at!=="number"||new Date(day.getFullYear(),day.getMonth(),day.getDate(),0,x.at).getTime()<=pressed;
+        if(due&&!isChecked(b.day,x.id)){setChecked(b.day,x.id,true);changed=true;}
+      });
+    });
+  });
+  if(changed) renderAll(new Date(),false);
+  if(items&&items.length) pushLiveSoon();
+}
+function takeDone(){
+  if(!LIVE||typeof LIVE.takeDone!=="function") return;
+  if(live.taking){live.again=true;return;}
+  try{
+    live.taking=LIVE.takeDone().then(function(r){applyDone(r&&r.items);},function(){}).then(function(){
+      live.taking=null;
+      if(live.again){live.again=false;takeDone();}
+    });
+  }catch(e){live.taking=null;}
 }
 function scheduleSoon(force){clearTimeout(notif.timer);notif.timer=setTimeout(function(){pushWidget();pushWake(false);pushWorkAlarm(false);if(LN) reschedule(force);},700);}
 
@@ -2602,6 +2646,10 @@ if(NATIVE&&LN){
 }
 if(NATIVE){
   pushWidget();
+}
+if(LIVE){
+  takeDone();
+  try{if(typeof LIVE.addListener==="function") LIVE.addListener("done",takeDone);}catch(e){}
 }
 
 save(S_KEY,settings);
