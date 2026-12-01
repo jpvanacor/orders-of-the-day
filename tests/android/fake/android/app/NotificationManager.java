@@ -1,7 +1,9 @@
 package android.app;
 import java.util.ArrayList; import java.util.LinkedHashMap; import java.util.List; import java.util.Map;
 public class NotificationManager {
-    public static final int IMPORTANCE_HIGH = 4, IMPORTANCE_DEFAULT = 3;
+    public static final int IMPORTANCE_HIGH = 4, IMPORTANCE_DEFAULT = 3, IMPORTANCE_NONE = 0;
+    public boolean enabled = true;
+    public boolean areNotificationsEnabled() { return enabled; }
     public final Map<Integer, Notification> shown = new LinkedHashMap<>();
     public final Map<String, NotificationChannel> channels = new LinkedHashMap<>();
     public final List<String> log = new ArrayList<>();

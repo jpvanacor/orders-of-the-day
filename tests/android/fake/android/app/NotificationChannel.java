@@ -6,4 +6,6 @@ public class NotificationChannel {
     public void setShowBadge(boolean b) { badge = b; } public void setLockscreenVisibility(int v) {}
     public void setSound(android.net.Uri u, android.media.AudioAttributes a) { sound = u; }
     public String getId() { return id; }
+    public boolean blocked = false;
+    public int getImportance() { return blocked ? 0 : importance; }
 }

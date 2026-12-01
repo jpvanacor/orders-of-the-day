@@ -13,7 +13,10 @@ public class WakeAlarmReceiver extends BroadcastReceiver {
         if (WakeAlarm.ACTION_STOP.equals(action)) {
             // Offered for the work timer, and for the wake alarm only on practice mornings.
             if (WakeAlarm.KIND_WORK.equals(WakeAlarm.ringKind(context)) || WakeAlarm.isPractice(context)) {
-                if (WakeAlarm.isRinging(context)) WakeAlarm.logWake(context, "practice");
+                if (WakeAlarm.isRinging(context)) {
+                    WakeAlarm.logWake(context, "practice");
+                    WakeAlarm.stoppedByHand(context);
+                }
                 WakeAlarmService.workRinging = false;
                 context.stopService(new Intent(context, WakeAlarmService.class));
                 WakeAlarm.markRinging(context, false, false);
@@ -33,12 +36,16 @@ public class WakeAlarmReceiver extends BroadcastReceiver {
         }
         if (WakeAlarm.ACTION_FIRE.equals(action)) {
             boolean test = intent.getBooleanExtra(WakeAlarm.EXTRA_TEST, false);
-            if (test || WakeAlarm.enabled(context)) WakeAlarmService.start(context, WakeAlarm.KIND_WAKE, test);
+            if (test || WakeAlarm.enabled(context)) {
+                WakeAlarm.fresh(context);
+                WakeAlarmService.start(context, WakeAlarm.KIND_WAKE, test);
+            }
             if (!test) WakeAlarm.scheduleNext(context);
             return;
         }
         WakeAlarm.scheduleNext(context);
         WakeAlarm.scheduleWork(context);
+        StillUp.rearm(context);
         // After a reboot, an update or a clock change the live notification is gone or out of date: put it back.
         LiveNow.tick(context, false);
     }

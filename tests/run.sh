@@ -17,7 +17,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
-for t in flow live done backup plan events; do
+for t in flow live done backup plan events stillup; do
   echo "-- $t"
   node tests/ui/$t.js | grep -v "^  ok" || true
 done
@@ -29,6 +29,9 @@ javac -nowarn -proc:none -d "$OUT/sim" $J/LiveSchedule.java tests/android/LiveSi
 java -cp "$OUT/sim" io.github.jpvanacor.orders.LiveSim "$OUT/live-data.txt" "$START"
 javac -nowarn -proc:none -d "$OUT/now" $(find tests/android/fake -name "*.java") $J/LiveSchedule.java $J/LiveNow.java $J/LiveReceiver.java tests/android/LiveNowSim.java
 java -cp "$OUT/now" io.github.jpvanacor.orders.LiveNowSim "$OUT/live-data.txt" "$START"
+mkdir -p "$OUT/up"
+javac -nowarn -proc:none -d "$OUT/up" $(find tests/android/fake -name "*.java") $J/StillUp.java $J/StillUpReceiver.java tests/android/StillUpSim.java
+java -cp "$OUT/up" io.github.jpvanacor.orders.StillUpSim
 
 if [ -n "$ANDROID_JAR" ]; then
   echo "== every Android source compiles against the Android API"

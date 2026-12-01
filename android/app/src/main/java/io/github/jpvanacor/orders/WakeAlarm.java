@@ -197,13 +197,37 @@ final class WakeAlarm {
         return p.getBoolean("ringing", false) && System.currentTimeMillis() - p.getLong("ringStart", 0) < limitFor(ringKind(c)) + 60000;
     }
 
+    /** The still-up check got no answer: the alarm rings again. For the wake log it is the same morning, not a new one. */
+    static void ringAgain(Context c, boolean test) {
+        prefs(c).edit().putBoolean("ringAgain", true).apply();
+        WakeAlarmService.start(c, KIND_WAKE, test);
+    }
+
+    /** A new alarm from the clock: whatever the still-up check was doing belongs to an earlier one. */
+    static void fresh(Context c) {
+        prefs(c).edit().putBoolean("ringAgain", false).apply();
+        StillUp.clear(c);
+    }
+
+    static boolean isAgain(Context c) {
+        return prefs(c).getBoolean("ringAgain", false);
+    }
+
+    /** The ringing was stopped by hand (the code, the sentence, a practice stop): the still-up check starts counting. */
+    static void stoppedByHand(Context c) {
+        if (KIND_WORK.equals(ringKind(c))) return;
+        SharedPreferences p = prefs(c);
+        StillUp.alarmStopped(c, p.getBoolean("ringTest", false), p.getBoolean("ringAgain", false), p.getLong("ringStart", 0));
+    }
+
     /**
      * How each real wake alarm ended, newest first, for the wake ladder in the app:
-     * "day|ringStart|stopAt|how" joined by ';', how = scan, sentence, practice, timeout. Tests are not logged.
+     * "day|ringStart|stopAt|how" joined by ';', how = scan, sentence, practice, timeout. Tests are not logged,
+     * and neither is the ring that follows a missed still-up check: the morning already has its line.
      */
     static void logWake(Context c, String how) {
         SharedPreferences p = prefs(c);
-        if (KIND_WORK.equals(ringKind(c)) || p.getBoolean("ringTest", false)) return;
+        if (KIND_WORK.equals(ringKind(c)) || p.getBoolean("ringTest", false) || p.getBoolean("ringAgain", false)) return;
         long start = p.getLong("ringStart", 0);
         if (start <= 0) return;
         String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date(start));

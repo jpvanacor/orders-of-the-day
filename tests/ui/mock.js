@@ -20,10 +20,13 @@ module.exports=async function(ctx,at,opts){
     if(opts.native===false) return;
     const st={enabled:true,practice:true,next:0,workAt:0,wakeLog:'',ringing:false,exact:true,fullScreen:true,notifications:true,camera:true};
     window.__sched=[];window.__wake=null;window.__live=[];window.__work=[];
+    // what Android reports about the wake alarm and the still-up check; a test may change it and ask the app to look again
+    window.__st=opts.wakeStatus?JSON.parse(JSON.stringify(opts.wakeStatus)):null;
     const plugins={
       LocalNotifications:{checkPermissions:async()=>({display:'granted'}),requestPermissions:async()=>({display:'granted'}),createChannel:async()=>{},
         getPending:async()=>({notifications:[]}),cancel:async()=>{},schedule:async o=>{window.__sched=o.notifications;return {notifications:[]};},addListener:async()=>({remove(){}})},
-      WakeAlarm:{setSchedule:async o=>{window.__wake=o;return Object.assign({},st,{next:o.times[0]||0});},status:async()=>st,setWorkAlarm:async o=>{window.__work.push(o.at);return st;},test:async()=>st,requestCamera:async()=>st,openSettings:async()=>{}},
+      WakeAlarm:{setSchedule:async o=>{window.__wake=o;return Object.assign({},st,window.__st||{},{next:o.times[0]||0});},status:async()=>Object.assign({},st,window.__st||{}),
+        confirmUp:async()=>{window.__confirmed=(window.__confirmed||0)+1;if(window.__st) window.__st.checkState='';return Object.assign({},st,window.__st||{});},setWorkAlarm:async o=>{window.__work.push(o.at);return st;},test:async()=>st,requestCamera:async()=>st,openSettings:async()=>{}},
       Screen:{keepOn:async o=>({on:o.on})},OrdersWidget:{update:async()=>({})}};
     if(opts.live!==false) plugins.OrdersLive={setPlan:async o=>{if(opts.liveFails) throw new Error('boom');window.__live.push(o);return {shown:!!o.enabled,exact:true,notifications:true};},test:async()=>{window.__liveTests=(window.__liveTests||0)+1;return {shown:!opts.liveHidden};},
       takeDone:async()=>({items:window.__pendingDone.splice(0)}),addListener:(ev,cb)=>{window.__liveListeners.push(cb);return Promise.resolve({remove(){}});}};

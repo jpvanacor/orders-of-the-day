@@ -32,6 +32,9 @@ img{max-width:100%}
 .update .go,.urgentbar .go{font:700 .75rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:3px;padding:.4rem .55rem;flex:none}
 .urgentbar{appearance:none;width:100%;display:flex;align-items:center;gap:.65rem;margin-bottom:.75rem;padding:.8rem 1rem;border:0;border-radius:6px;background:var(--urgent);color:var(--on-cat);font:700 .95rem/1.25 var(--font-body);text-align:left;cursor:pointer}
 .urgentbar .go{margin-left:auto}
+.checkbar{background:var(--cat-routine)}
+.checkbar[aria-disabled="true"]{cursor:default}
+.checkbar[aria-disabled="true"] .u-dot{animation:none}
 .u-dot{width:.6rem;height:.6rem;border-radius:50%;background:currentColor;flex:none;animation:blink 1.4s ease-in-out infinite}
 .ends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin-top:.4rem}
 .endbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:4px;padding:.65rem .3rem;display:grid;justify-items:center;gap:.3rem;cursor:pointer;min-width:0}
@@ -350,6 +353,7 @@ details .checks{margin-top:.3rem}
     <section id="view-now" class="view" aria-label="Now">
       <a class="update" id="updateBar" hidden href="#"><span id="updateText">A new version is ready</span><span class="go">Download</span></a>
       <button type="button" class="urgentbar" id="urgentBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="urgentText">Urgent mode</span><span class="go">Change</span></button>
+      <button type="button" class="urgentbar checkbar" id="checkBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="checkText">Still-up check</span><span class="go" id="checkGo">I'm up</span></button>
       <button type="button" class="urgentbar" id="dayBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="dayBarText">Day off</span><span class="go">Change</span></button>
       <div class="toolbar">
         <div class="daytype" id="dayType" role="group" aria-label="Where you work today">
@@ -493,6 +497,7 @@ details .checks{margin-top:.3rem}
             <p class="ladder-hist" id="ladderHist"></p>
           </div>
           <div class="switchrow"><span>Practice mornings: a plain Stop button on the alarm screen, in case the code doesn't scan. Turn it off once scanning works.</span><button type="button" class="switch" id="alarmPracticeTog" aria-pressed="true">On</button></div>
+          <div class="switchrow"><span>Still-up check: 10 minutes after you stop the alarm, a notification asks for a tap. No tap within 3 minutes: the alarm rings again and the morning counts as a miss. The test alarm tries it in seconds.</span><button type="button" class="switch" id="alarmCheckTog" aria-pressed="true">On</button></div>
           <p class="hint" id="alarmStatus">Checking the alarm.</p>
           <div class="btnrow"><button type="button" class="switch" id="alarmCam" hidden>Allow the camera</button><button type="button" class="switch" id="alarmFull" hidden>Allow full screen</button><button type="button" class="switch" id="alarmTest">Test in 10 s</button></div>
           <p class="hint">The code to print: <a href="https://jpvanacor.github.io/orders-of-the-day/shower-code.pdf" target="_blank" rel="noopener">shower-code.pdf</a>. Tape it next to the shower, at eye level, in a plastic sleeve. Can't scan it? The alarm screen also takes a typed sentence.</p>
@@ -1164,7 +1169,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=35;
+var APP_VERSION=36;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1182,6 +1187,7 @@ if(typeof settings.warn!=="boolean") settings.warn=true;
 if(typeof settings.water!=="boolean") settings.water=true;
 if(typeof settings.live!=="boolean") settings.live=true;
 if(typeof settings.alarmPractice!=="boolean") settings.alarmPractice=true;
+if(typeof settings.alarmCheck!=="boolean") settings.alarmCheck=true;
 /* Wake ladder: starts 30 minutes after the goal; two wins in a row climb 5 minutes, a miss slides 5 back. */
 if(!settings.ladder||typeof settings.ladder.level!=="number") settings.ladder={level:30,prev:30,from:"",wins:0,last:"",hist:{}};
 if(!settings.ladder.hist) settings.ladder.hist={};
@@ -2663,11 +2669,11 @@ function wakeTimes(now){
 }
 function pushWake(force){
   if(!WA) return;
-  var times=settings.alarm?wakeTimes(new Date()):[],note=ladderNote(),sig=JSON.stringify([!!settings.alarm,!!settings.alarmPractice,times,note]);
+  var times=settings.alarm?wakeTimes(new Date()):[],note=ladderNote(),sig=JSON.stringify([!!settings.alarm,!!settings.alarmPractice,!!settings.alarmCheck,times,note]);
   if(!force&&sig===wake.sig) return;
   wake.sig=sig;
   try{
-    WA.setSchedule({enabled:!!settings.alarm,practice:!!settings.alarmPractice,times:times,note:note}).then(function(s){wake.error="";gotWake(s);},function(e){wake.sig="";wake.error=errText(e);renderWake();});
+    WA.setSchedule({enabled:!!settings.alarm,practice:!!settings.alarmPractice,check:!!settings.alarmCheck,times:times,note:note}).then(function(s){wake.error="";gotWake(s);},function(e){wake.sig="";wake.error=errText(e);renderWake();});
   }catch(e){wake.sig="";wake.error=errText(e);renderWake();}
 }
 /* The work timer's end rings like an alarm in the Android app, for 30 seconds at most. It stops at the first sign of you:
@@ -2686,8 +2692,31 @@ function refreshWake(){
 }
 function gotWake(s){
   wake.status=s;
-  if(s&&ladderEval(s.wakeLog)){renderAll(new Date(),false);scheduleSoon(true);}
+  if(s&&ladderEval(s.wakeLog,s.checkLog)){renderAll(new Date(),false);scheduleSoon(true);}
   renderWake();
+  watchCheck(s);
+}
+/* Still-up check (StillUp.java): ten minutes after the alarm is stopped, Android asks for a tap. While it waits or asks,
+   a bar on the Now tab says so; once it asks, the bar answers it too. The app looks again when each moment has passed. */
+var checkTimer=0;
+function checkNow(){
+  var s=wake.status||{},n=Date.now();
+  if(s.checkState==="ask"&&s.checkDue>n-5000) return {ask:true,at:s.checkDue};
+  if(s.checkState==="wait"&&s.checkAt>n-60000) return {ask:false,at:s.checkAt};
+  return null;
+}
+function watchCheck(s){
+  clearTimeout(checkTimer);
+  var st=s&&s.checkState,at=st==="wait"?s.checkAt:st==="ask"?s.checkDue:0;
+  if(at>0) checkTimer=setTimeout(refreshWake,Math.max(1000,at-Date.now()+1500));
+}
+function renderCheck(){
+  var k=WA?checkNow():null,bar=$("checkBar");
+  bar.hidden=!k;
+  if(!k) return;
+  $("checkText").textContent=k.ask?"Still up? Tap here by "+hhmm(new Date(k.at)):"Still-up check at "+hhmm(new Date(k.at))+": tap the notification when it comes";
+  $("checkGo").hidden=!k.ask;
+  bar.setAttribute("aria-disabled",String(!k.ask));
 }
 /* Wake ladder: each real alarm is a win when the code is scanned within 10 minutes, otherwise a miss. */
 function ladderNote(){
@@ -2704,18 +2733,33 @@ function ladderSet(v){
   L.from=ymd(addDays(new Date(),1));
   return true;
 }
-function ladderEval(log){
-  if(!log) return false;
-  var L=settings.ladder,changed=false;
+function ladderEval(log,checkLog){
+  var L=settings.ladder,changed=false,missed={};
+  /* The mornings where a still-up check got no answer: those are misses, however fast the scan was. */
+  String(checkLog||"").split(";").forEach(function(e){var p=e.split("|");if(/^\d{4}-\d\d-\d\d$/.test(p[0])&&p[3]==="miss") missed[p[0]]=1;});
+  /* The newest morning was already counted as a win, and then its check was missed: take the win back, count a miss. */
+  var h=L.last?L.hist[L.last]:null;
+  if(h&&h.r==="win"&&h.was&&missed[L.last]){
+    L.level=h.was[0];L.prev=h.was[1];L.from=h.was[2];L.wins=0;
+    ladderSet(L.level+5);
+    h.r="miss";h.how="check";delete h.was;
+    save(S_KEY,settings);
+    changed=true;
+  }
+  if(!log) return changed;
   String(log).split(";").map(function(e){var p=e.split("|");return {day:p[0],start:+p[1],stop:+p[2],how:p[3]||""};})
     .filter(function(e){return /^\d{4}-\d\d-\d\d$/.test(e.day)&&e.start>0&&e.stop>0;})
     .sort(function(a,b){return a.day<b.day?-1:a.day>b.day?1:0;})
     .forEach(function(e){
       if(L.last&&e.day<=L.last) return;
-      var mins=Math.max(0,Math.round((e.stop-e.start)/60000)),win=e.how==="scan"&&mins<=10;
+      var mins=Math.max(0,Math.round((e.stop-e.start)/60000)),fast=e.how==="scan"&&mins<=10,win=fast&&!missed[e.day];
+      /* Only the newest morning can still turn into a miss: it remembers where the ladder stood before it. */
+      var was=[L.level,L.prev,L.from||"",L.wins||0];
+      if(L.last&&L.hist[L.last]) delete L.hist[L.last].was;
       if(win){L.wins=(L.wins||0)+1;if(L.wins>=2){ladderSet(L.level-5);L.wins=0;}}
       else {L.wins=0;ladderSet(L.level+5);}
-      L.hist[e.day]={r:win?"win":"miss",how:e.how,m:mins};
+      L.hist[e.day]={r:win?"win":"miss",how:fast&&!win?"check":e.how,m:mins};
+      if(win) L.hist[e.day].was=was;
       L.last=e.day;
       if(e.how==="scan") setChecked(e.day,"wake.scan",true);
       changed=true;
@@ -2739,14 +2783,14 @@ function renderLadder(){
   var wd=hm(toMin("06:45")+lv),we=hm(toMin("07:30")+lv);
   var oc=settings.officeDays.length&&lv>OFFICE_CAP?"Office days stay at "+hm(toMin("06:45")+OFFICE_CAP)+" so you leave at 09:00. ":"";
   $("ladderText").textContent=(lv?"Alarm "+wd+" on weekdays, "+we+" on weekends; bedtime moves with it. Goal: 06:45. ":"At the goal: 06:45 on weekdays, 07:30 on weekends. ")+oc+
-    "Win: scan the code within 10 minutes of the alarm. Two wins in a row: 5 minutes earlier. A miss (late scan, practice stop, the sentence, no scan): 5 minutes later."+
+    "Win: scan the code within 10 minutes of the alarm. Two wins in a row: 5 minutes earlier. A miss (late scan, practice stop, the sentence, no scan"+(settings.alarmCheck?", no tap at the still-up check":"")+"): 5 minutes later."+
     (lv&&(L.wins||0)>=1?" One win so far.":"")+(L.from&&L.from>ymd(new Date())?" The new time starts tomorrow.":"");
   var hist=$("ladderHist"),days=Object.keys(L.hist).sort().slice(-7);
   hist.textContent="";
   days.forEach(function(k,i){
     var e=L.hist[k],d=keyDate(k),b=el("b",e.r==="win"?"w":"m",e.r==="win"?"✓":"✗");
     if(i) hist.append(document.createTextNode("  ·  "));
-    hist.append(document.createTextNode(DOW[d.getDay()]+" "),b,document.createTextNode(" "+(e.how==="scan"?e.m+" min":e.how==="timeout"?"no scan":e.how)));
+    hist.append(document.createTextNode(DOW[d.getDay()]+" "),b,document.createTextNode(" "+(e.how==="scan"?e.m+" min":e.how==="timeout"?"no scan":e.how==="check"?"no tap":e.how)));
   });
   if(!days.length) hist.textContent="No mornings yet.";
   $("ladderEarlier").disabled=lv<=0;
@@ -2759,6 +2803,9 @@ function renderWake(){
   $("alarmTog").textContent=on?"On":"Off";
   $("alarmPracticeTog").setAttribute("aria-pressed",String(!!settings.alarmPractice));
   $("alarmPracticeTog").textContent=settings.alarmPractice?"On":"Off";
+  $("alarmCheckTog").setAttribute("aria-pressed",String(!!settings.alarmCheck));
+  $("alarmCheckTog").textContent=settings.alarmCheck?"On":"Off";
+  renderCheck();
   $("alarmCam").hidden=!(on&&s.camera===false);
   $("alarmFull").hidden=!(on&&s.fullScreen===false);
   if(on&&s.camera===false) warn.push("allow the camera");
@@ -2794,6 +2841,15 @@ if(WA){
   $("ladderLater").addEventListener("click",function(){ladderMove(5);});
   $("alarmPracticeTog").addEventListener("click",function(){
     settings.alarmPractice=!settings.alarmPractice;save(S_KEY,settings);sfx("toggle");renderWake();pushWake(true);
+  });
+  $("alarmCheckTog").addEventListener("click",function(){
+    settings.alarmCheck=!settings.alarmCheck;save(S_KEY,settings);sfx("toggle");renderWake();pushWake(true);
+  });
+  $("checkBar").addEventListener("click",function(){
+    var k=checkNow();
+    if(!k||!k.ask||typeof WA.confirmUp!=="function") return;
+    sfx("check");
+    try{WA.confirmUp().then(gotWake,refreshWake);}catch(e){refreshWake();}
   });
   $("alarmTest").addEventListener("click",function(){
     var b=this;

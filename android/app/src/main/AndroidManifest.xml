@@ -72,6 +72,11 @@
             android:name=".LiveReceiver"
             android:exported="false" />
 
+        <!-- Still-up check: the question ten minutes after the wake alarm, its answer, and the end of its window. -->
+        <receiver
+            android:name=".StillUpReceiver"
+            android:exported="false" />
+
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.fileprovider"

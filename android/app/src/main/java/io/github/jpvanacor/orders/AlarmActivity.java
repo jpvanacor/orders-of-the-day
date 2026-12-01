@@ -357,6 +357,8 @@ public class AlarmActivity extends Activity {
                 o.put("practice", WakeAlarm.isPractice(AlarmActivity.this));
                 o.put("deadline", WakeAlarm.deadline(AlarmActivity.this));
                 o.put("note", WakeAlarm.note(AlarmActivity.this));
+                o.put("again", WakeAlarm.isAgain(AlarmActivity.this));
+                o.put("checkIn", checkIn());
             } catch (JSONException ignored) {
                 // stays empty
             }
@@ -412,15 +414,24 @@ public class AlarmActivity extends Activity {
         }
     };
 
+    /** "10 minutes" when stopping this alarm starts a still-up check, "" when it doesn't. */
+    private String checkIn() {
+        if (WakeAlarm.KIND_WORK.equals(WakeAlarm.ringKind(this))) return "";
+        return StillUp.comingIn(this, WakeAlarm.isTest(this), WakeAlarm.isAgain(this), WakeAlarm.prefs(this).getLong("ringStart", 0));
+    }
+
     private void stopAlarm() {
         if (stopped) return;
         stopped = true;
         WakeAlarm.logWake(this, stopHow);
+        // The page has just said a still-up check is coming: leave it on screen long enough to be read.
+        boolean check = !checkIn().isEmpty();
+        WakeAlarm.stoppedByHand(this);
         stopService(new Intent(this, WakeAlarmService.class));
         WakeAlarm.markRinging(this, false, false);
         android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(WakeAlarmService.NOTIF_ID);
-        handler.postDelayed(leave, 1800);
+        handler.postDelayed(leave, check ? 5000 : 1800);
     }
 
     @Override
