@@ -705,11 +705,13 @@ function dayFlags(date,settings){
   return {d:d,dow:dow,key:key,weekday:weekday,holiday:hol,mark:mark||null,
     off:weekday&&(mark==="off"||(!!hol&&mark!=="normal")),sick:mark==="sick",urgent:isUrgent(d,settings)};
 }
-function hasTraining(f){
+/* The gym is for weekdays at home. An office day has none: with the commute both ways it is too much for one day.
+   (A day off keeps its late-morning gym even when it falls on an office weekday: nobody goes to the office then.) */
+function hasTraining(f,settings){
   if(f.sick||f.dow===0) return false;
   if(f.dow===6) return false;
   if(f.off) return TRAIN_DAYS.indexOf(f.dow)>=0;
-  return !f.urgent&&TRAIN_DAYS.indexOf(f.dow)>=0;
+  return !f.urgent&&TRAIN_DAYS.indexOf(f.dow)>=0&&!isOfficeDay(f.d,settings);
 }
 /* Wake ladder: the alarm starts later than the goal and climbs 5 minutes at a time.
    The level that applies to a day is set the day before, so a day never changes under you. */
@@ -721,9 +723,9 @@ function wakeShift(d,settings){
   v=Math.round((+v||0)/5)*5;
   return Math.max(0,Math.min(60,v));
 }
-/* Office mornings end at 09:00 sharp (the commute), so there the ladder stops at 07:00.
-   Everything that depends on the wake time (the alarm, "Wake at", bedtime the night before) uses this. */
-var OFFICE_CAP=15;
+/* Office mornings end at 09:00 sharp (the commute). With no gym in them they have room for the whole ladder: a later
+   alarm takes its time from the morning study. Only an urgent office morning, with work before leaving, stops at 07:15. */
+var OFFICE_URGENT_CAP=30;
 /* Tuning: the numbers the user sets in the app (settings.tune), in minutes: [lowest, highest, usual].
    wake: the weekday wake goal (minutes of the day) · trip: to the gym, each way · train: the workout · prep: the evening prep. */
 var TUNE={wake:[360,435,405],trip:[0,20,10],train:[30,75,45],prep:[15,60,30]};
@@ -736,17 +738,17 @@ function tuneOf(settings){
   return o;
 }
 /* How far a weekday morning sits from the 06:45 it was written for: the wake goal plus the ladder.
-   A gym longer or shorter than the usual 65 minutes moves what comes after it, so the latest possible start moves the
-   other way: an office morning still ends at 09:00, a home morning still leaves 15 minutes of study before 10:00.
+   On a home day, a gym longer or shorter than the usual 65 minutes moves what comes after it, so the latest possible
+   start moves the other way: the morning still leaves 15 minutes of study before 10:00.
    And no morning starts later than 07:45, so lights out the night before stays before midnight.
    Weekends and days off keep their own 07:30 goal: there only the ladder counts. */
 function morningShift(f,settings){
   if(f.sick) return 0;
   var v=wakeShift(f.d,settings);
   if(!f.weekday||f.off) return v;
-  var T=tuneOf(settings),G=f.urgent?0:T.trip*2+T.train-65;
+  var T=tuneOf(settings),office=isOfficeDay(f.d,settings),G=f.urgent||office?0:T.trip*2+T.train-65;
   v+=T.wake-TUNE.wake[2];
-  return Math.min(v,60,(isOfficeDay(f.d,settings)?(f.urgent?30:OFFICE_CAP):60)-G);
+  return Math.min(v,60,(office&&f.urgent?OFFICE_URGENT_CAP:60)-G);
 }
 function dayContext(date,settings){
   var f=dayFlags(date,settings),d=f.d,dom=d.getDate(),dim=daysInMonth(d),t=dayFlags(addDays(d,1),settings);
@@ -754,7 +756,7 @@ function dayContext(date,settings){
   return {date:d,key:f.key,dow:f.dow,dom:dom,month:d.getMonth(),
     weekday:f.weekday,office:isOfficeDay(d,settings),urgent:f.urgent,holiday:f.holiday,off:f.off,sick:f.sick,mark:f.mark,
     nth:Math.ceil(dom/7),lastOfMonth:dom+7>dim,
-    trainTomorrow:hasTraining(t),lateTomorrow:lateTomorrow,
+    trainTomorrow:hasTraining(t,settings),lateTomorrow:lateTomorrow,
     /* Tomorrow starts with study (not a sick day, not an urgent morning of work): prepare it tonight. */
     prepTomorrow:!f.sick&&!t.sick&&!t.urgent,
     ladder:f.sick?0:wakeShift(d,settings),shift:morningShift(f,settings),nextShift:morningShift(t,settings),
@@ -1034,32 +1036,36 @@ function dayBlocks(c){
       tail("21:20","Rest","Time with people or a book. No work, no screens.");
     }
   } else if(c.weekday){
-    var train=TRAIN_DAYS.indexOf(c.dow)>=0,zone=ZONE[c.dow],wed=c.dow===3;
+    /* No gym on an office day: with the commute both ways it is too much for one day. The morning is study instead. */
+    var train=TRAIN_DAYS.indexOf(c.dow)>=0&&!c.office,zone=ZONE[c.dow],wed=c.dow===3;
     var wake=wakeBase.slice();
     if(wed) wake.push(["wash","Start the washing machine"]);
     /* m: where the morning starts; mg: where it is after the gym, which may be longer or shorter than the usual 65 minutes. */
     var m=s,mg=m+(train?gymLen-65:0);
-    /* Office days: a study slot under 10 minutes isn't worth it, so the shower block runs to 09:00 instead. */
-    var shEnd=at("08:45",mg),officeStudy=c.office&&toMin("09:00")-toMin(shEnd)>=10;
-    if(c.office&&!officeStudy) shEnd="09:00";
-    var next=c.office&&!officeStudy?" Leave at 09:00.":" Then straight to study.";
+    var shEnd=at("08:45",mg),next=" Then straight to study.";
     add("wake",at("06:45",m),at("07:05",m),"routine","Wake up","Code by the shower. No snooze."+wakeNote("06:45",m),wake);
     add("breakfast",at("07:05",m),at("07:25",m),"meal","Breakfast",c.office?"Simple breakfast. Dishes right after. Pack two snacks for the office.":"Simple breakfast. Dishes right after.",c.office?breakfast.concat([["pack","Pack two snacks for the office"]]):breakfast);
-    if(train){
+    if(c.office){
+      /* Study from breakfast to 08:30, then half an hour to shower and get out the door at 09:00. A later alarm takes
+         its time from the study; with under 15 minutes left there is none, and the time goes to getting ready. */
+      var so=toMin(at("07:25",m)),ready=toMin("08:30"),sho=[["shower","Shower"]];
+      if(wed) sho.push(["hang","Hang the laundry"]);
+      if(ready-so>=15) add("study",hm(so),"08:30","study","Study","No gym on office days: study instead. "+studyNote,study); else ready=so;
+      add("shower",hm(ready),"09:00","routine","Shower and get ready",(wed?"Shower, then hang the laundry. ":"")+"Leave at 09:00.",sho);
+    } else if(train){
       gym("early",at("07:25",m));
       var sh=[["shower","Shower"],["post","Post-workout snack: a banana and a yogurt or a shake"]];
       if(wed) sh.push(["hang","Hang the laundry"]);
-      add("shower",at("08:30",mg),shEnd,"routine","Shower and snack",wed?"Shower, post-workout snack, then hang the laundry."+(c.office&&!officeStudy?" Leave at 09:00.":""):"Shower and the post-workout snack."+next,sh);
+      add("shower",at("08:30",mg),shEnd,"routine","Shower and snack",wed?"Shower, post-workout snack, then hang the laundry.":"Shower and the post-workout snack."+next,sh);
     } else {
       add("early",at("07:25",m),at("08:30",m),"study","Study",studyNote,study);
       var sh2=[["shower","Shower"]];
       if(wed) sh2.push(["hang","Hang the laundry"]);
-      add("shower",at("08:30",mg),shEnd,"routine","Shower",wed?"Shower, then hang the laundry."+(c.office&&!officeStudy?" Leave at 09:00.":""):next.trim(),sh2);
+      add("shower",at("08:30",mg),shEnd,"routine","Shower",wed?"Shower, then hang the laundry.":next.trim(),sh2);
     }
     var reset=[["counters","Counters"],["trash","Trash out"],["zone",zone]];
     var startNote=c.workEnd==null?" Start the work timer when you sit down: the evening follows it.":"";
     if(c.office){
-      if(officeStudy) add("study",shEnd,"09:00","study","Study",studyNote,study);
       add("commute","09:00","10:00","commute","Commute","Anki or an audio class on the way.",[["anki","Anki or an audio class"]]);
       add("work1","10:00","11:50","work","Work","At the office."+startNote);
       add.apply(null,defrostLunch);
@@ -1289,7 +1295,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=43;
+var APP_VERSION=44;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1849,8 +1855,8 @@ function tuneSample(now,office){
 }
 function tuneLine(B,office){
   function span(k){var b=B.filter(function(x){return x.key===k;})[0];return b?hm(b.start)+"–"+hm(b.end):"";}
-  var w=B[0],st=span("study"),out=["up "+hm(w.start),"gym "+span("early")];
-  if(office) out.push(st?"study "+st+", out at 09:00":"out at 09:00"); else out.push("study "+st);
+  var w=B[0],st=span("study"),out=["up "+hm(w.start)];
+  if(office) out.push(st?"study "+st:"no time to study","no gym, out at 09:00"); else out.push("gym "+span("early"),"study "+st);
   out.push("lights out "+hm((w.start+960)%1440)+" the night before");
   return (office?"Office days: ":"Home days: ")+out.join(" · ")+".";
 }
@@ -1876,7 +1882,8 @@ function renderTune(now){
   $("tunePreview").textContent=lines.join(" ")+(lines.length?" With the wake ladder where it is now. ":"")+"Weekends keep their 07:30.";
   $("tuneReset").hidden=same;
   $("alarmGoal").textContent=hm(T.wake);
-  $("refGym").textContent="Every weekday: "+(T.trip?T.trip+" min there, "+T.train+" min of Fitbod, "+T.trip+" min back":T.train+" min of Fitbod, no trip");
+  var od=settings.officeDays.length>0;
+  $("refGym").textContent=(od?"Weekdays at home: ":"Every weekday: ")+(T.trip?T.trip+" min there, "+T.train+" min of Fitbod, "+T.trip+" min back":T.train+" min of Fitbod, no trip")+(od?" · office days: no gym":"");
 }
 function setTune(k,v){
   var lim=TUNE[k],T=tuneOf(settings);
@@ -1908,7 +1915,7 @@ function renderPlan(now){
     od.append(b);
   });
   $("officeHint").textContent=settings.officeDays.length
-    ?"On office days you leave at 09:00, study on the way and skip evening study. Change a single day on the Now tab."
+    ?"On office days there is no gym: you study at home until 08:30, leave at 09:00, study on the way and skip evening study. Change a single day on the Now tab."
     :"None set yet, so every weekday runs as a home day. Tap the days you go to the office.";
   $("monthName").textContent=MON_FULL[now.getMonth()]+" "+now.getFullYear();
   ml.textContent="";
@@ -3123,8 +3130,9 @@ function renderLadder(){
   for(var v=60;v>=0;v-=5){var i=el("i");if(v>lv) i.className="on";else if(v===lv) i.className="here";steps.append(i);}
   /* Weekdays: the goal plus the ladder, no later than the morning allows (morningShift has the rule). */
   var T=tuneOf(settings),G=T.trip*2+T.train-65,goal=hm(T.wake),up=T.wake-TUNE.wake[2]+lv;
-  var wd=hm(TUNE.wake[2]+Math.min(up,60,60-G)),od=hm(TUNE.wake[2]+Math.min(up,60,OFFICE_CAP-G)),we=hm(toMin("07:30")+lv);
-  var oc=settings.officeDays.length&&od!==wd?"Office days: "+od+", so you leave at 09:00. ":"";
+  /* Office days have no gym to fit in, so there only the 07:45 limit counts. */
+  var wd=hm(TUNE.wake[2]+Math.min(up,60,60-G)),od=hm(TUNE.wake[2]+Math.min(up,60)),we=hm(toMin("07:30")+lv);
+  var oc=settings.officeDays.length&&od!==wd?"Office days: "+od+", with no gym to fit in. ":"";
   var held=Math.min(up,60,60-G)<up?"Weekdays stop at "+wd+", the latest the morning allows. ":"";
   $("ladderText").textContent=(lv?"Alarm "+wd+" on weekdays, "+we+" on weekends; bedtime moves with it. Goal: "+goal+". ":"At the goal: "+goal+" on weekdays, 07:30 on weekends. ")+held+oc+
     "Win: scan the code within 10 minutes of the alarm. Two wins in a row: 5 minutes earlier. A miss (late scan, practice stop, the sentence, no scan"+(settings.alarmCheck?", no tap at the still-up check":"")+"): 5 minutes later."+

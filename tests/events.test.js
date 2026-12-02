@@ -154,7 +154,7 @@ for(const office of [[],[3],[1,3,5]]){
   const st=base();st.events={};
   for(let i=0;i<7;i++) st.events[L.ymd(L.addDays(new Date(2026,10,30),i))]=[{id:'a'+i,start:T('09:00'),end:T('11:00'),title:'A'},{id:'b'+i,start:T('15:00'),end:T('20:00'),title:'B'}];
   const w=L.weekScore(new Date(2026,11,6,22,0),st,{},{});
-  ok(w.study.plan>0&&w.snacks.plan>0&&w.train.plan===5,'the week score runs over a week full of events: '+JSON.stringify([w.study,w.snacks,w.train]));
+  ok(w.study.plan>0&&w.snacks.plan>0&&w.train.plan===4,'the week score runs over a week full of events (four workouts: Wednesday is at the office): '+JSON.stringify([w.study,w.snacks,w.train]));
 }
 console.log(`${days} days with events (${placed} placed, ${dropped} left out, ${shortLeft} short leftovers kept), ${checks} checks, ${fails} fails`);
 for(const m of seen.values()) console.log('  FAIL',m);

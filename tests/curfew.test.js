@@ -25,7 +25,7 @@ const lines=(st,now)=>L.curfewLines(now||new Date(2026,11,1,9,0),st||base(),7);
 // ---- the reference week: with nothing set, the hours are exactly Curfew's fixed weekly times (its ready-made schedules)
 {
   const R=read(lines());
-  ok(show(R.S)==='Mon 08:45-10:00 | Mon 20:20-20:50 | Tue 08:45-10:00 | Tue 20:20-20:50 | Wed 08:45-09:00 | Thu 08:45-10:00 | Thu 20:20-20:50 | Fri 08:45-10:00 | Sat 08:10-10:55 | Sat 16:00-17:30 | Sun 08:10-10:55 | Mon 08:45-10:00 | Mon 20:20-20:50','study, Monday to Monday: '+show(R.S));
+  ok(show(R.S)==='Mon 08:45-10:00 | Mon 20:20-20:50 | Tue 08:45-10:00 | Tue 20:20-20:50 | Wed 07:25-08:30 | Thu 08:45-10:00 | Thu 20:20-20:50 | Fri 08:45-10:00 | Sat 08:10-10:55 | Sat 16:00-17:30 | Sun 08:10-10:55 | Mon 08:45-10:00 | Mon 20:20-20:50','study, Monday to Monday: '+show(R.S));
   ok(show(R.W)==='Mon 10:00-11:50 | Mon 13:00-19:00 | Tue 10:00-11:50 | Tue 13:00-19:00 | Wed 10:00-11:50 | Wed 13:00-19:00 | Thu 10:00-11:50 | Thu 13:00-19:00 | Fri 10:00-11:50 | Fri 13:00-19:00 | Mon 10:00-11:50 | Mon 13:00-19:00','work: '+show(R.W));
   ok(show(R.N)==='Mon 22:15-06:45 | Tue 22:15-06:45 | Wed 22:15-06:45 | Thu 22:15-06:45 | Fri 23:15-07:30 | Sat 23:15-07:30 | Sun 22:15-06:45 | Mon 22:15-06:45','the night, from the wind-down to the alarm: '+show(R.N));
   const raw=lines().split('\n');
@@ -60,7 +60,7 @@ const lines=(st,now)=>L.curfewLines(now||new Date(2026,11,1,9,0),st||base(),7);
 
   st=base();st.overrides['2026-12-01']='office';
   R=read(lines(st));
-  ok(show(on(R.S,0))==='Tue 08:45-09:00'&&show(on(R.W,0))==='Tue 10:00-11:50 | Tue 13:00-19:00','an office day: 15 minutes of study, the commutes are free: '+show(on(R.S,0)));
+  ok(show(on(R.S,0))==='Tue 07:25-08:30'&&show(on(R.W,0))==='Tue 10:00-11:50 | Tue 13:00-19:00','an office day: study at home from 07:25 to 08:30 (no gym), the commutes are free: '+show(on(R.S,0)));
 
   // the ladder moves the alarm, the morning and the night before
   st=base();st.ladder={level:15,prev:15,from:'',wins:0,last:'',hist:{}};

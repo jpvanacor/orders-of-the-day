@@ -61,22 +61,32 @@ for(const office of [[],[3],[1,3,5]]){
       if(!strictNew) continue;
       const by=k=>B.filter(b=>b.key===k)[0];
       const gymB=B.filter(b=>b.items.some(x=>/\.session$/.test(x.id)))[0];
+      // The gym: weekdays at home and weekday days off. Never an office day, an urgent workday, a sick day or the weekend's own pick.
+      const gymToday=c.weekday&&(c.off||(!c.urgent&&!c.office));
+      ok(!!gymB===gymToday,`${tag}: ${gymB?'a':'no'} gym block, expected ${gymToday?'one':'none'}`);
+      ok(ids.includes('shower.post')===(gymToday&&!c.off),`${tag}: the post-workout snack does not go with the morning workout`);
+      // The night before says whether to pack the gym bag.
+      const gymTomorrow=!n.sick&&n.weekday&&(n.off||(!n.urgent&&!n.office)),clothes=B.flatMap(b=>b.items).filter(x=>x.id==='wind.clothes')[0];
+      ok(c.trainTomorrow===gymTomorrow,`${tag}: trainTomorrow is ${c.trainTomorrow}, tomorrow ${gymTomorrow?'has':'has no'} gym`);
+      ok(clothes&&/gym bag/.test(clothes.text)===gymTomorrow,`${tag}: "${clothes&&clothes.text}" the night before a day ${gymTomorrow?'with':'without'} gym`);
       if(c.weekday&&!c.urgent&&!c.off){
         ok(by('wake').end-by('wake').start===20,`${tag}: wake block is not 20 min`);
         ok(by('breakfast').end-by('breakfast').start===20,`${tag}: breakfast is not 20 min`);
-        ok(gymB&&gymB.end-gymB.start===65,`${tag}: gym block is not 65 min`);
-        ok(gymB&&gymB.start===by('breakfast').end,`${tag}: gym does not follow breakfast`);
-        const back=gymB&&gymB.items.filter(x=>/\.back$/.test(x.id))[0];
-        ok(back&&back.at===gymB.end-10&&back.alert==='Leave the gym',`${tag}: no leave alert 10 min before the gym block ends`);
-        ok(by('shower').start===gymB.end,`${tag}: shower does not follow the gym`);
         if(c.office){
-          const cm=by('commute');
+          // No gym: study from breakfast to 08:30 when 15 minutes or more are left, then shower and out the door at 09:00.
+          ok(!B.some(b=>b.cat==='body'),`${tag}: an office morning has a workout`);
+          const cm=by('commute'),sh=by('shower'),st=by('study'),bf=by('breakfast').end;
           ok(cm&&cm.start===540,`${tag}: commute not at 09:00`);
-          ok(by('shower').end<=540,`${tag}: shower runs past 09:00`);
-          ok(c.shift<=15,`${tag}: office alarm later than 07:00`);
-          const st=by('study');
-          if(st) ok(st.end-st.start>=10,`${tag}: office study under 10 min`);
+          ok(sh&&sh.end===540&&sh.end-sh.start>=30&&sh.title==='Shower and get ready',`${tag}: no half hour or more to shower and leave at 09:00`);
+          if(510-bf>=15) ok(st&&st.start===bf&&st.end===510&&sh.start===510&&st.cat==='study'&&st.items.map(x=>x.id).join()==='study.phone,study.anki'&&/^No gym on office days/.test(st.detail),`${tag}: office study is not breakfast to 08:30`);
+          else ok(!st&&sh.start===bf,`${tag}: an office study block under 15 min`);
+          ok(c.shift===lv&&by('wake').start===405+lv,`${tag}: office weekday shift ${c.shift} is not the ladder ${lv}`);
         } else {
+          ok(gymB&&gymB.end-gymB.start===65,`${tag}: gym block is not 65 min`);
+          ok(gymB&&gymB.start===by('breakfast').end,`${tag}: gym does not follow breakfast`);
+          const back=gymB&&gymB.items.filter(x=>/\.back$/.test(x.id))[0];
+          ok(back&&back.at===gymB.end-10&&back.alert==='Leave the gym',`${tag}: no leave alert 10 min before the gym block ends`);
+          ok(by('shower').start===gymB.end,`${tag}: shower does not follow the gym`);
           const st=by('study');
           ok(st&&st.end===600&&st.end-st.start>=15,`${tag}: home study is missing or under 15 min`);
           ok(c.shift===lv,`${tag}: home weekday shift ${c.shift} is not the ladder ${lv}`);
@@ -97,7 +107,7 @@ for(const office of [[],[3],[1,3,5]]){
   }
 }
 const s=L.weekScore(new Date(2026,10,18,12,0),{officeDays:[3],overrides:{},dayMarks:{},alarm:true,ladder:{level:30,prev:30,from:'',wins:0,last:'',hist:{}}},{'2026-11-16':['early.go','early.session','early.back']});
-ok(s.train.plan===3&&s.train.done===1,'weekScore training count '+JSON.stringify(s.train));
+ok(s.train.plan===2&&s.train.done===1,'weekScore training count by Wednesday noon, with Wednesday at the office: '+JSON.stringify(s.train));
 
 // The week score: Tuesday 1 December 2026, 15:00, home days, at the 06:45 goal.
 {

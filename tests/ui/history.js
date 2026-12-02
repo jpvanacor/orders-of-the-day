@@ -12,9 +12,9 @@ async function open(b,at,opts){
 const hist=p=>p.evaluate(()=>JSON.parse(localStorage.getItem('ood.history.v1')||'null'));
 const table=p=>p.$$eval('#histBox .hist>span',l=>{const t=l.map(x=>x.textContent),rows=[];for(let i=5;i<t.length;i+=5) rows.push(t.slice(i,i+5).join(' | '));return rows;});
 const ms=(mo,d,h,m)=>new Date(2026,mo,d,h,m).getTime();
-// last week (23-29 November): three gym sessions, some snacks, two focused study mornings, five mornings with an alarm (3 wins)
+// last week (23-29 November): three gym sessions out of four (Wednesday is at the office: no gym), some snacks, two focused study mornings, five mornings with an alarm (3 wins)
 const days=['2026-11-23','2026-11-24','2026-11-25','2026-11-26','2026-11-27','2026-11-28','2026-11-29'];
-const checks={};days.forEach((k,i)=>{checks[k]=['wake.scan'];if(i<3) checks[k].push('early.go','early.session','early.back');if(i%2===0) checks[k].push('snack.am','snack.pm');});
+const checks={};days.forEach((k,i)=>{checks[k]=['wake.scan'];if(i<2||i===3) checks[k].push('early.go','early.session','early.back');if(i%2===0) checks[k].push('snack.am','snack.pm');});
 const focusLog={'2026-11-23':[{s:ms(10,23,8,45),e:ms(10,23,9,45),c:'study',d:1}],'2026-11-24':[{s:ms(10,24,8,50),e:ms(10,24,9,35),c:'study',d:1},{s:ms(10,24,14,0),e:ms(10,24,15,0),c:'work',d:1}]};
 const ladder={level:15,prev:15,from:'',wins:0,last:'2026-11-27',hist:{'2026-11-23':{r:'win',how:'scan',m:3},'2026-11-24':{r:'win',how:'scan',m:6},'2026-11-25':{r:'miss',how:'scan',m:14},'2026-11-26':{r:'win',how:'scan',m:2},'2026-11-27':{r:'miss',how:'practice',m:1}}};
 (async()=>{
@@ -24,12 +24,12 @@ const ladder={level:15,prev:15,from:'',wins:0,last:'2026-11-27',hist:{'2026-11-2
   let H=await hist(p);
   ok(H&&Object.keys(H).join()==='2026-11-23','one week is kept, by its Monday; the week before had no trace and is left out: '+(H&&Object.keys(H)));
   const r=H['2026-11-23'];
-  ok(r.study[0]===105&&r.study[1]>900&&r.train.join('/')==='3/5'&&r.wake.join('/')==='3/5'&&r.snacks.join('/')==='8/21','what it holds: study '+r.study+' min, gym '+r.train+', wake '+r.wake+', snacks '+r.snacks);
-  // (10 study blocks with a checklist that week: Wednesday is an office day with no study slot at this ladder level)
-  ok(r.blocks['Wake up'].join('/')==='0/7'&&r.blocks.Gym.join('/')==='2/5'&&r.blocks.Study.join('/')==='10/10','and how often each block was skipped: wake '+r.blocks['Wake up']+', gym '+r.blocks.Gym+', study '+r.blocks.Study);
+  ok(r.study[0]===105&&r.study[1]>900&&r.train.join('/')==='3/4'&&r.wake.join('/')==='3/5'&&r.snacks.join('/')==='8/21','what it holds: study '+r.study+' min, gym '+r.train+' (four planned: none on the office day), wake '+r.wake+', snacks '+r.snacks);
+  // (11 study blocks with a checklist that week: the office Wednesday has its morning study in place of the gym)
+  ok(r.blocks['Wake up'].join('/')==='0/7'&&r.blocks.Gym.join('/')==='1/4'&&r.blocks.Study.join('/')==='11/11','and how often each block was skipped: wake '+r.blocks['Wake up']+', gym '+r.blocks.Gym+', study '+r.blocks.Study);
   await p.click('#tab-plan');await p.click('#planMark [data-pane="week"]');await p.waitForTimeout(400);
   let t=await table(p);
-  ok(t.length===1&&/^23 Nov \| 1h45 \/ \d+h\d* \| 3\/5 \| 3\/5 \| 8\/21$/.test(t[0]),'Last weeks shows it: '+t.join(' || '));
+  ok(t.length===1&&/^23 Nov \| 1h45 \/ \d+h\d* \| 3\/4 \| 3\/5 \| 8\/21$/.test(t[0]),'Last weeks shows it: '+t.join(' || '));
   ok(!(await p.$('#histBox .sc-skip')),'one week flags nothing');
   await p.reload();await p.waitForTimeout(1500);
   ok(Object.keys(await hist(p)).length===1,'opening again does not add it twice');
@@ -46,7 +46,7 @@ const ladder={level:15,prev:15,from:'',wins:0,last:'2026-11-27',hist:{'2026-11-2
   ok(t.length===4&&/^23 Nov/.test(t[0])&&/^2 Nov \| 5h \/ 16h \| 4\/5 \| 4\/7 \| 15\/21$/.test(t[3]),'newest first: '+t.map(x=>x.split(' | ')[0]).join(', '));
   const flag=await p.$eval('#histBox .sc-skip',e=>e.textContent);
   // House reset: 5/5 last week, then 1/5, 4/5, 5/5. Study: 10/10, 8/12, 7/12, 2/12. The worst ratio comes first.
-  ok(flag==='Skipped half the time or more in 3 of the last 4 weeks: House reset (15 of 20) · Study (27 of 46). Change them or drop them.','the flag: '+flag);
+  ok(flag==='Skipped half the time or more in 3 of the last 4 weeks: House reset (15 of 20) · Study (28 of 47). Change them or drop them.','the flag: '+flag);
   await p.screenshot({path:OUT+'/h-week.png',fullPage:true});
   // the backup carries it
   await p.click('#planMark [data-pane="settings"]');await p.click('#backupSave');await p.waitForTimeout(500);

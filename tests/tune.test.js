@@ -4,7 +4,7 @@ let fails=0,checks=0;const seen=new Map();
 function ok(c,m){checks++;if(!c){fails++;const k=m.replace(/\d{4}-\d\d-\d\d/g,'DATE').replace(/lv\d+/,'lvN');if(!seen.has(k)) seen.set(k,m);}}
 const T=L.toMin,H=L.hm;
 const base=(tune,lv,office)=>({officeDays:office||[3],overrides:{},dayMarks:{},alarm:true,tune:tune,ladder:{level:lv||0,prev:lv||0,from:'',wins:0,last:'',hist:{}}});
-const mon=new Date(2026,10,30),tue=new Date(2026,11,1),wed=new Date(2026,11,2),sat=new Date(2026,11,5),sun=new Date(2026,11,6);
+const mon=new Date(2026,10,30),tue=new Date(2026,11,1),wed=new Date(2026,11,2),thu=new Date(2026,11,3),sat=new Date(2026,11,5),sun=new Date(2026,11,6);
 const plan=(d,st)=>L.dayBlocks(L.dayContext(d,st));
 const get=(B,k)=>B.filter(b=>b.key===k)[0];
 const span=b=>b?H(b.start)+'-'+H(b.end):'missing';
@@ -33,15 +33,22 @@ const span=b=>b?H(b.start)+'-'+H(b.end):'missing';
   const g=get(B,'early'),back=g.items.filter(i=>/\.back$/.test(i.id))[0];
   ok(span(g)==='07:25-08:55'&&back.at===T('08:40')&&/Leave at 08:40, 15 min home/.test(back.text)&&/15 min there, 60 min of Fitbod, 15 min back\./.test(g.detail)&&/60 min$/.test(g.items[1].text),'trip 15 + workout 60: gym 07:25-08:55, leave at 08:40: '+g.detail);
   ok(span(get(B,'shower'))==='08:55-09:10'&&span(get(B,'study'))==='09:10-10:00','the shower and study follow it');
+  // an office day has no gym, so the gym's numbers don't move it
   B=plan(wed,st);
-  ok(get(B,'wake').start===T('06:35')&&span(get(B,'early'))==='07:15-08:45'&&get(B,'shower').end===T('09:00')&&get(B,'commute').start===T('09:00'),'on an office day the morning starts earlier so it still ends at 09:00: '+span(get(B,'wake')));
-  ok(/Office days start at 06:35, before the 06:45 goal, so you leave at 09:00\.$/.test(get(B,'wake').detail),'and says why: '+get(B,'wake').detail);
+  ok(get(B,'wake').start===T('06:45')&&!get(B,'early')&&span(get(B,'study'))==='07:25-08:30'&&span(get(B,'shower'))==='08:30-09:00'&&get(B,'commute').start===T('09:00'),'an office day stays as it is with a longer gym: '+span(get(B,'wake'))+', study '+span(get(B,'study')));
+  ok(/No snooze\.$/.test(get(B,'wake').detail),'and has nothing to explain: '+get(B,'wake').detail);
   M=plan(tue,st);
-  ok(M[M.length-1].start===T('22:35'),'Tuesday\'s lights out follows Wednesday\'s 06:35: '+H(M[M.length-1].start));
-  // a shorter gym gives the time to study, and lets the ladder go later on office days
-  st=base({trip:5,train:30},60);
+  ok(M[M.length-1].start===T('22:45')&&!/gym bag/.test(get(M,'wind').items[2].text),'Tuesday\'s lights out follows Wednesday\'s 06:45, and no gym bag is laid out: '+H(M[M.length-1].start));
+  // an office morning has room for the whole ladder: the study gives up its time, down to none
+  st=base({trip:20,train:75},30);
   B=plan(wed,st);
-  ok(get(B,'wake').start===T('07:25')&&span(get(B,'early'))==='08:05-08:45'&&get(B,'shower').end===T('09:00'),'a 40-minute gym lets an office morning start at 07:25: '+span(get(B,'wake')));
+  ok(get(B,'wake').start===T('07:15')&&span(get(B,'study'))==='07:55-08:30'&&/Ladder: 30 minutes after the 06:45 goal\.$/.test(get(B,'wake').detail),'ladder +30 on an office day: up at 07:15, study from 07:55: '+get(B,'wake').detail);
+  B=plan(thu,st);
+  ok(get(B,'wake').start===T('06:55')&&/Ladder: 30 minutes after the 06:45 goal, but this morning stops at 06:55, the latest the plan allows\.$/.test(get(B,'wake').detail),'while the home day next to it stops at 06:55 to fit the longest gym: '+get(B,'wake').detail);
+  B=plan(wed,base(null,60));
+  ok(get(B,'wake').start===T('07:45')&&!get(B,'study')&&span(get(B,'shower'))==='08:25-09:00','ladder +60 on an office day: up at 07:45, no study, 35 minutes to shower and leave: '+span(get(B,'shower')));
+  B=plan(wed,base({wake:T('07:15')},60));
+  ok(get(B,'wake').start===T('07:45')&&/Ladder: 60 minutes after the 07:15 goal, but office days stop at 07:45 so you leave at 09:00\.$/.test(get(B,'wake').detail),'and past 07:45 it says why: '+get(B,'wake').detail);
   B=plan(tue,base({trip:5,train:30}));
   ok(span(get(B,'early'))==='07:25-08:05'&&span(get(B,'study'))==='08:20-10:00','and gives a home morning 25 more minutes of study');
   // the prep
@@ -101,14 +108,22 @@ for(const tune of tunes){
         const gymB=B.filter(b=>b.items.some(x=>/\.session$/.test(x.id)))[0];
         if(c.weekday&&!c.urgent&&!c.off){
           ok(by('wake').end-by('wake').start===20&&by('breakfast').end-by('breakfast').start===20,`${tag}: wake or breakfast is not 20 min`);
-          ok(gymB&&gymB.end-gymB.start===gymLen&&gymB.start===by('breakfast').end,`${tag}: gym is not ${gymLen} min after breakfast (${span(gymB)})`);
-          const back=gymB&&gymB.items.filter(x=>/\.back$/.test(x.id))[0];
-          ok(tn.trip?!!(back&&back.at===gymB.end-tn.trip&&back.alert==='Leave the gym'):!back&&gymB.items.length===2,`${tag}: the leave alert is not ${tn.trip} min before the gym ends`);
-          ok(by('shower').start===gymB.end,`${tag}: shower does not follow the gym`);
-          const want=Math.min(g+lv,60,(c.office?15:60)-G);
+          // an office day has no gym, so only the 07:45 limit holds its morning; a home day also has to fit the gym
+          const want=c.office?Math.min(g+lv,60):Math.min(g+lv,60,60-G);
           ok(c.shift===want&&by('wake').start===405+want,`${tag}: the morning sits at ${c.shift}, expected ${want}`);
-          if(c.office){ok(by('commute')&&by('commute').start===540&&by('shower').end<=540,`${tag}: the office morning does not end at 09:00`);const so=by('study');if(so) ok(so.end-so.start>=10,`${tag}: office study under 10 min`);}
-          else {const sh=by('study');ok(sh&&sh.end===600&&sh.end-sh.start>=15,`${tag}: home study is missing or under 15 min (${span(sh)})`);}
+          if(c.office){
+            const so=by('study'),sw=by('shower'),bf=by('breakfast').end;
+            ok(!gymB&&!B.some(b=>b.cat==='body'),`${tag}: an office morning has a workout`);
+            ok(by('commute')&&by('commute').start===540&&sw&&sw.end===540&&sw.end-sw.start>=30,`${tag}: the office morning does not end with 30 minutes or more to shower and leave at 09:00 (${span(sw)})`);
+            if(510-bf>=15) ok(so&&so.start===bf&&so.end===510&&sw.start===510,`${tag}: office study is not breakfast to 08:30 (${span(so)})`);
+            else ok(!so&&sw.start===bf,`${tag}: an office study block under 15 min`);
+          } else {
+            ok(gymB&&gymB.end-gymB.start===gymLen&&gymB.start===by('breakfast').end,`${tag}: gym is not ${gymLen} min after breakfast (${span(gymB)})`);
+            const back=gymB&&gymB.items.filter(x=>/\.back$/.test(x.id))[0];
+            ok(tn.trip?!!(back&&back.at===gymB.end-tn.trip&&back.alert==='Leave the gym'):!back&&gymB.items.length===2,`${tag}: the leave alert is not ${tn.trip} min before the gym ends`);
+            ok(by('shower').start===gymB.end,`${tag}: shower does not follow the gym`);
+            const sh=by('study');ok(sh&&sh.end===600&&sh.end-sh.start>=15,`${tag}: home study is missing or under 15 min (${span(sh)})`);
+          }
         }
         if(c.weekday&&c.urgent&&!c.off){
           ok(by('wake').start===405+Math.min(g+lv,60,c.office?30:60)&&by('uwork1').end-by('uwork1').start>=35,`${tag}: urgent morning wrong (${span(by('wake'))}, ${span(by('uwork1'))})`);
