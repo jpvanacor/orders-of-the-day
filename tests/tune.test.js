@@ -33,7 +33,7 @@ const span=b=>b?H(b.start)+'-'+H(b.end):'missing';
   const g=get(B,'early'),back=g.items.filter(i=>/\.back$/.test(i.id))[0];
   ok(span(g)==='07:25-08:55'&&back.at===T('08:40')&&/Leave at 08:40, 15 min home/.test(back.text)&&/15 min there, 60 min of Fitbod, 15 min back\./.test(g.detail)&&/60 min$/.test(g.items[1].text),'trip 15 + workout 60: gym 07:25-08:55, leave at 08:40: '+g.detail);
   ok(span(get(B,'shower'))==='08:55-09:10'&&span(get(B,'study'))==='09:10-10:00','the shower and study follow it');
-  // an office day has no gym, so the gym's numbers don't move it
+  // on an office day the gym is a pick: with nothing picked, the gym's numbers don't move the morning
   B=plan(wed,st);
   ok(get(B,'wake').start===T('06:45')&&!get(B,'early')&&span(get(B,'study'))==='07:25-08:30'&&span(get(B,'shower'))==='08:30-09:00'&&get(B,'commute').start===T('09:00'),'an office day stays as it is with a longer gym: '+span(get(B,'wake'))+', study '+span(get(B,'study')));
   ok(/No snooze\.$/.test(get(B,'wake').detail),'and has nothing to explain: '+get(B,'wake').detail);
@@ -49,6 +49,17 @@ const span=b=>b?H(b.start)+'-'+H(b.end):'missing';
   ok(get(B,'wake').start===T('07:45')&&!get(B,'study')&&span(get(B,'shower'))==='08:25-09:00','ladder +60 on an office day: up at 07:45, no study, 35 minutes to shower and leave: '+span(get(B,'shower')));
   B=plan(wed,base({wake:T('07:15')},60));
   ok(get(B,'wake').start===T('07:45')&&/Ladder: 60 minutes after the 07:15 goal, but office days stop at 07:45 so you leave at 09:00\.$/.test(get(B,'wake').detail),'and past 07:45 it says why: '+get(B,'wake').detail);
+  // the gym picked for an office day: it follows the numbers, and needs room before 09:00
+  st=base();st.gymPick={'2026-12-02':true};
+  B=plan(wed,st);
+  ok(span(get(B,'early'))==='07:25-08:30'&&get(B,'early').pick==='gym'&&span(get(B,'shower'))==='08:30-09:00'&&get(B,'shower').title==='Shower and snack'&&!get(B,'study'),'the gym picked for Wednesday: gym 07:25-08:30, shower and snack to 09:00: '+span(get(B,'early')));
+  ok(get(plan(tue,st),'wind').items[2].text==="Lay out tomorrow's clothes and gym bag"&&get(plan(tue,base()),'wind').items[2].text==="Lay out tomorrow's clothes, and the gym bag in case you train",'the night before: the gym bag for sure once it is picked, "in case you train" before that');
+  st=base({trip:5,train:30},30);st.gymPick={'2026-12-02':true};
+  B=plan(wed,st);
+  ok(get(B,'wake').start===T('07:15')&&span(get(B,'early'))==='07:55-08:35'&&span(get(B,'shower'))==='08:35-09:00','a 40-minute gym still fits an office morning that starts at 07:15: '+span(get(B,'early')));
+  st=base({trip:20,train:75});st.gymPick={'2026-12-02':true};
+  B=plan(wed,st);
+  ok(!get(B,'early')&&span(get(B,'study'))==='07:25-08:30'&&!get(B,'study').pick&&/^No room for the gym this morning\. /.test(get(B,'study').detail)&&get(plan(tue,st),'wind').items[2].text==="Lay out tomorrow's clothes",'the longest gym (115 min) never fits an office morning: the pick does nothing, and the app says so: '+get(B,'study').detail);
   B=plan(tue,base({trip:5,train:30}));
   ok(span(get(B,'early'))==='07:25-08:05'&&span(get(B,'study'))==='08:20-10:00','and gives a home morning 25 more minutes of study');
   // the prep
@@ -69,13 +80,16 @@ const span=b=>b?H(b.start)+'-'+H(b.end):'missing';
 const marks={'2026-11-25':'sick','2026-12-02':'off','2026-12-09':'sick','2027-01-13':'off','2027-02-17':'normal'};
 const tunes=[{wake:360},{wake:435},{trip:20,train:75},{trip:0,train:30},{prep:60},{prep:15},{wake:360,trip:20,train:75,prep:60},{wake:435,trip:20,train:75,prep:60},
   {wake:435,trip:0,train:30,prep:15},{wake:360,trip:0,train:30,prep:60},{wake:390,trip:15,train:60,prep:45}];
-let seed=7;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+// (mulberry32: 32-bit integer steps with Math.imul, so it does not lose precision and fall into a short loop)
+let seed=7;const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
 let days=0;
+// the gym is picked for every other day: it only counts on office days, and only while it fits before 09:00
+const gymPick={};for(let i=-2;i<740;i+=2) gymPick[L.ymd(L.addDays(new Date(2026,10,1),i))]=true;
 for(const tune of tunes){
   const tn=L.tuneOf({tune}),gymLen=tn.trip*2+tn.train,G=gymLen-65,g=tn.wake-405;
   for(const office of [[],[3],[1,3,5]]){
     for(const lv of [0,15,30,60]){
-      const st={officeDays:office,overrides:{},dayMarks:marks,alarm:true,tune,urgent:{from:'2027-03-01',until:'2027-03-14'},ladder:{level:lv,prev:lv,from:'',wins:0,last:'',hist:{}}};
+      const st={officeDays:office,overrides:{},dayMarks:marks,alarm:true,tune,gymPick,urgent:{from:'2027-03-01',until:'2027-03-14'},ladder:{level:lv,prev:lv,from:'',wins:0,last:'',hist:{}}};
       for(let i=0;i<730;i+=(lv===0?1:3)){
         const d=L.addDays(new Date(2026,10,1),i),key=L.ymd(d);
         st.workEnd=i%7===0?{day:key,min:[900,1020,1110,1200,1290][i%5]}:undefined;
@@ -112,11 +126,19 @@ for(const tune of tunes){
           const want=c.office?Math.min(g+lv,60):Math.min(g+lv,60,60-G);
           ok(c.shift===want&&by('wake').start===405+want,`${tag}: the morning sits at ${c.shift}, expected ${want}`);
           if(c.office){
-            const so=by('study'),sw=by('shower'),bf=by('breakfast').end;
-            ok(!gymB&&!B.some(b=>b.cat==='body'),`${tag}: an office morning has a workout`);
-            ok(by('commute')&&by('commute').start===540&&sw&&sw.end===540&&sw.end-sw.start>=30,`${tag}: the office morning does not end with 30 minutes or more to shower and leave at 09:00 (${span(sw)})`);
-            if(510-bf>=15) ok(so&&so.start===bf&&so.end===510&&sw.start===510,`${tag}: office study is not breakfast to 08:30 (${span(so)})`);
-            else ok(!so&&sw.start===bf,`${tag}: an office study block under 15 min`);
+            const so=by('study'),sw=by('shower'),bf=by('breakfast').end,fits=bf+gymLen+15<=540,picked=!!gymPick[key];
+            ok(c.gymChoice===fits&&c.gymPick===picked,`${tag}: gymChoice ${c.gymChoice}, expected ${fits}`);
+            ok(by('commute')&&by('commute').start===540&&sw&&sw.end===540,`${tag}: the office morning does not end at 09:00 (${span(sw)})`);
+            if(fits&&picked){
+              ok(gymB&&gymB.pick==='gym'&&gymB.start===bf&&gymB.end-gymB.start===gymLen&&sw.start===gymB.end&&sw.end-sw.start>=15&&!so,`${tag}: the picked gym is not ${gymLen} min after breakfast with 15 min or more to shower (${span(gymB)}, ${span(sw)})`);
+              const back=gymB.items.filter(x=>/\.back$/.test(x.id))[0];
+              ok(tn.trip?!!(back&&back.at===gymB.end-tn.trip&&back.alert==='Leave the gym'):!back&&gymB.items.length===2,`${tag}: the picked gym's leave alert is not ${tn.trip} min before it ends`);
+            } else {
+              ok(!gymB&&!B.some(b=>b.cat==='body'),`${tag}: an office morning has a workout nobody picked, or one that does not fit`);
+              ok(sw.end-sw.start>=30,`${tag}: under 30 minutes to shower and leave (${span(sw)})`);
+              if(510-bf>=15) ok(so&&so.start===bf&&so.end===510&&sw.start===510&&(so.pick==='study')===fits,`${tag}: office study is not breakfast to 08:30, or its pick flag is wrong (${span(so)})`);
+              else ok(!so&&sw.start===bf,`${tag}: an office study block under 15 min`);
+            }
           } else {
             ok(gymB&&gymB.end-gymB.start===gymLen&&gymB.start===by('breakfast').end,`${tag}: gym is not ${gymLen} min after breakfast (${span(gymB)})`);
             const back=gymB&&gymB.items.filter(x=>/\.back$/.test(x.id))[0];

@@ -7,9 +7,12 @@ function fail(msg){fails++;const k=msg.replace(/\d{4}-\d\d-\d\d/,'DATE').replace
 function ok(cond,msg){checks++;if(!cond) fail(msg);}
 const t0=new Date(2026,10,1);
 const marks={'2026-11-25':'sick','2026-12-02':'off','2026-12-09':'sick','2027-01-13':'off','2027-02-17':'normal'};
+// The gym is picked for every other day of the two years. It only counts on office days, and only while it fits.
+const gymPick={};for(let i=-2;i<740;i+=2) gymPick[L.ymd(L.addDays(t0,i))]=true;
+const fitsGym=shift=>445+shift+65+15<=540;
 for(const office of [[],[3],[1,3,5]]){
   for(let lv=0;lv<=60;lv+=5){
-    const settings={officeDays:office,overrides:{},dayMarks:marks,alarm:true,urgent:{from:'2027-03-01',until:'2027-03-14'},
+    const settings={officeDays:office,overrides:{},dayMarks:marks,alarm:true,urgent:{from:'2027-03-01',until:'2027-03-14'},gymPick:gymPick,
       ladder:{level:lv,prev:lv,from:'',wins:0,last:'',hist:{}}};
     for(let i=0;i<730;i+=(lv%15===0?1:7)){
       const d=L.addDays(t0,i),c=L.dayContext(d,settings),B=L.dayBlocks(c),tag=`lv${lv} off[${office}] ${L.ymd(d)} dow${c.dow}`;
@@ -61,26 +64,42 @@ for(const office of [[],[3],[1,3,5]]){
       if(!strictNew) continue;
       const by=k=>B.filter(b=>b.key===k)[0];
       const gymB=B.filter(b=>b.items.some(x=>/\.session$/.test(x.id)))[0];
-      // The gym: weekdays at home and weekday days off. Never an office day, an urgent workday, a sick day or the weekend's own pick.
-      const gymToday=c.weekday&&(c.off||(!c.urgent&&!c.office));
+      // The gym: an order on weekdays at home and weekday days off. On an office day only when it was picked for that day
+      // and still fits before 09:00. Never an urgent workday, a sick day or the weekend's own choice.
+      const choice=d2=>d2.weekday&&!d2.off&&!d2.sick&&!d2.urgent&&d2.office&&fitsGym(d2.shift),picked=d2=>!!gymPick[d2.key];
+      const hasGym=d2=>!d2.sick&&d2.weekday&&(d2.off||(!d2.urgent&&(!d2.office||(choice(d2)&&picked(d2)))));
+      const gymToday=hasGym(c);
       ok(!!gymB===gymToday,`${tag}: ${gymB?'a':'no'} gym block, expected ${gymToday?'one':'none'}`);
       ok(ids.includes('shower.post')===(gymToday&&!c.off),`${tag}: the post-workout snack does not go with the morning workout`);
-      // The night before says whether to pack the gym bag.
-      const gymTomorrow=!n.sick&&n.weekday&&(n.off||(!n.urgent&&!n.office)),clothes=B.flatMap(b=>b.items).filter(x=>x.id==='wind.clothes')[0];
+      ok(c.gymChoice===choice(c)&&c.gymPick===picked(c),`${tag}: gymChoice ${c.gymChoice} or gymPick ${c.gymPick} is wrong`);
+      // The one block that is the user's pick: only on an office morning with the choice, and it says which way it went.
+      const pk=B.filter(b=>b.pick);
+      ok(pk.length===(choice(c)?1:0)&&(!pk.length||pk[0].pick===(picked(c)?'gym':'study')),`${tag}: the pick block is wrong (${pk.map(b=>b.key+':'+b.pick)})`);
+      // The night before says whether to pack the gym bag: yes, no, or in case you train.
+      const gymTomorrow=hasGym(n),clothes=B.flatMap(b=>b.items).filter(x=>x.id==='wind.clothes')[0];
       ok(c.trainTomorrow===gymTomorrow,`${tag}: trainTomorrow is ${c.trainTomorrow}, tomorrow ${gymTomorrow?'has':'has no'} gym`);
-      ok(clothes&&/gym bag/.test(clothes.text)===gymTomorrow,`${tag}: "${clothes&&clothes.text}" the night before a day ${gymTomorrow?'with':'without'} gym`);
+      ok(clothes&&clothes.text===(gymTomorrow?"Lay out tomorrow's clothes and gym bag":choice(n)?"Lay out tomorrow's clothes, and the gym bag in case you train":"Lay out tomorrow's clothes"),`${tag}: "${clothes&&clothes.text}" the night before a day ${gymTomorrow?'with':choice(n)?'that may have':'without'} gym`);
       if(c.weekday&&!c.urgent&&!c.off){
         ok(by('wake').end-by('wake').start===20,`${tag}: wake block is not 20 min`);
         ok(by('breakfast').end-by('breakfast').start===20,`${tag}: breakfast is not 20 min`);
         if(c.office){
-          // No gym: study from breakfast to 08:30 when 15 minutes or more are left, then shower and out the door at 09:00.
-          ok(!B.some(b=>b.cat==='body'),`${tag}: an office morning has a workout`);
           const cm=by('commute'),sh=by('shower'),st=by('study'),bf=by('breakfast').end;
           ok(cm&&cm.start===540,`${tag}: commute not at 09:00`);
-          ok(sh&&sh.end===540&&sh.end-sh.start>=30&&sh.title==='Shower and get ready',`${tag}: no half hour or more to shower and leave at 09:00`);
-          if(510-bf>=15) ok(st&&st.start===bf&&st.end===510&&sh.start===510&&st.cat==='study'&&st.items.map(x=>x.id).join()==='study.phone,study.anki'&&/^No gym on office days/.test(st.detail),`${tag}: office study is not breakfast to 08:30`);
-          else ok(!st&&sh.start===bf,`${tag}: an office study block under 15 min`);
           ok(c.shift===lv&&by('wake').start===405+lv,`${tag}: office weekday shift ${c.shift} is not the ladder ${lv}`);
+          if(gymToday){
+            // Picked: the gym right after breakfast, then the shower and the snack, out the door at 09:00. No study that morning.
+            ok(gymB.key==='early'&&gymB.pick==='gym'&&gymB.start===bf&&gymB.end-gymB.start===65&&/^Your pick for this office day\. /.test(gymB.detail),`${tag}: the picked gym is not 65 min after breakfast`);
+            const back=gymB.items.filter(x=>/\.back$/.test(x.id))[0];
+            ok(back&&back.at===gymB.end-10&&back.alert==='Leave the gym',`${tag}: the picked gym has no leave alert`);
+            ok(sh&&sh.start===gymB.end&&sh.end===540&&sh.end-sh.start>=15&&sh.title==='Shower and snack'&&/Leave at 09:00\.$/.test(sh.detail),`${tag}: no 15 minutes or more to shower after the picked gym`);
+            ok(!st,`${tag}: a study block on a gym morning at the office`);
+          } else {
+            // Not picked (or no room for it): study from breakfast to 08:30 when 15 minutes or more are left, then shower and out at 09:00.
+            ok(!B.some(b=>b.cat==='body'),`${tag}: an office morning has a workout nobody picked`);
+            ok(sh&&sh.end===540&&sh.end-sh.start>=30&&sh.title==='Shower and get ready',`${tag}: no half hour or more to shower and leave at 09:00`);
+            if(510-bf>=15) ok(st&&st.start===bf&&st.end===510&&sh.start===510&&st.cat==='study'&&st.items.map(x=>x.id).join()==='study.phone,study.anki'&&(choice(c)?st.pick==='study'&&/^Or the gym, if you pick it\. /.test(st.detail):!st.pick&&/^No room for the gym this morning\. /.test(st.detail)),`${tag}: office study is not breakfast to 08:30, or says the wrong thing about the gym: ${st&&st.detail}`);
+            else ok(!st&&sh.start===bf,`${tag}: an office study block under 15 min`);
+          }
         } else {
           ok(gymB&&gymB.end-gymB.start===65,`${tag}: gym block is not 65 min`);
           ok(gymB&&gymB.start===by('breakfast').end,`${tag}: gym does not follow breakfast`);
@@ -108,6 +127,9 @@ for(const office of [[],[3],[1,3,5]]){
 }
 const s=L.weekScore(new Date(2026,10,18,12,0),{officeDays:[3],overrides:{},dayMarks:{},alarm:true,ladder:{level:30,prev:30,from:'',wins:0,last:'',hist:{}}},{'2026-11-16':['early.go','early.session','early.back']});
 ok(s.train.plan===2&&s.train.done===1,'weekScore training count by Wednesday noon, with Wednesday at the office: '+JSON.stringify(s.train));
+// the same week with the alarm at the goal and the gym picked for that Wednesday: three planned
+const s2=L.weekScore(new Date(2026,10,18,12,0),{officeDays:[3],overrides:{},dayMarks:{},alarm:true,gymPick:{'2026-11-18':true},ladder:{level:0,prev:0,from:'',wins:0,last:'',hist:{}}},{'2026-11-16':['early.go','early.session','early.back'],'2026-11-18':['early.session']});
+ok(s2.train.plan===3&&s2.train.done===2,'and with the gym picked for that Wednesday: '+JSON.stringify(s2.train));
 
 // The week score: Tuesday 1 December 2026, 15:00, home days, at the 06:45 goal.
 {

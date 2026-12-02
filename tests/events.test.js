@@ -73,7 +73,8 @@ const get=(B,k)=>B.filter(b=>b.key===k)[0];
 }
 
 // ---- random events over two years: the plan always stays whole
-let seed=20261201;const rnd=()=>{seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;};
+// (mulberry32: 32-bit integer steps with Math.imul, so it does not lose precision and fall into a short loop)
+let seed=20261201;const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
 const pick=a=>a[Math.floor(rnd()*a.length)];
 const marks={'2026-11-25':'sick','2026-12-02':'off','2026-12-09':'sick','2027-01-13':'off'};
 let days=0,placed=0,dropped=0,shortLeft=0;

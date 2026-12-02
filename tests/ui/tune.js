@@ -22,15 +22,15 @@ const rail=p=>p.$$eval('#rail .stop',l=>l.map(x=>x.querySelector('.t').textConte
   await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(400);
   ok((await vals(p))==='wake=06:45 trip=10 min train=45 min prep=30 min'&&(await p.$eval('#tuneReset',e=>e.hidden)),'the usual numbers, nothing to reset: '+await vals(p));
   let pv=await preview(p);
-  ok(/^Home days: up 06:45 · gym 07:25–08:30 · study 08:45–10:00 · lights out 22:45 the night before\. Office days: up 06:45 · study 07:25–08:30 · no gym, out at 09:00 · lights out 22:45 the night before\. With the wake ladder where it is now\. Weekends keep their 07:30\.$/.test(pv),'the preview: '+pv);
-  ok((await p.$eval('#refGym',e=>e.textContent))==='Weekdays at home: 10 min there, 45 min of Fitbod, 10 min back · office days: no gym','Reference says where the gym is and where it is not');
+  ok(/^Home days: up 06:45 · gym 07:25–08:30 · study 08:45–10:00 · lights out 22:45 the night before\. Office days: up 06:45 · study 07:25–08:30, or the gym if you pick it · out at 09:00 · lights out 22:45 the night before\. With the wake ladder where it is now\. Weekends keep their 07:30\.$/.test(pv),'the preview: '+pv);
+  ok((await p.$eval('#refGym',e=>e.textContent))==='Weekdays at home: 10 min there, 45 min of Fitbod, 10 min back · office days: only if you pick it that morning','Reference says where the gym is an order and where it is a pick');
   await p.screenshot({path:OUT+'/t-usual.png',fullPage:true});
   // a longer gym: 15 minutes each way, 60 of workout
   await press(p,'trip',1,1);await press(p,'train',1,3);
   ok((await vals(p))==='wake=06:45 trip=15 min train=60 min prep=30 min'&&JSON.stringify(await tune(p))==='{"wake":405,"trip":15,"train":60,"prep":30}','two taps later: '+await vals(p));
   pv=await preview(p);
-  ok(/Home days: up 06:45 · gym 07:25–08:55 · study 09:10–10:00 · lights out 22:45/.test(pv)&&/Office days: up 06:45 · study 07:25–08:30 · no gym, out at 09:00 · lights out 22:45/.test(pv),'the preview follows on home days, and the office day, with no gym, stays as it was: '+pv);
-  ok(!(await p.$eval('#tuneReset',e=>e.hidden))&&(await p.$eval('#refGym',e=>e.textContent))==='Weekdays at home: 15 min there, 60 min of Fitbod, 15 min back · office days: no gym','Reference names the new gym, and there is something to reset');
+  ok(/Home days: up 06:45 · gym 07:25–08:55 · study 09:10–10:00 · lights out 22:45/.test(pv)&&/Office days: up 06:45 · study 07:25–08:30 \(no room for the gym\) · out at 09:00 · lights out 22:45/.test(pv),'the preview follows on home days; the office morning stays as it was, and a 90-minute gym no longer fits it: '+pv);
+  ok(!(await p.$eval('#tuneReset',e=>e.hidden))&&(await p.$eval('#refGym',e=>e.textContent))==='Weekdays at home: 15 min there, 60 min of Fitbod, 15 min back · office days: only if you pick it that morning','Reference names the new gym, and there is something to reset');
   await p.waitForTimeout(1600);
   let wk=await p.evaluate(()=>window.__wake.times.slice(0,3));
   ok(hm(wk[0])==='Wed 06:45'&&hm(wk[1])==='Thu 06:45','a longer gym moves no alarm: '+wk.map(hm).join(', '));
@@ -41,7 +41,7 @@ const rail=p=>p.$$eval('#rail .stop',l=>l.map(x=>x.querySelector('.t').textConte
   await p.click('#tab-plan');await p.waitForTimeout(300);
   await press(p,'wake',-1,6);
   pv=await preview(p);
-  ok(/Home days: up 06:15 · gym 06:55–08:25 · study 08:40–10:00 · lights out 22:15/.test(pv)&&/Office days: up 06:15 · study 06:55–08:30 · no gym, out at 09:00 · lights out 22:15/.test(pv),'goal 06:15: '+pv);
+  ok(/Home days: up 06:15 · gym 06:55–08:25 · study 08:40–10:00 · lights out 22:15/.test(pv)&&/Office days: up 06:15 · study 06:55–08:30, or the gym if you pick it · out at 09:00 · lights out 22:15/.test(pv),'goal 06:15, and half an hour earlier the long gym fits an office morning again: '+pv);
   await p.waitForTimeout(1600);
   wk=await p.evaluate(()=>window.__wake.times.slice(0,3));
   ok(hm(wk[0])==='Wed 06:15'&&hm(wk[1])==='Thu 06:15','the alarm times handed to Android follow the goal: '+wk.map(hm).join(', '));
