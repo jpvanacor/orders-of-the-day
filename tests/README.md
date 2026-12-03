@@ -15,6 +15,12 @@ These are the checks run before each release. Nothing here ships in the app.
   in `android/fake/`, with a clock the test moves.
 - `android/StillUpSim.java`: the real still-up check (`StillUp`, `StillUpReceiver`) against the same fake: the question,
   the tap, the ring when there is none, and every way out.
+- `android/DodgeSim.java`: the rules for a phone that is turned off on the wake alarm (`WakeDodge`): which mornings
+  count as a miss when the phone is on again, when the alarm rings again, what becomes of a still-up question.
+- `android/app/src/test/.../PowerOffTest.java` (in the Android project): the real wake alarm, its receiver, its ringing
+  service and the still-up check on a simulated phone ([Robolectric](https://robolectric.org), which runs Android's own
+  code on the JVM): the alarm rings, the phone is turned off, the phone is turned on. The build runs it before every
+  release. `android/robo/run.sh` runs the same test without the Android build tools.
 - `android/PlanSim.java`: the real `PlanProvider` against the same fake: the hours are kept, Curfew is told, and only
   Curfew gets them back.
 - `android/stubs/`: just enough of Capacitor to compile every Java file against an `android.jar`.

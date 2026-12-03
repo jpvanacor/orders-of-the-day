@@ -97,6 +97,28 @@ const scan='2026-12-01|'+T('07:15')+'|'+T('07:18')+'|scan';
   L=await ladder(p);
   ok(L.level===35&&L.hist['2026-12-01'].r==='miss'&&L.hist['2026-12-01'].how==='scan'&&L.hist['2026-12-01'].m===25,'a 25-minute scan is a miss of its own: '+JSON.stringify(L.hist['2026-12-01']));
   ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
+
+  console.log('the phone was turned off on the alarm: Android writes "off" for that morning');
+  p=await open(b,'2026-12-01T09:00:00-03:00',{settings:seed(),wakeStatus:{wakeLog:'2026-12-01|'+T('07:15')+'|'+T('07:40')+'|off',check:true,checkState:'',checkLog:''}});
+  L=await ladder(p);
+  ok(L.level===35&&L.wins===0&&L.hist['2026-12-01'].r==='miss'&&L.hist['2026-12-01'].how==='off','a miss: the win in hand is gone and the alarm moves 5 minutes later: '+JSON.stringify([L.level,L.wins,L.hist['2026-12-01']]));
+  await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(300);
+  const offHist=await p.$eval('#ladderHist',e=>e.textContent),ltxt=await p.$eval('#ladderText',e=>e.textContent),sec=await p.$eval('#alarmSec',e=>e.textContent);
+  ok(/Tue ✗ phone off/.test(offHist)&&/Mon ✓ 4 min/.test(offHist),'the ladder shows it: '+offHist);
+  ok(/no scan, the phone turned off/.test(ltxt),'the ladder text names it as a miss');
+  ok(/Turning the phone off does not end it: the morning counts as a miss, and the alarm rings again when the phone is back on within 2 hours\./.test(sec),'and the alarm\'s own line says what turning the phone off does');
+  await p.screenshot({path:OUT+'/s-off.png',fullPage:true});
+  // The alarm that came back is scanned: the morning's line stays "off". Android sends the same log again.
+  await look(p);
+  L=await ladder(p);
+  ok(L.level===35&&L.hist['2026-12-01'].how==='off','looked at again, it is counted once');
+  ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
+
+  console.log('scanned in time, then the phone off through the still-up question: Android logs the question as missed');
+  p=await open(b,'2026-12-01T09:00:00-03:00',{settings:seed(),wakeStatus:{wakeLog:scan,check:true,checkState:'',checkAt:0,checkDue:0,checkLog:'2026-12-01|'+T('07:28')+'|'+T('08:05')+'|miss'}});
+  L=await ladder(p);
+  ok(L.level===35&&L.hist['2026-12-01'].r==='miss'&&L.hist['2026-12-01'].how==='check','the fast scan does not save the morning: '+JSON.stringify(L.hist['2026-12-01']));
+  ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
   console.log(fails?fails+' FAILED':'all passed');
   await b.close();
 })();

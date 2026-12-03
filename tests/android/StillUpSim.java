@@ -174,6 +174,55 @@ public class StillUpSim {
         StillUp.rearm(c);
         ok(c.am.due.isEmpty(), "with nothing pending, a restart sets nothing");
 
+        // ---- the phone was turned off and is on again: a question that came due meanwhile counts as not answered
+        fresh(); StillUp.setEnabled(c, true); at(ring + 4 * MIN);
+        ok(!StillUp.afterPowerOn(c) && c.am.due.isEmpty() && log().isEmpty(), "phone off and on with nothing pending: nothing");
+        StillUp.alarmStopped(c, false, false, ring);
+        c.am.due.clear(); c.am.sent.clear();
+        at(t + 2 * MIN);
+        ok(!StillUp.afterPowerOn(c) && due(ASK) != null && due(ASK) == ring + 14 * MIN && log().isEmpty(), "off and back before the question: it is set again for the same minute");
+        c.am.due.clear();
+        at(ring + 15 * MIN);
+        ok(!StillUp.afterPowerOn(c) && q() != null && "ask".equals(StillUp.state(c)) && due(DUE) != null && due(DUE) == t + 3 * MIN && log().isEmpty(),
+            "back a minute after it was due: it is asked now, with its 3 minutes from now");
+        fire(StillUp.ACTION_OK);
+        ok(log().endsWith("|ok") && q() == null, "and a tap answers it");
+
+        fresh(); StillUp.setEnabled(c, true); at(ring + 4 * MIN);
+        StillUp.alarmStopped(c, false, false, ring);
+        c.am.due.clear();
+        at(ring + 45 * MIN);
+        ok(StillUp.afterPowerOn(c), "scanned, phone off, back half an hour after the question was due: the alarm is to ring again");
+        ok(log().equals(day + "|" + (ring + 14 * MIN) + "|" + t + "|miss") && StillUp.state(c).isEmpty() && q() == null && c.am.due.isEmpty(), "and the question counts as not answered: " + log());
+        ok(WakeAlarm.rings.isEmpty(), "(the ring itself is the wake alarm's to start, a moment after the restart)");
+        ok(!StillUp.afterPowerOn(c) && log().split(";").length == 1, "it is counted once");
+
+        fresh(); StillUp.setEnabled(c, true); at(ring + 4 * MIN);
+        StillUp.alarmStopped(c, false, false, ring);
+        at(ring + 14 * MIN + 3 * MIN + WakeDodge.RESUME_MS);
+        ok(!StillUp.afterPowerOn(c) && log().endsWith("|miss"), "back more than 2 hours after: the miss is written, nothing rings");
+
+        fresh(); StillUp.setEnabled(c, true); at(ring + 4 * MIN);
+        stopThenAsk(false, false, ring);
+        long d3 = StillUp.dueAt(c);
+        c.am.due.clear(); c.nm.shown.clear();
+        at(d3 - 30 * SEC);
+        ok(!StillUp.afterPowerOn(c) && q() != null && due(DUE) != null && due(DUE) == d3 && log().isEmpty(), "off and back while the question is open: it is put back, with the same end");
+        c.am.due.clear(); c.nm.shown.clear();
+        at(d3 + 10 * MIN);
+        ok(StillUp.afterPowerOn(c) && log().endsWith("|miss") && q() == null && StillUp.state(c).isEmpty(), "turned off on the open question, back after its end: not answered, and the alarm is to ring");
+
+        fresh(); StillUp.setEnabled(c, true); at(ring + 4 * MIN);
+        StillUp.alarmStopped(c, true, false, t);
+        at(t + 10 * MIN);
+        ok(!StillUp.afterPowerOn(c) && log().isEmpty() && StillUp.state(c).isEmpty(), "a test question cut short by turning the phone off: no trace, no ring");
+
+        fresh(); StillUp.setEnabled(c, true); at(ring + 4 * MIN);
+        StillUp.alarmStopped(c, false, false, ring);
+        prefs().edit().putBoolean("enabled", false).apply();
+        at(ring + 45 * MIN);
+        ok(!StillUp.afterPowerOn(c) && log().isEmpty() && StillUp.state(c).isEmpty(), "with the check switched off, a question left over is only dropped");
+
         // ---- the log keeps the newest 20
         fresh(); StillUp.setEnabled(c, true);
         for (int i = 0; i < 25; i++) {

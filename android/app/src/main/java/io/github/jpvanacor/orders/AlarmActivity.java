@@ -231,9 +231,9 @@ public class AlarmActivity extends Activity {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         TextView sub = new TextView(this);
-        sub.setText(practice
+        sub.setText((WakeAlarm.isOff(this) && !WakeAlarm.isTest(this) ? "The phone was turned off, so the alarm is back. " : "") + (practice
             ? "The alarm screen didn't load. Practice mornings are on, so Stop works right away."
-            : "The alarm screen didn't load. Type this sentence to stop the alarm:\n\n" + WakeAlarm.SENTENCE);
+            : "The alarm screen didn't load. Type this sentence to stop the alarm:\n\n" + WakeAlarm.SENTENCE));
         sub.setTextColor(MUTED);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         sub.setPadding(0, dp(12), 0, dp(16));
@@ -358,6 +358,7 @@ public class AlarmActivity extends Activity {
                 o.put("deadline", WakeAlarm.deadline(AlarmActivity.this));
                 o.put("note", WakeAlarm.note(AlarmActivity.this));
                 o.put("again", WakeAlarm.isAgain(AlarmActivity.this));
+                o.put("off", WakeAlarm.isOff(AlarmActivity.this));
                 o.put("checkIn", checkIn());
             } catch (JSONException ignored) {
                 // stays empty

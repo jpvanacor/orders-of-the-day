@@ -36,6 +36,8 @@ public class WakeAlarmService extends Service {
     private static final long SCREEN_GRACE_MS = 3000L;
     /** True while the work timer's alarm rings, so the app can stop it at the first touch without looking anything up. */
     static volatile boolean workRinging;
+    /** True while this service is alive, that is while an alarm rings in this run of the app. */
+    static volatile boolean running;
     private static volatile long workStartElapsed;
 
     private MediaPlayer player;
@@ -102,6 +104,7 @@ public class WakeAlarmService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        running = true;
         boolean test = intent != null && intent.getBooleanExtra(WakeAlarm.EXTRA_TEST, false);
         String k = intent != null ? intent.getStringExtra(WakeAlarm.EXTRA_KIND) : null;
         if (!ringing) kind = WakeAlarm.KIND_WORK.equals(k) ? WakeAlarm.KIND_WORK : WakeAlarm.KIND_WAKE;
@@ -123,6 +126,7 @@ public class WakeAlarmService extends Service {
 
     @Override
     public void onDestroy() {
+        running = false;
         stopRinging();
         super.onDestroy();
     }
@@ -305,7 +309,9 @@ public class WakeAlarmService extends Service {
             .setSmallIcon(R.drawable.ic_stat_orders)
             .setColor(0xFF1E5BD0)
             .setContentTitle(work ? "Work time done" : test ? "Test alarm" : "Wake up.")
-            .setContentText(work ? "Tap to stop. Waking the phone or opening Orders stops it too, and it stops by itself after 30 seconds." : "Scan the code by the shower to stop it.")
+            .setContentText(work ? "Tap to stop. Waking the phone or opening Orders stops it too, and it stops by itself after 30 seconds."
+                : WakeAlarm.isOff(c) && !test ? "The phone was turned off, so the alarm is back. Scan the code by the shower."
+                : "Scan the code by the shower to stop it.")
             .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setOngoing(true)
@@ -352,6 +358,23 @@ public class WakeAlarmService extends Service {
             .setContentIntent(WakeAlarm.showIntent(c));
         if (Build.VERSION.SDK_INT >= 26) b.setTimeoutAfter(3L * 60L * 60L * 1000L);
         nm.notify(NOTIF_MISSED, b.build());
+    }
+
+    /** The phone was off for the wake alarm and came back too late for it to ring again: the miss is said plainly. */
+    static void postOff(Context c, long start) {
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        channels(c);
+        String at = new java.text.SimpleDateFormat("HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(start));
+        Notification.Builder b = builder(c, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_orders)
+            .setColor(0xFF1E5BD0)
+            .setContentTitle("The phone was off for the " + at + " alarm")
+            .setContentText("That morning counts as a miss on the wake ladder.")
+            .setAutoCancel(true)
+            .setOnlyAlertOnce(true)
+            .setContentIntent(WakeAlarm.showIntent(c));
+        nm.notify(WakeAlarm.NOTIF_OFF, b.build());
     }
 
     static void postMissed(Context c) {

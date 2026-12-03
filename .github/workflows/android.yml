@@ -51,6 +51,12 @@ jobs:
         id: version
         run: echo "number=$(grep -oE 'var APP_VERSION=[0-9]+' index.html | grep -oE '[0-9]+$')" >> "$GITHUB_OUTPUT"
 
+      - name: Check the wake alarm on a simulated phone
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon testDebugUnitTest
+
       - name: Build the APK
         working-directory: android
         env:

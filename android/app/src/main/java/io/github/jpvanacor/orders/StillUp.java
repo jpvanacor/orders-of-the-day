@@ -162,7 +162,39 @@ final class StillUp {
         if (nm != null) nm.cancel(NOTIF_ID);
     }
 
-    /** After a reboot, an update or a clock change: what is still ahead is set again, the rest is dropped. */
+    /**
+     * The phone is on again after being off. A question that came due while it was off counts as not answered:
+     * a miss in the log, like no tap. One that is still ahead, or still open, is set again; one that came due only a
+     * moment ago is asked now. Tests leave no trace. WakeDodge has the rules.
+     *
+     * @return true when the alarm is to ring again for a missed question
+     */
+    static boolean afterPowerOn(Context c) {
+        SharedPreferences p = prefs(c);
+        String st = p.getString("state", "");
+        if (st == null || st.isEmpty()) return false;
+        boolean test = p.getBoolean("test", false);
+        long t = now(), ask = p.getLong("askAt", 0), due = p.getLong("dueAt", 0), window = test ? TEST_WINDOW_MS : WINDOW_MS;
+        String what = enabled(c) ? WakeDodge.check(st, ask, due, t, window) : WakeDodge.CHECK_NONE;
+        if (WakeDodge.CHECK_KEEP.equals(what)) {
+            rearm(c);
+            return false;
+        }
+        if (WakeDodge.CHECK_ASK.equals(what)) {
+            ask(c);
+            return false;
+        }
+        if (WakeDodge.CHECK_MISS.equals(what) && !test) {
+            long end = "ask".equals(st) ? due : ask + window;
+            log(c, "miss");
+            clear(c);
+            return WakeDodge.ringsAfterCheck(end, t);
+        }
+        clear(c);
+        return false;
+    }
+
+    /** After an update or a clock change: what is still ahead is set again, the rest is dropped. */
     static void rearm(Context c) {
         SharedPreferences p = prefs(c);
         String st = p.getString("state", "");

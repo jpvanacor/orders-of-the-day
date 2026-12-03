@@ -85,7 +85,8 @@ video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
   if(info.test){$("kicker").textContent="Test alarm";}
   if(info.practice){$("practice").hidden=false;}
   /* The ring that follows a missed still-up check says so; it is no longer about the win. */
-  if(info.again){$("kicker").textContent=info.test?"Test: still-up check":"Still-up check";$("win").textContent="No tap at the still-up check, so the alarm is back. Scan the code again.";$("win").hidden=false;}
+  if(info.off&&!info.test){$("kicker").textContent="The alarm is back";$("win").textContent="The phone was turned off, so the alarm is back. This morning counts as a miss. Scan the code to stop it.";$("win").hidden=false;}
+  else if(info.again){$("kicker").textContent=info.test?"Test: still-up check":"Still-up check";$("win").textContent="No tap at the still-up check, so the alarm is back. Scan the code again.";$("win").hidden=false;}
   else if(info.deadline&&!info.test){$("win").textContent="Scan by "+info.deadline+" to count as a win."+(info.note?" "+info.note:"");$("win").hidden=false;}
   var CHECK=info.checkIn?" In "+info.checkIn+" a notification asks if you're still up: tap it, or the alarm rings again.":"";
   $("sentence").textContent=SENTENCE;

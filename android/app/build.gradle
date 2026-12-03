@@ -33,6 +33,24 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
     }
+    testOptions {
+        unitTests {
+            returnDefaultValues = true
+            // PowerOffTest runs the real wake alarm on Robolectric (a simulated phone), which needs the app's resources.
+            includeAndroidResources = true
+            all {
+                maxHeapSize = '2g'
+                // One line per test class in the build's output, so the log shows what ran.
+                afterSuite { desc, result ->
+                    if (desc.className != null) {
+                        println "  ${desc.className.tokenize('.').last()}: ${result.testCount} tests, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped"
+                    } else if (desc.parent == null) {
+                        println "Unit tests: ${result.testCount} run, ${result.failedTestCount} failed, ${result.skippedTestCount} skipped"
+                    }
+                }
+            }
+        }
+    }
 }
 
 repositories {
@@ -48,6 +66,7 @@ dependencies {
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
+    testImplementation "org.robolectric:robolectric:4.18.1"
     androidTestImplementation "androidx.test.ext:junit:$androidxJunitVersion"
     androidTestImplementation "androidx.test.espresso:espresso-core:$androidxEspressoCoreVersion"
     implementation project(':capacitor-cordova-android-plugins')

@@ -31,5 +31,12 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppsPlugin.class);
         registerPlugin(PlanPlugin.class);
         super.onCreate(savedInstanceState);
+        // Some phones don't tell an app that the phone has started. Opening the app is then the first chance to pick up
+        // what turning the phone off cut short (WakeAlarm.afterPowerOn). It happens once for each start of the phone.
+        try {
+            if (WakeAlarm.poweredOn(this, false)) WakeAlarm.afterPowerOn(this);
+        } catch (RuntimeException ignored) {
+            // the alarm is set again by the page anyway
+        }
     }
 }

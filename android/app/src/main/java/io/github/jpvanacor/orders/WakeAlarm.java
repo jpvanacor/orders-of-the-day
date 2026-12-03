@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.os.Build;
+import android.provider.Settings;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
@@ -15,6 +16,8 @@ import java.util.Locale;
  * The wake alarm. The web app hands over the wake times of the next days; one alarm clock is set at a time,
  * and the next one is set each time it fires, after a reboot or after an update.
  * It stops only when the code by the shower is scanned, or the long sentence is typed.
+ * Turning the phone off does not end it: when the phone is on again the morning counts as a miss, and the alarm
+ * rings again if that is soon enough (afterPowerOn; WakeDodge has the rules).
  */
 final class WakeAlarm {
     static final String PREFS = "orders_wake";
@@ -22,6 +25,13 @@ final class WakeAlarm {
     static final String SENTENCE = "I am awake and I am getting out of bed";
     static final String ACTION_FIRE = "io.github.jpvanacor.orders.WAKE_FIRE";
     static final String ACTION_STOP = "io.github.jpvanacor.orders.WAKE_STOP";
+    /** The alarm picks up again a moment after the phone was turned back on. */
+    static final String ACTION_RESUME = "io.github.jpvanacor.orders.WAKE_RESUME";
+    /**
+     * Not straight from the restart: Android does not let an app start its ringing from there, but it does from an
+     * alarm clock, so one is set for a few seconds later.
+     */
+    static final long RESUME_DELAY_MS = 15L * 1000L;
     static final String EXTRA_TEST = "test";
     static final String EXTRA_KIND = "kind";
     static final String KIND_WAKE = "wake";
@@ -39,6 +49,8 @@ final class WakeAlarm {
     private static final int REQ_SHOW = 7103;
     private static final int REQ_STOP = 7104;
     private static final int REQ_WORK = 7105;
+    private static final int REQ_RESUME = 7106;
+    static final int NOTIF_OFF = 7204;
 
     private WakeAlarm() {}
 
@@ -199,14 +211,81 @@ final class WakeAlarm {
 
     /** The still-up check got no answer: the alarm rings again. For the wake log it is the same morning, not a new one. */
     static void ringAgain(Context c, boolean test) {
-        prefs(c).edit().putBoolean("ringAgain", true).apply();
+        prefs(c).edit().putBoolean("ringAgain", true).putBoolean("ringOff", false).apply();
         WakeAlarmService.start(c, KIND_WAKE, test);
+    }
+
+    /** The phone was turned off and is on again: the alarm goes on. The morning has its line in the wake log already. */
+    static void ringAfterOff(Context c) {
+        prefs(c).edit().putBoolean("ringAgain", true).putBoolean("ringOff", true).apply();
+        WakeAlarmService.start(c, KIND_WAKE, false);
     }
 
     /** A new alarm from the clock: whatever the still-up check was doing belongs to an earlier one. */
     static void fresh(Context c) {
-        prefs(c).edit().putBoolean("ringAgain", false).apply();
+        prefs(c).edit().putBoolean("ringAgain", false).putBoolean("ringOff", false).apply();
         StillUp.clear(c);
+    }
+
+    /** This ringing is the one that came back after the phone was turned off. */
+    static boolean isOff(Context c) {
+        return prefs(c).getBoolean("ringOff", false);
+    }
+
+    /**
+     * True once for each start of the phone: the first time the alarm's code runs after it. Android counts its
+     * starts; the count is compared with the one seen last. On a phone that doesn't tell, the restart broadcast
+     * itself is the sign.
+     *
+     * @param bootBroadcast this is Android's "the phone has started" broadcast
+     */
+    static boolean poweredOn(Context c, boolean bootBroadcast) {
+        int boot;
+        try {
+            boot = Settings.Global.getInt(c.getContentResolver(), Settings.Global.BOOT_COUNT, -1);
+        } catch (RuntimeException e) {
+            boot = -1;
+        }
+        if (boot < 0) return bootBroadcast;
+        SharedPreferences p = prefs(c);
+        if (p.getInt("boot", -2) == boot) return false;
+        p.edit().putInt("boot", boot).apply();
+        return true;
+    }
+
+    /**
+     * The phone is on again. An alarm it was turned off on, or one that was due while it was off, is not over:
+     * the morning counts as a miss, and the alarm rings again if that is soon enough. The still-up question is
+     * treated the same way. WakeDodge has the rules.
+     */
+    static void afterPowerOn(Context c) {
+        // The alarm is ringing right now, so the phone was not off: the app was only opened for the first time since.
+        if (WakeAlarmService.running) return;
+        SharedPreferences p = prefs(c);
+        long now = System.currentTimeMillis();
+        boolean ringing = p.getBoolean("ringing", false);
+        WakeDodge.Wake w = WakeDodge.wake(enabled(c), ringing, p.getBoolean("ringTest", false), KIND_WORK.equals(ringKind(c)),
+            p.getBoolean("ringAgain", false), p.getLong("ringStart", 0), p.getString("times", ""), wakeLog(c), now);
+        // Whatever was ringing stopped with the phone.
+        if (ringing) p.edit().putBoolean("ringing", false).apply();
+        for (long start : w.missed) logOff(c, start, now);
+        boolean ring = w.ring;
+        if (StillUp.afterPowerOn(c)) ring = true;
+        if (ring && enabled(c)) {
+            resumeSoon(c, now);
+        } else if (!w.missed.isEmpty()) {
+            WakeAlarmService.postOff(c, w.missed.get(w.missed.size() - 1));
+        }
+    }
+
+    static PendingIntent resumeIntent(Context c) {
+        Intent i = new Intent(c, WakeAlarmReceiver.class).setAction(ACTION_RESUME);
+        return PendingIntent.getBroadcast(c, REQ_RESUME, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static void resumeSoon(Context c, long now) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        if (am != null) setClock(c, am, now + RESUME_DELAY_MS, resumeIntent(c));
     }
 
     static boolean isAgain(Context c) {
@@ -222,7 +301,7 @@ final class WakeAlarm {
 
     /**
      * How each real wake alarm ended, newest first, for the wake ladder in the app:
-     * "day|ringStart|stopAt|how" joined by ';', how = scan, sentence, practice, timeout. Tests are not logged,
+     * "day|ringStart|stopAt|how" joined by ';', how = scan, sentence, practice, timeout, off. Tests are not logged,
      * and neither is the ring that follows a missed still-up check: the morning already has its line.
      */
     static void logWake(Context c, String how) {
@@ -230,8 +309,22 @@ final class WakeAlarm {
         if (KIND_WORK.equals(ringKind(c)) || p.getBoolean("ringTest", false) || p.getBoolean("ringAgain", false)) return;
         long start = p.getLong("ringStart", 0);
         if (start <= 0) return;
+        putLog(c, start, System.currentTimeMillis(), how);
+    }
+
+    /**
+     * The phone was turned off on this alarm, or was off when it was due: "off" in the wake log, a miss on the ladder.
+     * A morning that has its line already keeps it.
+     */
+    static void logOff(Context c, long start, long now) {
+        if (start <= 0 || WakeDodge.logged(wakeLog(c), start)) return;
+        putLog(c, start, now, "off");
+    }
+
+    private static void putLog(Context c, long start, long stop, String how) {
+        SharedPreferences p = prefs(c);
         String day = new SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(new Date(start));
-        String entry = day + "|" + start + "|" + System.currentTimeMillis() + "|" + how;
+        String entry = day + "|" + start + "|" + stop + "|" + how;
         String old = p.getString("wakeLog", "");
         StringBuilder sb = new StringBuilder(entry);
         int kept = 0;
