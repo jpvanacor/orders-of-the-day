@@ -1,4 +1,4 @@
-const CACHE = "orders-v46";
+const CACHE = "orders-v47";
 const SHELL = [
   "./",
   "./index.html",
@@ -38,4 +38,12 @@ self.addEventListener("fetch", (e) => {
     caches.open(CACHE).then((c) => c.put(req, copy));
     return resp;
   })));
+});
+/* A notification of the web page was clicked (Alerts on this computer): bring the app's window to the front. */
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+    for (const c of list) if ("focus" in c) return c.focus();
+    if (self.clients.openWindow) return self.clients.openWindow("./");
+  }));
 });

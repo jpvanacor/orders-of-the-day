@@ -33,6 +33,7 @@ img{max-width:100%}
 .urgentbar{appearance:none;width:100%;display:flex;align-items:center;gap:.65rem;margin-bottom:.75rem;padding:.8rem 1rem;border:0;border-radius:6px;background:var(--urgent);color:var(--on-cat);font:700 .95rem/1.25 var(--font-body);text-align:left;cursor:pointer}
 .urgentbar .go{margin-left:auto}
 .checkbar{background:var(--cat-routine)}
+.syncbar{background:var(--ink);color:var(--bg)}
 .checkbar[aria-disabled="true"]{cursor:default}
 .checkbar[aria-disabled="true"] .u-dot{animation:none}
 .u-dot{width:.6rem;height:.6rem;border-radius:50%;background:currentColor;flex:none;animation:blink 1.4s ease-in-out infinite}
@@ -389,6 +390,7 @@ details .checks{margin-top:.3rem}
       <a class="update" id="updateBar" hidden href="#"><span id="updateText">A new version is ready</span><span class="go">Download</span></a>
       <button type="button" class="urgentbar" id="urgentBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="urgentText">Urgent mode</span><span class="go">Change</span></button>
       <button type="button" class="urgentbar checkbar" id="checkBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="checkText">Still-up check</span><span class="go" id="checkGo">I'm up</span></button>
+      <button type="button" class="urgentbar syncbar" id="syncBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="syncBarText">Sharing with your other devices stopped</span><span class="go">Open</span></button>
       <button type="button" class="urgentbar" id="dayBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="dayBarText">Day off</span><span class="go">Change</span></button>
       <div class="toolbar">
         <div class="daytype" id="dayType" role="group" aria-label="Where you work today">
@@ -578,9 +580,26 @@ details .checks{margin-top:.3rem}
           <div class="switchrow" id="awakeRow"><span>Keep the screen on while Orders is open, so the chime can reach you</span><button type="button" class="switch" id="awakeTog" aria-pressed="false">Off</button></div>
           <p class="hint">Sound starts after your first tap on the page and plays only while the page is open.</p>
         </section>
+        <section class="sec" id="deskAlertSec" hidden>
+          <h2>Alerts on this computer</h2>
+          <div class="switchrow"><span>A notification when each order starts, when a focus session or a break starts and when the work time is done, while this window is behind others. The time left shows in the window's title.</span><button type="button" class="switch" id="deskAlertTog" aria-pressed="false">Off</button></div>
+          <p class="hint" id="deskAlertStatus" role="status"></p>
+          <div class="btnrow"><button type="button" class="switch" id="deskAlertTest" hidden>Send a test</button></div>
+        </section>
+        <section class="sec" id="syncSec">
+          <h2>Phone and PC</h2>
+          <p class="hint" style="margin-top:0">Share your ticks, the work timer, focus sessions, water, day marks, events, office days, tuning, history and the wake ladder between your phone and your computer. They meet in one file in a private GitHub repository of yours. Each device needs the repository's name and a token for it. The token stays on that device.</p>
+          <div class="evform" id="syncForm" style="margin-top:.8rem">
+            <label>Repository<input type="text" id="syncRepo" placeholder="yourname/orders-sync" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+            <label>Token<input type="password" id="syncToken" placeholder="github_pat_…" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false"></label>
+          </div>
+          <p class="hint" id="syncStatus" role="status"></p>
+          <div class="btnrow"><button type="button" class="switch" id="syncGo">Connect</button><button type="button" class="switch" id="syncTake" hidden>Use the shared copy</button><button type="button" class="switch" id="syncMine" hidden>Use this device's data</button><button type="button" class="switch" id="syncCancel" hidden>Cancel</button><button type="button" class="switch" id="syncNow" hidden>Share now</button><button type="button" class="switch" id="syncLeave" hidden>Disconnect</button><button type="button" class="switch" id="syncUndo" hidden>Put back what was here</button></div>
+          <p class="hint" id="syncHow">The first time, on GitHub: <a href="https://github.com/new?name=orders-sync&amp;visibility=private&amp;description=Orders+of+the+Day%3A+my+data%2C+shared+between+my+devices" target="_blank" rel="noopener">create the private repository</a> with a README, then <a href="https://github.com/settings/personal-access-tokens/new?name=Orders+sharing&amp;description=Lets+Orders+of+the+Day+share+its+data+between+my+devices&amp;expires_in=none&amp;contents=write" target="_blank" rel="noopener">create a token</a> for that repository only, with Contents on Read and write.</p>
+        </section>
         <section class="sec" id="backupSec">
           <h2>Backup</h2>
-          <p class="hint" style="margin-top:0">Your ticks, the wake ladder, the focus history and your settings live only on this phone. A backup file brings them back after a new phone or a reinstall.</p>
+          <p class="hint" style="margin-top:0">Your ticks, the wake ladder, the focus history and your settings live on this device. A backup file brings them back after a new phone or a reinstall.</p>
           <div class="btnrow"><button type="button" class="switch" id="backupSave">Save a backup</button><button type="button" class="switch" id="backupLoad">Restore a backup</button><button type="button" class="switch" id="backupGo" hidden>Restore it now</button><button type="button" class="switch" id="backupCancel" hidden>Cancel</button></div>
           <input type="file" id="backupFile" accept="application/json,.json,text/plain" hidden>
           <p class="hint" id="backupStatus" role="status"></p>
@@ -611,7 +630,7 @@ details .checks{margin-top:.3rem}
             </div>
           </div>
           <div class="linkrow"><code id="appLink"></code><button type="button" class="switch" id="copyLink">Copy link</button></div>
-          <p class="hint">Checks and settings stay on this phone. After the first visit the app also opens without internet.</p>
+          <p class="hint">Checks and settings stay on this device unless you share them (Phone and PC, above). After the first visit the app also opens without internet.</p>
         </section>
         <p class="hint" id="appVersion">Version 2</p>
       </div>
@@ -1337,6 +1356,171 @@ function weekFlags(recs){
   });
   return out.sort(function(a,b){return b.skipped/b.planned-a.skipped/a.planned||(a.name<b.name?-1:1);});
 }
+
+/* Phone and PC: what the app keeps is shared through one file, in a private GitHub repository of the user.
+   It is cut into small pieces ("units"), each with its own version, so a tick made on the phone and another made on
+   the PC both survive:
+     s/<key> one setting · s/<map>/<day> one day of overrides, dayMarks, events or gymPick · c/<day>/<item> one tick ·
+     t the work timer · f the focus round · fl/<day>/<start> one focus session · w/<day>/<time> one cup of water ·
+     h/<monday> one week of history.
+   A version is [u,t,value]; [u,t] alone means it was removed. t: when this device wrote it. u: when a person last
+   decided it. What the app does by itself (the timer stopping at its end, yesterday's timer cleared, a default filled
+   in) keeps the u it found. The higher u wins, then the higher t: a device that slept and tidies up old state when it
+   wakes can't undo what was done on the other one meanwhile, and of two real changes the later one stands.
+   In memory the value is kept as canonical JSON text, so it can be compared and is never shared with live objects. */
+/* These settings describe one device (its sound, its screen, its notifications): they are never shared.
+   alarm is shared: the plan's wake time depends on it. */
+var SYNC_LOCAL={sound:1,awake:1,awakeApp:1,askedNotif:1,lastBackup:1,planPane:1,workEnd:1,notify:1,warn:1,water:1,live:1,alarmPractice:1,alarmCheck:1,deskAlert:1};
+var SYNC_DAYMAPS={overrides:1,dayMarks:1,events:1,gymPick:1};
+/* Days kept, the same as the app keeps them. Older units leave on every device by this rule, without a trace. */
+var SYNC_KEEP={s:21,c:21,w:21,fl:30,h:75},SYNC_WEEKS=8,SYNC_SCOPES=["s","c","t","f","fl","w","h"];
+function syncCanon(v){
+  if(v===null||typeof v!=="object") return JSON.stringify(v===undefined?null:v);
+  if(Array.isArray(v)) return "["+v.map(syncCanon).join(",")+"]";
+  return "{"+Object.keys(v).sort().filter(function(k){return v[k]!==undefined;}).map(function(k){return JSON.stringify(k)+":"+syncCanon(v[k]);}).join(",")+"}";
+}
+/* d: {S settings, C checks, T timer, F focus, FL focus log, W water log, H week history} → {path: value}. */
+function syncUnits(d){
+  var u={};
+  function plain(o){return !!o&&typeof o==="object"&&!Array.isArray(o);}
+  function each(o,fn){if(plain(o)) Object.keys(o).forEach(function(k){fn(k,o[k]);});}
+  function list(a){return Array.isArray(a)?a:[];}
+  each(d.S,function(k,v){
+    if(SYNC_LOCAL[k]||v==null) return;
+    if(!SYNC_DAYMAPS[k]){u["s/"+k]=v;return;}
+    each(v,function(day,x){if(x!=null&&x!==false&&!(Array.isArray(x)&&!x.length)) u["s/"+k+"/"+day]=x;});
+  });
+  each(d.C,function(day,a){list(a).forEach(function(id){u["c/"+day+"/"+id]=1;});});
+  if(d.T) u.t=d.T;
+  if(d.F) u.f=d.F;
+  each(d.FL,function(day,a){list(a).forEach(function(x){if(x&&typeof x.s==="number") u["fl/"+day+"/"+x.s]=x;});});
+  each(d.W,function(day,a){list(a).forEach(function(t){if(typeof t==="number") u["w/"+day+"/"+t]=1;});});
+  each(d.H,function(k,v){if(v) u["h/"+k]=v;});
+  return u;
+}
+/* The other way: vals {path: JSON text} → the state. localS: this device's settings, for the ones that stay local. */
+function syncBuild(vals,localS){
+  var S={},C={},FL={},W={},H={},T=null,F=null;
+  Object.keys(localS||{}).forEach(function(k){if(SYNC_LOCAL[k]) S[k]=localS[k];});
+  Object.keys(SYNC_DAYMAPS).forEach(function(k){S[k]={};});
+  Object.keys(vals).sort().forEach(function(p){
+    var v,a=p.split("/"),k=a[0];
+    try{v=JSON.parse(vals[p]);}catch(e){return;}
+    if(p==="t") T=v;
+    else if(p==="f") F=v;
+    else if(k==="s"&&a.length===2){if(!SYNC_LOCAL[a[1]]&&!SYNC_DAYMAPS[a[1]]) S[a[1]]=v;}
+    else if(k==="s"&&a.length===3){if(SYNC_DAYMAPS[a[1]]) S[a[1]][a[2]]=v;}
+    else if(k==="c"&&a.length>=3) (C[a[1]]=C[a[1]]||[]).push(p.slice(a[1].length+3));
+    else if(k==="fl"&&a.length===3) (FL[a[1]]=FL[a[1]]||[]).push(v);
+    else if(k==="w"&&a.length===3) (W[a[1]]=W[a[1]]||[]).push(+a[2]);
+    else if(k==="h"&&a.length===2) H[a[1]]=v;
+  });
+  Object.keys(FL).forEach(function(k){FL[k].sort(function(x,y){return x.s-y.s;});});
+  Object.keys(W).forEach(function(k){W[k].sort(function(x,y){return x-y;});});
+  return {S:S,C:C,T:T,F:F,FL:FL,W:W,H:H};
+}
+/* near: two days before a unit leaves, it no longer starts an upload by itself (the other device may be a day ahead). */
+function syncCuts(today){
+  var cut={},near={};
+  Object.keys(SYNC_KEEP).forEach(function(k){cut[k]=ymd(addDays(today,-SYNC_KEEP[k]));near[k]=ymd(addDays(today,2-SYNC_KEEP[k]));});
+  return {cut:cut,near:near};
+}
+function syncGone(p,cut){
+  var a=p.split("/"),k=a[0],day=k==="s"?(a.length===3?a[2]:null):(k==="c"||k==="w"||k==="fl"||k==="h")?a[1]:null;
+  return day!=null&&day<cut[k];
+}
+function syncScoped(p,scope){return !scope||p===scope||p.indexOf(scope+"/")===0;}
+/* Writes what changed on this device into its record (shadow: {path: version}). units: the state now, from syncUnits.
+   scope: one kind ("c", "s", ...) or null for all. auto: the app did it by itself. Returns how many versions it wrote.
+   A new version always sits above the one it replaces, even when this device's clock is behind the other's. */
+function syncStamp(shadow,units,scope,t,auto,cuts){
+  var n=0;
+  Object.keys(units).forEach(function(p){
+    if(!syncScoped(p,scope)||syncGone(p,cuts.cut)) return;
+    var s=syncCanon(units[p]),e=shadow[p];
+    if(e&&e[2]===s) return;
+    var tt=Math.max(t,e?e[1]+1:0);
+    shadow[p]=[auto?(e?e[0]:0):tt,tt,s];n++;
+  });
+  Object.keys(shadow).forEach(function(p){
+    /* A kind this version doesn't know (written by a newer one) is carried along untouched. So is a setting that is
+       local here but was shared by another version: marking it removed would start an argument between the two. */
+    var a=p.split("/");
+    if(!syncScoped(p,scope)||SYNC_SCOPES.indexOf(a[0])<0||(a[0]==="s"&&SYNC_LOCAL[a[1]])) return;
+    var e=shadow[p];
+    if(syncGone(p,cuts.cut)){delete shadow[p];return;}
+    if(e.length<3||Object.prototype.hasOwnProperty.call(units,p)) return;
+    var tt=Math.max(t,e[1]+1);
+    shadow[p]=[auto?e[0]:tt,tt];n++;
+  });
+  return n;
+}
+function syncNewer(a,b){
+  if(a[0]!==b[0]) return a[0]>b[0];
+  if(a[1]!==b[1]) return a[1]>b[1];
+  if(a.length!==b.length) return a.length>b.length;
+  return a.length>2&&a[2]>b[2];
+}
+/* Takes the shared copy's newer versions into this device's record. take: the paths whose value changed here (the
+   state has to be rebuilt). give: this device holds something the shared copy lacks, so it has to upload.
+   moved: how many versions of the record changed (it has to be stored again). */
+function syncMerge(shadow,remote,cuts){
+  var take={},had={},give=false,moved=0;
+  Object.keys(shadow).forEach(function(p){if(shadow[p].length>2) had[p]=1;});
+  Object.keys(remote).forEach(function(p){
+    var r=remote[p],m=shadow[p];
+    if(syncGone(p,cuts.cut)||(m&&!syncNewer(r,m))) return;
+    shadow[p]=r;moved++;
+    if((m?m[2]:undefined)!==r[2]) take[p]=1;
+  });
+  /* History keeps eight weeks: the older ones leave on every device alike. */
+  var weeks=Object.keys(shadow).filter(function(p){return p.indexOf("h/")===0&&shadow[p].length>2;}).sort();
+  weeks.slice(0,Math.max(0,weeks.length-SYNC_WEEKS)).forEach(function(p){
+    delete shadow[p];moved++;
+    if(had[p]) take[p]=1; else delete take[p];
+  });
+  Object.keys(shadow).forEach(function(p){
+    if(syncGone(p,cuts.cut)){delete shadow[p];moved++;return;}
+    var r=remote[p];
+    if((!r||syncNewer(shadow[p],r))&&!syncGone(p,cuts.near)) give=true;
+  });
+  return {take:Object.keys(take),give:give,moved:moved};
+}
+function syncValues(shadow){var v={};Object.keys(shadow).forEach(function(p){if(shadow[p].length>2) v[p]=shadow[p][2];});return v;}
+function syncPack(shadow){
+  var o={};
+  Object.keys(shadow).sort().forEach(function(p){var e=shadow[p];o[p]=e.length>2?[e[0],e[1],JSON.parse(e[2])]:[e[0],e[1]];});
+  return o;
+}
+function syncUnpack(o){
+  var s={};
+  if(!o||typeof o!=="object"||Array.isArray(o)) return s;
+  Object.keys(o).forEach(function(p){
+    var e=o[p];
+    if(!Array.isArray(e)||e.length<2||typeof e[0]!=="number"||typeof e[1]!=="number"||!isFinite(e[0])||!isFinite(e[1])) return;
+    s[p]=e.length>2&&e[2]!=null?[e[0],e[1],syncCanon(e[2])]:[e[0],e[1]];
+  });
+  return s;
+}
+/* The shared file. gen names one line of copies: a device only merges with the line it joined, and asks when the file
+   was replaced by another one. */
+function syncFile(shadow,meta){
+  return JSON.stringify({app:"orders-of-the-day",kind:"shared",format:1,gen:meta.gen,by:meta.by,savedAt:meta.at,version:meta.version,units:syncPack(shadow)});
+}
+function syncRead(text){
+  var o=null;
+  try{o=JSON.parse(text);}catch(e){}
+  if(!o||o.app!=="orders-of-the-day"||o.kind!=="shared"||typeof o.gen!=="string"||!o.gen||!o.units||typeof o.units!=="object"||Array.isArray(o.units)) throw new Error("The file in that repository is not an Orders shared copy.");
+  if(+o.format>1) throw new Error("The shared copy was written by a newer version of Orders. Update Orders on this device.");
+  var when=new Date(o.savedAt||"");
+  return {gen:o.gen,by:String(o.by||""),when:isNaN(when)?null:when,version:+o.version||0,units:syncUnpack(o.units)};
+}
+/* How many days have ticks in a record: what the two sides are compared by before one replaces the other. */
+function syncDays(shadow){
+  var d={};
+  Object.keys(shadow).forEach(function(p){if(p.indexOf("c/")===0&&shadow[p].length>2) d[p.split("/")[1]]=1;});
+  return Object.keys(d).length;
+}
 </script>
 
 <script>
@@ -1346,34 +1530,48 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=46;
+var APP_VERSION=47;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
 var restoring=false;
-function save(k,v){if(restoring) return;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+/* auto: the app changed this by itself (see the sharing rules above syncStamp). */
+function save(k,v,auto){if(restoring) return;try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}syncTouch(k,auto);}
+/* Phone and PC sharing: what this device knows about it. ood.sync.v1 holds the repository and the token, on this device
+   only (it is in no backup and in no shared file); ood.syncstate.v1 and ood.syncunits.v1 hold this device's record of
+   the shared copy. */
+var SY_KEY="ood.sync.v1",SYS_KEY="ood.syncstate.v1",SYD_KEY="ood.syncunits.v1",PRE_KEY="ood.presync.v1",SYU_KEY="ood.syncuser.v1";
+var sy=(function(){
+  var cfg=load(SY_KEY,null),st=load(SYS_KEY,null)||{};
+  if(!cfg||typeof cfg.repo!=="string"||typeof cfg.token!=="string"||!cfg.token||typeof cfg.gen!=="string"||!cfg.gen) cfg=null;
+  return {cfg:cfg,shadow:cfg?syncUnpack(load(SYD_KEY,null)):{},sha:cfg?String(st.sha||""):"",etag:"",pending:!!(cfg&&st.pending),lastOk:cfg?+st.lastOk||0:0,
+    renew:!!(cfg&&st.renew),ready:false,busy:false,again:false,applying:false,dirty:false,ask:null,kind:"",err:"",msg:"",seq:0,lastTry:0,puts:[],hold:0,timer:0,keep:0};
+})();
 var settings=load(S_KEY,null)||{};
-if(!Array.isArray(settings.officeDays)) settings.officeDays=[];
-if(!settings.overrides||typeof settings.overrides!=="object") settings.overrides={};
-if(typeof settings.sound!=="boolean") settings.sound=true;
-if(typeof settings.awake!=="boolean") settings.awake=false;
-/* The Android app never had a working keep-screen-on: turn it on once there, it can be switched off. */
-if(NATIVE&&!settings.awakeApp){settings.awakeApp=true;settings.awake=true;}
-if(typeof settings.notify!=="boolean") settings.notify=true;
-if(typeof settings.warn!=="boolean") settings.warn=true;
-if(typeof settings.water!=="boolean") settings.water=true;
-if(typeof settings.live!=="boolean") settings.live=true;
-if(typeof settings.alarmPractice!=="boolean") settings.alarmPractice=true;
-if(typeof settings.alarmCheck!=="boolean") settings.alarmCheck=true;
-/* Wake ladder: starts 30 minutes after the goal; two wins in a row climb 5 minutes, a miss slides 5 back. */
-if(!settings.ladder||typeof settings.ladder.level!=="number") settings.ladder={level:30,prev:30,from:"",wins:0,last:"",hist:{}};
-if(!settings.ladder.hist) settings.ladder.hist={};
-if(!settings.dayMarks||typeof settings.dayMarks!=="object") settings.dayMarks={};
-if(!settings.events||typeof settings.events!=="object"||Array.isArray(settings.events)) settings.events={};
-if(!settings.gymPick||typeof settings.gymPick!=="object"||Array.isArray(settings.gymPick)) settings.gymPick={};
+function normalize(){
+  if(!Array.isArray(settings.officeDays)) settings.officeDays=[];
+  if(!settings.overrides||typeof settings.overrides!=="object") settings.overrides={};
+  if(typeof settings.sound!=="boolean") settings.sound=true;
+  if(typeof settings.awake!=="boolean") settings.awake=false;
+  /* The Android app never had a working keep-screen-on: turn it on once there, it can be switched off. */
+  if(NATIVE&&!settings.awakeApp){settings.awakeApp=true;settings.awake=true;}
+  if(typeof settings.notify!=="boolean") settings.notify=true;
+  if(typeof settings.warn!=="boolean") settings.warn=true;
+  if(typeof settings.water!=="boolean") settings.water=true;
+  if(typeof settings.live!=="boolean") settings.live=true;
+  if(typeof settings.alarmPractice!=="boolean") settings.alarmPractice=true;
+  if(typeof settings.alarmCheck!=="boolean") settings.alarmCheck=true;
+  /* Wake ladder: starts 30 minutes after the goal; two wins in a row climb 5 minutes, a miss slides 5 back. */
+  if(!settings.ladder||typeof settings.ladder.level!=="number") settings.ladder={level:30,prev:30,from:"",wins:0,last:"",hist:{}};
+  if(!settings.ladder.hist) settings.ladder.hist={};
+  if(!settings.dayMarks||typeof settings.dayMarks!=="object") settings.dayMarks={};
+  if(!settings.events||typeof settings.events!=="object"||Array.isArray(settings.events)) settings.events={};
+  if(!settings.gymPick||typeof settings.gymPick!=="object"||Array.isArray(settings.gymPick)) settings.gymPick={};
+  if(typeof settings.timerTarget!=="number") settings.timerTarget=430;
+}
+normalize();
 var checks=load(C_KEY,null)||{};
 var T_KEY="ood.timer.v1",timer=load(T_KEY,null),stopArm=0;
-if(typeof settings.timerTarget!=="number") settings.timerTarget=430;
 syncFlow(new Date());
 var urgentWas=settings.urgent&&settings.urgent.from&&settings.urgent.until?{from:settings.urgent.from,until:settings.urgent.until}:null;
 (function prune(){
@@ -2103,7 +2301,7 @@ function endUrgent(){
 }
 
 /* Work timer: counts work time from when you actually start, pauses for lunch, rings when it's done. */
-function saveTimer(){save(T_KEY,timer);}
+function saveTimer(auto){save(T_KEY,timer,auto);}
 function fmtClock(ms){var s=Math.max(0,Math.round(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),x=s%60;return h+":"+pad(m)+":"+pad(x);}
 function fmtLen(min){return Math.floor(min/60)+"h"+pad(min%60);}
 function timerState(nowMs){
@@ -2144,16 +2342,19 @@ function timerAutoStop(nowMs){
   if(!timer||timer.stoppedAt||timer.pausedAt) return false;
   var endAt=timer.startedAt+(timer.pausedTotal||0)+timer.target*60000;
   if(nowMs<endAt) return false;
-  var live=!timer.doneSeen&&nowMs-endAt<90000&&!document.hidden;
+  var fresh=!timer.doneSeen&&nowMs-endAt<90000;
   timer.stoppedAt=endAt;timer.doneSeen=true;
-  saveTimer();
-  if(live){sfx("day");celebrate({cat:"work"},center($("workTimer")),false);}
+  saveTimer(true);
+  if(fresh&&!document.hidden){sfx("day");celebrate({cat:"work"},center($("workTimer")),false);}
+  /* On a computer the window may be behind others: the sound still plays, and a notification says it. */
+  else if(fresh&&!NATIVE) sfx("day");
+  if(fresh) deskNotify("Work time done",fmtLen(timer.target)+" of work since "+hhmm(new Date(timer.startedAt))+". The timer stopped. Finish what you're on and close everything.","work");
   scheduleSoon(true);
   return true;
 }
 function renderTimer(now){
   var box=$("workTimer"),nowMs=now.getTime();
-  if(timer&&timer.day!==ymd(now)&&(timer.stoppedAt||nowMs-timer.startedAt>20*3600000)){timer=null;saveTimer();}
+  if(timer&&timer.day!==ymd(now)&&(timer.stoppedAt||nowMs-timer.startedAt>20*3600000)){timer=null;saveTimer(true);}
   timerAutoStop(nowMs);
   var st=timerState(nowMs),lastWork=null;
   timeline(now,settings).forEach(function(b){if(b.cat==="work") lastWork=b.endAt;});
@@ -2184,7 +2385,7 @@ function renderTimer(now){
    You start it once; then breaks and sessions follow each other by themselves until the end.
    Skipping a break spreads the extra time over the sessions left. */
 var F_KEY="ood.focus.v1",focus=load(F_KEY,null),focusArm=0,FOCUS={target:55,brk:5,min:25};
-function saveFocus(){save(F_KEY,focus);}
+function saveFocus(auto){save(F_KEY,focus,auto);}
 function splitPlan(ms,count){
   var B=FOCUS.brk*60000,n=count||Math.max(1,Math.round((ms+B)/((FOCUS.target+FOCUS.brk)*60000))),f=ms;
   /* From 55 minutes up, there's always at least one break. */
@@ -2231,18 +2432,18 @@ function focusAdvance(nowMs){
   while(focus&&nowMs>=focus.phaseEnd&&guard++<60){
     var nx=focusStep(focus,focus);
     at=focus.phaseEnd;
-    if(focus.phase==="focus") logFocus(focus.phaseStart,focus.phaseEnd,focus.cat,true);
+    if(focus.phase==="focus") logFocus(focus.phaseStart,focus.phaseEnd,focus.cat,true,true);
     if(!nx){focus=null;ev="finished";break;}
     focus.phase=nx.phase;focus.phaseStart=nx.phaseStart;focus.phaseEnd=nx.phaseEnd;focus.done=nx.done;focus.n=nx.n;
     ev=nx.phase==="break"?"break":"next";
   }
   if(!ev) return null;
-  saveFocus();
+  saveFocus(true);
   return {ev:ev,late:nowMs-at>5000};
 }
 function renderFocus(now,r){
   var row=$("focusRow"),nowMs=now.getTime();
-  if(focus&&(focus.day!==ymd(now)||nowMs>=focus.end)){focus=null;saveFocus();}
+  if(focus&&(focus.day!==ymd(now)||nowMs>=focus.end)){focus=null;saveFocus(true);}
   var offer=focus?null:focusOffer(r,nowMs);
   row.hidden=!focus&&!offer;
   if(row.hidden) return;
@@ -2298,11 +2499,11 @@ function stopFocus(){
    Finished sessions stay in today's skyline; a stopped one stays half built. */
 var FL_KEY="ood.focuslog.v1",focusLog=load(FL_KEY,null)||{},fp={open:false};
 (function(){var cut=ymd(addDays(new Date(),-30));Object.keys(focusLog).forEach(function(k){if(k<cut) delete focusLog[k];});})();
-function logFocus(start,end,cat,done){
+function logFocus(start,end,cat,done,auto){
   var k=ymd(new Date(start)),a=focusLog[k]||(focusLog[k]=[]);
   if(a.some(function(x){return x.s===start;})) return;
   a.push({s:start,e:end,c:cat,d:done?1:0});
-  save(FL_KEY,focusLog);
+  save(FL_KEY,focusLog,auto);
 }
 function seeded(seed){var t=(seed>>>0)||1;return function(){t+=0x6D2B79F5;var r=Math.imul(t^(t>>>15),1|t);r^=r+Math.imul(r^(r>>>7),61|r);return ((r^(r>>>14))>>>0)/4294967296;};}
 function skyFor(h){
@@ -2509,9 +2710,15 @@ function historyClose(now,st){
     var h={};
     Object.keys(weekHist).sort().slice(-8).forEach(function(k){h[k]=weekHist[k];});
     weekHist=h;
-    save(H_KEY,weekHist);
+    save(H_KEY,weekHist,true);
   }
   return added;
+}
+/* With sharing on, a week is closed right after an exchange, when this device has the other one's ticks too
+   (syncDone). Only when no exchange has worked for four days is it closed with what is here. */
+function historyOpen(now){
+  if(syncOn()&&sy.lastOk&&now.getTime()-sy.lastOk<4*86400000) return false;
+  return historyClose(now,urgentWas&&!settings.urgent?Object.assign({},settings,{urgent:urgentWas}):settings);
 }
 function historyFlags(){
   return weekFlags(Object.keys(weekHist).sort().reverse().map(function(k){return weekHist[k];}));
@@ -2535,7 +2742,7 @@ function renderHistory(){
   if(flags.length) box.append(el("p","sc-skip",flagText(flags)));
   box.append(el("p","hint","Study is focus time against planned study time. Wake is wins against mornings with an alarm. Eight weeks are kept."));
 }
-historyClose(new Date(),urgentWas?Object.assign({},settings,{urgent:urgentWas}):settings);
+historyOpen(new Date());
 function waterStart(tl){return tl[0].ctx.sick?tl[0].startAt:tl[0].endAt;}
 function waterNext(now){
   var key=ymd(now),log=cupsOn(key),tl=timeline(now,settings);
@@ -2685,11 +2892,14 @@ function showPane(pane,animate){
 function tick(){
   /* A waiting work timer moves the end of work, and the evening with it. */
   var now=new Date(),flow=syncFlow(now),r=findNow(now,settings),key=r?r.block.day+"/"+r.block.key:"",day=ymd(now);
-  if(day!==state.lastDay){state.selected=null;historyClose(now);pushCurfew(false);}
+  if(day!==state.lastDay){state.selected=null;historyOpen(now);pushCurfew(false);}
   if(key!==state.lastKey||day!==state.lastDay||flow){
     var changed=state.lastKey!==null&&key!==state.lastKey;
     renderAll(now,changed);
-    if(changed&&!(r&&QUIET[r.block.key])) sfx("block");
+    if(changed&&!(r&&QUIET[r.block.key])){
+      sfx("block");
+      if(r) deskNotify(r.block.title,hhmm(r.block.startAt)+"–"+hhmm(r.block.endAt)+(r.block.detail?" · "+r.block.detail:""),"block");
+    }
     if(flow) scheduleSoon(true);
   } else {
     $("clock").textContent=hhmm(now);
@@ -2710,9 +2920,14 @@ function tick(){
         else if(fa.ev==="next") sfx("block");
         else if(fa.ev==="finished") sfx("done");
       }
+      /* On a computer the window may be behind others: the sound still plays there, and a notification says it. */
+      else if(!fa.late&&!NATIVE) sfx(fa.ev==="finished"?"done":"block");
+      if(!fa.late) focusNotify(fa.ev,now);
       scheduleSoon(true);
     }
   }
+  deskTitle(now,r);
+  syncTick();
 }
 
 function setToday(kind){
@@ -3330,7 +3545,7 @@ function renderBackup(){
   var pk=backup.picked,st=$("backupStatus"),txt;
   $("backupSave").hidden=!!pk;$("backupLoad").hidden=!!pk;
   $("backupGo").hidden=!pk;$("backupCancel").hidden=!pk;
-  if(pk) txt="This backup is from "+(pk.when?backupWhen(pk.when):"an unknown date")+", with "+(pk.days===1?"1 day":pk.days+" days")+" of ticks. Restoring it replaces everything Orders has on this phone now.";
+  if(pk) txt="This backup is from "+(pk.when?backupWhen(pk.when):"an unknown date")+", with "+(pk.days===1?"1 day":pk.days+" days")+" of ticks. Restoring it replaces everything Orders has on this device now."+(sy.cfg&&sy.cfg.gen?" It also replaces the shared copy: your other devices ask before they take it.":"");
   else if(backup.msg) txt=backup.msg;
   else if(settings.lastBackup) txt="Last backup saved: "+backupWhen(new Date(settings.lastBackup))+".";
   else txt="No backup saved yet.";
@@ -3381,10 +3596,426 @@ $("backupGo").addEventListener("click",function(){
   restoring=true;
   try{
     BACKUP_KEYS.forEach(function(k){if(pk.data[k]!=null) localStorage.setItem(k,JSON.stringify(pk.data[k])); else localStorage.removeItem(k);});
-  }catch(e){restoring=false;backupFail(new Error("Could not store the backup on this phone."));return;}
+    if(sy.cfg) localStorage.setItem(SYU_KEY,"1");
+  }catch(e){restoring=false;backupFail(new Error("Could not store the backup on this device."));return;}
   location.reload();
 });
 renderBackup();
+
+/* Alerts on a computer (the web version, kept open in a window): a notification when an order starts, when a focus
+   session or a break starts and when the work time is done, while the window is not the one in front; and the time
+   left in the window's title. A browser slows the clock of a window it cannot see, down to one tick a minute: a small
+   worker keeps the seconds going there. */
+var beat=null,TITLE=document.title,titleWas=TITLE;
+function canNotify(){return typeof Notification!=="undefined";}
+function deskAlertOn(){return !NATIVE&&!!settings.deskAlert;}
+function deskNotify(title,body,tag,always){
+  if(!deskAlertOn()||!canNotify()||Notification.permission!=="granted") return;
+  if(!always&&!document.hidden&&document.hasFocus()) return;
+  var opt={body:body,tag:"orders-"+tag,renotify:true,icon:"icons/icon-192.png"};
+  try{
+    var n=new Notification(title,opt);
+    n.onclick=function(){try{window.focus();}catch(e){}try{n.close();}catch(e){}};
+  }catch(e){
+    /* A phone's browser only shows notifications through the service worker. */
+    try{navigator.serviceWorker.ready.then(function(reg){return reg.showNotification(title,opt);}).catch(function(){});}catch(e2){}
+  }
+}
+function focusNotify(ev,now){
+  if(ev==="finished"){deskNotify("Focus sessions done","That was the last one. Carry on with "+((findNow(now,settings)||{block:{title:"the day"}}).block.title)+".","focus");return;}
+  if(!focus) return;
+  var at=hhmm(new Date(focus.phaseEnd)),k=focus.done+1;
+  if(ev==="break") deskNotify("Break: stand up and walk around",FOCUS.brk+" minutes. Session "+k+" of "+focus.n+" starts at "+at+".","focus");
+  else deskNotify("Session "+k+" of "+focus.n+": back to it",k>=focus.n?"Last one, until "+at+".":"Next break at "+at+".","focus");
+}
+function deskTitle(now,r){
+  var t=TITLE,nowMs=now.getTime();
+  if(deskAlertOn()){
+    if(focus&&focus.day===ymd(now)&&nowMs<focus.phaseEnd) t=countdown(focus.phaseEnd-nowMs)+" · "+(focus.phase==="break"?"Break":"Focus "+(focus.done+1)+" of "+focus.n);
+    else if(r) t=countdown(r.block.endAt-now)+" · "+r.block.title;
+  }
+  if(t!==titleWas){titleWas=t;document.title=t;}
+}
+function beatSet(){
+  var want=deskAlertOn();
+  if(want&&!beat&&typeof Worker!=="undefined"){
+    try{
+      beat=new Worker(URL.createObjectURL(new Blob(["setInterval(function(){postMessage(0);},1000);"],{type:"text/javascript"})));
+      beat.onmessage=function(){if(document.hidden) tick();};
+    }catch(e){beat=null;}
+  } else if(!want&&beat){try{beat.terminate();}catch(e){}beat=null;}
+}
+function renderDeskAlert(){
+  if(NATIVE) return;
+  var on=!!settings.deskAlert,tog=$("deskAlertTog"),perm=canNotify()?Notification.permission:"none",txt;
+  tog.setAttribute("aria-pressed",String(on));
+  tog.textContent=on?"On":"Off";
+  if(!on) txt="Off.";
+  else if(perm==="none") txt="This browser has no notifications. The time left still shows in the window's title.";
+  else if(perm==="denied") txt="Notifications are blocked for this site: allow them from the icon at the left of the address bar. The time left still shows in the window's title.";
+  else if(perm!=="granted") txt="Allow notifications when the browser asks.";
+  else txt="On. Keep this window open: behind other windows or minimized is fine, closed is not.";
+  $("deskAlertStatus").textContent=txt;
+  $("deskAlertStatus").classList.toggle("warn",on&&perm!=="granted"&&perm!=="default");
+  $("deskAlertTest").hidden=!(on&&perm==="granted");
+}
+$("deskAlertTog").addEventListener("click",function(){
+  settings.deskAlert=!settings.deskAlert;
+  save(S_KEY,settings);
+  sfx("toggle");
+  beatSet();renderDeskAlert();
+  var now=new Date();
+  deskTitle(now,findNow(now,settings));
+  if(settings.deskAlert&&canNotify()&&Notification.permission==="default"){
+    try{var p=Notification.requestPermission(function(){renderDeskAlert();});if(p&&p.then) p.then(renderDeskAlert,renderDeskAlert);}catch(e){}
+  }
+});
+$("deskAlertTest").addEventListener("click",function(){
+  var b=this;
+  deskNotify("Orders","Test: each order arrives like this.","test",true);
+  b.textContent="Sent";setTimeout(function(){b.textContent="Send a test";},3000);
+});
+
+/* Phone and PC sharing (the rules and the file are described above syncStamp, with the schedule logic).
+   Every change is written into this device's record the moment it is saved (syncTouch). An exchange reads the shared
+   file from GitHub, takes what is newer there, rebuilds the state when something changed, and uploads when this device
+   holds something newer. It runs 3 seconds after a change, when the app comes to the front, and every 30 seconds while
+   it is open (every 2 minutes behind other windows). Nothing runs while the app is closed. */
+var SYNC_FILE="orders-data.json",SYNC_SCOPE={"ood.settings.v1":"s","ood.checks.v1":"c","ood.timer.v1":"t","ood.focus.v1":"f","ood.focuslog.v1":"fl","ood.water.v1":"w","ood.history.v1":"h"};
+var syncArm={leave:0,undo:0};
+function syncOn(){return !!(sy.cfg&&sy.cfg.gen&&!sy.ask);}
+function syncMe(){return NATIVE?"the phone":/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)?"a phone's browser":"the PC";}
+function syncData(){return {S:settings,C:checks,T:timer,F:focus,FL:focusLog,W:waterLog,H:weekHist};}
+function syncMark(scope,auto){
+  var n=syncStamp(sy.shadow,syncUnits(syncData()),scope,Date.now(),!!auto,syncCuts(new Date()));
+  if(n){sy.pending=true;sy.dirty=true;sy.seq++;}
+  return n;
+}
+function syncTouch(k,auto){
+  if(!sy.ready||sy.applying||!syncOn()) return;
+  var scope=SYNC_SCOPE[k];
+  if(scope&&syncMark(scope,auto)){syncKeepSoon();syncSoon(3000);}
+}
+function syncKeep(){
+  clearTimeout(sy.keep);sy.keep=0;
+  if(!sy.cfg||!sy.cfg.gen) return;
+  try{
+    localStorage.setItem(SY_KEY,JSON.stringify(sy.cfg));
+    localStorage.setItem(SYS_KEY,JSON.stringify({sha:sy.sha,pending:sy.pending,lastOk:sy.lastOk,renew:sy.renew}));
+    if(sy.dirty){localStorage.setItem(SYD_KEY,JSON.stringify(syncPack(sy.shadow)));sy.dirty=false;}
+  }catch(e){}
+}
+function syncKeepSoon(){if(!sy.keep) sy.keep=setTimeout(syncKeep,400);}
+function syncSoon(ms){clearTimeout(sy.timer);sy.timer=setTimeout(function(){syncRun(false);},ms);}
+function b64enc(str){var b=new TextEncoder().encode(str),s="",i;for(i=0;i<b.length;i+=8192) s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s);}
+function b64dec(t){var s=atob(String(t).replace(/\s+/g,"")),b=new Uint8Array(s.length),i;for(i=0;i<s.length;i++) b[i]=s.charCodeAt(i);return new TextDecoder().decode(b);}
+function syncFail(kind,text){var e=new Error(text||"");e.kind=kind;return e;}
+/* Only the headers GitHub allows from a web page: Authorization, Content-Type, If-None-Match (and Accept). */
+function syncCall(method,path,body,etag){
+  var h={Accept:"application/vnd.github+json",Authorization:"Bearer "+sy.cfg.token},opt={method:method,headers:h,cache:"no-store"},ctl=null,t=0;
+  if(body){h["Content-Type"]="application/json";opt.body=JSON.stringify(body);}
+  if(etag) h["If-None-Match"]=etag;
+  try{ctl=new AbortController();opt.signal=ctl.signal;t=setTimeout(function(){ctl.abort();},25000);}catch(e){}
+  return fetch("https://api.github.com/repos/"+sy.cfg.repo+path,opt).then(function(r){clearTimeout(t);return r;},function(){clearTimeout(t);throw syncFail("net");});
+}
+function syncHttp(r){
+  if(r.status===401) return syncFail("token");
+  if(r.status===429||(r.status===403&&(r.headers.get("x-ratelimit-remaining")==="0"||r.headers.get("retry-after")))) return syncFail("rate");
+  if(r.status===403) return syncFail("perm");
+  if(r.status===404) return syncFail("repo");
+  return syncFail("net","GitHub answered "+r.status);
+}
+function syncText(j){
+  if(!j||j.encoding!=="base64"||typeof j.content!=="string"||(!j.content&&j.size>0)) throw new Error("The shared copy is too large to read.");
+  return b64dec(j.content);
+}
+function syncPut(){
+  var seq=sy.seq,now=Date.now(),text=syncFile(sy.shadow,{gen:sy.cfg.gen,by:syncMe(),at:new Date().toISOString(),version:APP_VERSION});
+  if(text.length>600000) return Promise.reject(syncFail("file","The shared copy grew too large to upload."));
+  /* Two brakes that should never be needed: 40 uploads in 10 minutes, or 400 in a day, would mean that two devices
+     keep answering each other. Uploads then wait; nothing is lost, it stays on this device meanwhile. */
+  sy.puts=sy.puts.filter(function(x){return now-x<86400000&&now>=x;});
+  if(sy.puts.length>=400||sy.puts.filter(function(x){return now-x<600000;}).length>=40){sy.hold=now+900000;return Promise.reject(syncFail("storm"));}
+  var body={message:"Orders: from "+syncMe(),content:b64enc(text)};
+  if(sy.sha) body.sha=sy.sha;
+  return syncCall("PUT","/contents/"+SYNC_FILE,body).then(function(r){
+    /* Another device uploaded in between: read again, merge again, try again. */
+    if(r.status===409||r.status===422) throw syncFail("again");
+    if(!r.ok) throw syncHttp(r);
+    return r.json().then(function(j){
+      sy.sha=String((j&&j.content&&j.content.sha)||"");sy.etag="";
+      sy.puts.push(now);
+      if(sy.seq===seq) sy.pending=false;
+    });
+  });
+}
+function refill(dst,src){Object.keys(dst).forEach(function(k){delete dst[k];});Object.keys(src).forEach(function(k){dst[k]=src[k];});}
+/* Rebuilds what the app has in memory and in storage from this device's record, and draws everything again. */
+function syncApply(){
+  var d=syncBuild(syncValues(sy.shadow),settings);
+  sy.applying=true;
+  try{
+    refill(settings,d.S);normalize();
+    refill(checks,d.C);timer=d.T;focus=d.F;refill(focusLog,d.FL);refill(waterLog,d.W);refill(weekHist,d.H);
+    save(S_KEY,settings);save(C_KEY,checks);save(T_KEY,timer);save(F_KEY,focus);save(FL_KEY,focusLog);save(W_KEY,waterLog);save(H_KEY,weekHist);
+  }finally{sy.applying=false;}
+  /* What the app filled in by itself just now (a default the other device didn't have) is recorded as its own doing. */
+  syncMark(null,true);
+  stopArm=0;focusArm=0;
+  renderAll(new Date(),false);
+  if(WA) renderWake();
+  renderNotif();renderBackup();renderDeskAlert();
+  scheduleSoon(true);
+}
+function syncExchange(){
+  return syncCall("GET","/contents/"+SYNC_FILE,null,sy.etag).then(function(r){
+    if(r.status===304) return sy.pending?syncPut():null;
+    /* The file is gone from the repository: this device's copy becomes the shared one again. */
+    if(r.status===404){sy.sha="";sy.etag="";return syncPut();}
+    if(!r.ok) throw syncHttp(r);
+    var etag=r.headers.get("ETag")||"";
+    return r.json().then(function(j){
+      var file;
+      try{file=syncRead(syncText(j));}catch(e){throw syncFail("file",errText(e));}
+      sy.sha=String(j.sha||"");
+      /* The shared copy was replaced from another device: nothing is merged until the person chooses, here. */
+      if(file.gen!==sy.cfg.gen){sy.ask={file:file,changed:true};throw syncFail("ask");}
+      syncMark(null,true);
+      var m=syncMerge(sy.shadow,file.units,syncCuts(new Date()));
+      if(m.moved) sy.dirty=true;
+      sy.etag=etag;sy.pending=false;
+      if(m.take.length) syncApply();
+      if(m.give||sy.pending) return syncPut();
+    });
+  });
+}
+function syncAttempt(n){
+  /* After a backup was restored here, this device's data replaces the shared copy instead of merging with it. */
+  return (sy.renew?syncReplace():syncExchange()).catch(function(e){
+    if(!e||e.kind!=="again") throw e;
+    if(n>=4) throw syncFail("net","GitHub kept refusing the upload");
+    sy.etag="";
+    return new Promise(function(ok){setTimeout(ok,500*n);}).then(function(){return syncAttempt(n+1);});
+  });
+}
+/* After an exchange that worked this device has the other one's ticks: a finished week can be closed. */
+function syncDone(){
+  if(historyClose(new Date(),urgentWas&&!settings.urgent?Object.assign({},settings,{urgent:urgentWas}):settings)) renderHistory();
+}
+function syncRun(manual){
+  clearTimeout(sy.timer);
+  if(!sy.ready||!syncOn()) return;
+  if(sy.busy){sy.again=true;return;}
+  var now=Date.now();
+  if(!manual&&now<sy.hold&&now>sy.hold-900000) return;
+  sy.busy=true;sy.lastTry=now;
+  if(manual){sy.msg="Sharing now.";renderSync();}
+  syncAttempt(1).then(function(){
+    sy.kind="";sy.err="";sy.lastOk=Date.now();
+    syncDone();
+  },function(e){
+    var k=(e&&e.kind)||"net";
+    sy.kind=k==="ask"?"":k;
+    sy.err=k==="ask"?"":((e&&e.message)||"");
+    if(k==="rate") sy.hold=Date.now()+600000;
+  }).then(function(){
+    sy.busy=false;sy.msg="";
+    syncKeep();renderSync();
+    if(sy.again){sy.again=false;if(syncOn()) syncSoon(1200);}
+  });
+}
+function syncTick(){
+  if(!sy.ready||sy.busy||!syncOn()) return;
+  var every=sy.kind==="net"?60000:sy.kind?300000:document.hidden?120000:30000;
+  if(Math.abs(Date.now()-sy.lastTry)>=every) syncRun(false);
+}
+function syncSay(text,bad){sy.say=text||"";sy.sayBad=!!bad;renderSync();}
+function syncWhy(e){
+  var k=(e&&e.kind)||"net",repo=sy.cfg?sy.cfg.repo:"that repository";
+  if(k==="token") return "GitHub did not accept the token. It may have expired or been deleted: make a new one.";
+  if(k==="repo") return "GitHub cannot find "+repo+" with this token. Check the name, and that the token was made for that repository.";
+  if(k==="perm") return "The token is not allowed to write to "+repo+". It needs the permission Contents: Read and write.";
+  if(k==="public") return repo+" is public: anyone could read your routine there. Use a private repository.";
+  if(k==="rate") return "GitHub asked for a pause. Sharing goes on in a few minutes.";
+  if(k==="storm") return "Too many uploads in a short time, so sharing paused for 15 minutes. Your changes stay on this device.";
+  if(k==="file") return (e&&e.message)||"The shared copy cannot be read.";
+  return "Could not reach GitHub"+(e&&e.message?" ("+e.message+")":"")+".";
+}
+function syncRepoOf(v){
+  var m=/^(?:https?:\/\/github\.com\/)?([A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)\/([A-Za-z0-9._-]+?)(?:\.git)?\/?$/.exec(String(v||"").trim());
+  return m?m[1]+"/"+m[2]:"";
+}
+/* This device's data becomes the shared copy, as a new line of copies: the other devices ask before they take it.
+   If the upload fails, everything is as it was before. */
+function syncFresh(){
+  var was={gen:sy.cfg.gen,shadow:sy.shadow,ask:sy.ask,pending:sy.pending};
+  sy.cfg.gen=Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,10);
+  sy.ask=null;sy.shadow={};sy.etag="";
+  syncStamp(sy.shadow,syncUnits(syncData()),null,Date.now(),false,syncCuts(new Date()));
+  sy.pending=true;sy.dirty=true;sy.seq++;
+  return syncPut().then(function(){
+    sy.renew=false;sy.lastOk=Date.now();sy.kind="";sy.err="";sy.say="";syncKeep();
+  },function(e){
+    sy.cfg.gen=was.gen;sy.shadow=was.shadow;sy.ask=was.ask;sy.pending=was.pending;sy.dirty=true;
+    throw e;
+  });
+}
+/* The same, over a shared copy that exists: its newest name tag is read first, so the upload replaces that one. */
+function syncReplace(){
+  return syncCall("GET","/contents/"+SYNC_FILE).then(function(r){
+    if(r.status===404){sy.sha="";return null;}
+    if(!r.ok) throw syncHttp(r);
+    return r.json().then(function(j){sy.sha=String(j.sha||"");});
+  }).then(syncFresh);
+}
+function syncConnect(){
+  if(sy.busy||sy.cfg) return;
+  var repo=syncRepoOf($("syncRepo").value),token=$("syncToken").value.trim();
+  if(!repo){syncSay("Write the repository as owner/name, like yourname/orders-sync.",true);return;}
+  if(!token){syncSay("Paste the token.",true);return;}
+  sy.cfg={repo:repo,token:token,gen:""};sy.shadow={};sy.sha="";sy.etag="";sy.ask=null;sy.kind="";sy.err="";sy.say="";
+  sy.busy=true;sy.msg="Checking with GitHub.";renderSync();
+  syncCall("GET","").then(function(r){
+    if(!r.ok) throw syncHttp(r);
+    return r.json();
+  }).then(function(j){
+    if(!j||j.private!==true) throw syncFail("public");
+    return syncCall("GET","/contents/"+SYNC_FILE);
+  }).then(function(r){
+    if(r.status===404) return null;
+    if(!r.ok) throw syncHttp(r);
+    return r.json();
+  }).then(function(j){
+    /* Nothing shared yet: this device starts it. */
+    if(!j) return syncFresh().then(function(){sfx("done");syncDone();});
+    var file;
+    try{file=syncRead(syncText(j));}catch(e){file={bad:errText(e),units:{}};}
+    sy.sha=String(j.sha||"");
+    sy.ask={file:file,changed:false};
+  }).then(function(){
+    sy.busy=false;sy.msg="";$("syncToken").value="";renderSync();
+  },function(e){
+    var why=syncWhy(e);
+    sy.busy=false;sy.msg="";sy.cfg=null;sy.ask=null;sy.shadow={};
+    syncSay(why,true);
+  });
+}
+function syncTake(){
+  var a=sy.ask;
+  if(!a||a.file.bad||sy.busy) return;
+  /* What this device had is kept for two weeks, in case this was the wrong way round. */
+  try{localStorage.setItem(PRE_KEY,JSON.stringify({at:Date.now(),text:backupText()}));}catch(e){}
+  sy.cfg.gen=a.file.gen;sy.ask=null;sy.shadow={};sy.etag="";sy.renew=false;
+  syncMerge(sy.shadow,a.file.units,syncCuts(new Date()));
+  sy.pending=false;sy.dirty=true;sy.lastOk=Date.now();sy.kind="";sy.err="";sy.say="";
+  syncApply();
+  syncKeep();
+  sfx("done");
+  renderSync();
+  syncDone();
+  syncSoon(1500);
+}
+function syncMine(){
+  if(!sy.ask||sy.busy) return;
+  sy.busy=true;sy.msg="Sending this device's data.";renderSync();
+  syncReplace().then(function(){
+    sy.busy=false;sy.msg="";sfx("done");renderSync();syncDone();
+  },function(e){
+    var why=e&&e.kind==="again"?"The shared copy changed while this was sent. Try again.":syncWhy(e);
+    sy.busy=false;sy.msg="";
+    syncSay(why,true);
+  });
+}
+function syncLeave(){
+  clearTimeout(sy.timer);clearTimeout(sy.keep);sy.keep=0;
+  sy.cfg=null;sy.ask=null;sy.shadow={};sy.sha="";sy.etag="";sy.pending=false;sy.kind="";sy.err="";sy.say="";sy.lastOk=0;
+  try{[SY_KEY,SYS_KEY,SYD_KEY].forEach(function(k){localStorage.removeItem(k);});}catch(e){}
+  renderSync();
+}
+function syncDaysText(n){return n===1?"1 day":n+" days";}
+function renderSync(){
+  var a=sy.ask,on=syncOn(),form=!sy.cfg,pre=load(PRE_KEY,null),n=Date.now(),txt="",bad=false,bar="";
+  $("syncForm").hidden=!form;$("syncHow").hidden=!form;$("syncGo").hidden=!form;
+  $("syncTake").hidden=!(a&&!a.file.bad);$("syncMine").hidden=!a;$("syncCancel").hidden=!(a&&!a.changed);
+  $("syncNow").hidden=!on;$("syncLeave").hidden=!(on||(a&&a.changed));
+  $("syncLeave").textContent=n<syncArm.leave?"Sure?":"Disconnect";
+  $("syncUndo").hidden=!(pre&&pre.text)||!!a;
+  $("syncUndo").textContent=n<syncArm.undo?"Sure?":"Put back what was here";
+  ["syncGo","syncTake","syncMine","syncCancel","syncNow","syncLeave","syncUndo"].forEach(function(id){$(id).disabled=sy.busy;});
+  if(sy.msg) txt=sy.msg;
+  else if(a&&sy.say){txt=sy.say;bad=sy.sayBad;}
+  else if(a){
+    var f=a.file,alarmThere=!!(f.units["s/alarm"]&&f.units["s/alarm"][2]==="true");
+    if(f.bad) txt=f.bad+" Use this device's data to replace that file, or cancel.";
+    else txt=(a.changed?"The shared copy was replaced from ":"A shared copy exists already, last saved from ")+(f.by||"another device")+(f.when?" on "+backupWhen(f.when):"")+
+      ", with "+syncDaysText(syncDays(f.units))+" of ticks. This device has "+syncDaysText(Object.keys(checks).length)+" of ticks. Choose which one stays: the other one is replaced."+
+      (NATIVE&&settings.alarm&&!alarmThere?" The wake alarm is off in the shared copy: taking it turns the alarm off on this phone.":"");
+    bad=!!f.bad;
+    if(a.changed) bar="The shared copy was replaced: choose which one stays";
+  }
+  else if(form){txt=sy.say||"Not connected.";bad=!!sy.say&&sy.sayBad;}
+  else {
+    var last=sy.lastOk?" Last exchange: "+backupWhen(new Date(sy.lastOk))+".":"";
+    if(!sy.kind) txt="On, through "+sy.cfg.repo+"."+last;
+    else if(sy.kind==="net") txt=syncWhy({kind:"net",message:sy.err})+" Your changes stay on this device and are shared when it works again."+last;
+    else {
+      txt=syncWhy({kind:sy.kind,message:sy.err})+(sy.kind==="token"?" Then disconnect and connect again with it.":"")+last;
+      bad=true;
+      if(sy.kind!=="rate"&&sy.kind!=="storm") bar="Sharing with your other devices stopped";
+    }
+  }
+  $("syncStatus").textContent=txt;
+  $("syncStatus").classList.toggle("warn",bad);
+  $("syncBar").hidden=!bar;
+  if(bar) $("syncBarText").textContent=bar;
+}
+$("syncGo").addEventListener("click",function(){sfx("tap");syncConnect();});
+$("syncToken").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();syncConnect();}});
+$("syncTake").addEventListener("click",syncTake);
+$("syncMine").addEventListener("click",function(){sfx("tap");syncMine();});
+$("syncCancel").addEventListener("click",function(){sfx("tap");sy.cfg=null;sy.ask=null;sy.shadow={};sy.say="";renderSync();});
+$("syncNow").addEventListener("click",function(){sfx("tap");syncRun(true);});
+$("syncLeave").addEventListener("click",function(){
+  var n=Date.now();
+  if(n>syncArm.leave){syncArm.leave=n+3000;sfx("tap");renderSync();setTimeout(renderSync,3100);return;}
+  syncArm.leave=0;sfx("uncheck");syncLeave();
+});
+/* Put back what this device had before it took the shared copy. Sharing is disconnected, so nothing is uploaded over
+   the shared copy by this; connect again to choose. */
+$("syncUndo").addEventListener("click",function(){
+  var n=Date.now(),pre=load(PRE_KEY,null),pk=null;
+  if(!pre||!pre.text) return;
+  if(n>syncArm.undo){syncArm.undo=n+3000;sfx("tap");renderSync();setTimeout(renderSync,3100);return;}
+  try{pk=backupParse(pre.text);}catch(e){syncSay("That copy cannot be read any more.",true);return;}
+  restoring=true;
+  try{
+    BACKUP_KEYS.forEach(function(k){if(pk.data[k]!=null) localStorage.setItem(k,JSON.stringify(pk.data[k])); else localStorage.removeItem(k);});
+    [SY_KEY,SYS_KEY,SYD_KEY,PRE_KEY].forEach(function(k){localStorage.removeItem(k);});
+  }catch(e){restoring=false;syncSay("Could not put it back.",true);return;}
+  /* Nothing of the connection is written back while the page leaves. */
+  clearTimeout(sy.timer);clearTimeout(sy.keep);sy.cfg=null;sy.ask=null;
+  location.reload();
+});
+$("syncBar").addEventListener("click",function(){
+  sfx("tap");showPane("settings",false);show("plan",true);
+  setTimeout(function(){var s=$("syncSec");if(s.scrollIntoView) s.scrollIntoView({block:"start",behavior:RM()?"auto":"smooth"});},260);
+});
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){syncKeep();if(sy.pending) syncRun(false);}
+  else syncRun(false);
+});
+window.addEventListener("online",function(){syncRun(false);});
+window.addEventListener("pagehide",syncKeep);
+function syncStart(){
+  var pre=load(PRE_KEY,null);
+  if(pre&&!(Math.abs(Date.now()-pre.at)<14*86400000)){try{localStorage.removeItem(PRE_KEY);}catch(e){}}
+  /* A backup was restored on this device (the restore left this mark): what is here now replaces the shared copy. */
+  try{if(localStorage.getItem(SYU_KEY)){localStorage.removeItem(SYU_KEY);if(sy.cfg){sy.renew=true;syncKeep();}}}catch(e){}
+  sy.ready=true;
+  /* What changed while the app was closing is written down as the app's own doing: its real time is not known. */
+  if(syncOn()){if(syncMark(null,true)) syncKeepSoon();syncSoon(600);}
+  renderSync();
+}
 
 var deferredInstall=null;
 function isStandalone(){try{return window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;}catch(e){return false;}}
@@ -3403,6 +4034,8 @@ renderInstall();
 $("installSec").hidden=NATIVE;
 $("apkSec").hidden=NATIVE;
 $("notifSec").hidden=!NATIVE;
+$("deskAlertSec").hidden=NATIVE;
+renderDeskAlert();beatSet();
 $("alarmSec").hidden=!WA;
 if(WA){renderWake();pushWake(true);pushWorkAlarm(true);}
 $("appVersion").textContent="Version "+APP_VERSION+(NATIVE?" · Android app":" · web app");
@@ -3440,6 +4073,7 @@ show((location.hash||"").replace("#",""),false);
 if(location.hash==="#focus") openFocusPage(false);
 if(location.hash==="#desk") openDesk(false);
 requestWake();
+syncStart();
 setInterval(tick,1000);
 })();
 </script>

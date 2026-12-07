@@ -28,7 +28,7 @@ const part=async(p,name)=>{await p.click('#planMark [data-pane="'+name+'"]');awa
   let p=await open(b,'2026-12-01T09:00:00-03:00',{checks,focusLog});
   const where=await p.evaluate(()=>({all:document.querySelectorAll('#view-plan .sec').length,
     week:document.querySelectorAll('#pane-week>.sec').length,settings:document.querySelectorAll('#pane-settings>.sec').length,ref:document.querySelectorAll('#pane-ref>.sec').length}));
-  ok(where.all===14&&where.week===4&&where.settings===8&&where.ref===2,'every section sits in one part: '+JSON.stringify(where));
+  ok(where.all===16&&where.week===4&&where.settings===10&&where.ref===2,'every section sits in one part: '+JSON.stringify(where));
   await p.click('#tab-plan');await p.waitForTimeout(400);
   let s=await seen(p);
   ok(s.pressed.join()==='Week'&&s.heads.join(' | ')==='This week | Last weeks | This month | Urgent mode','it opens on Week: '+s.heads.join(' | '));
@@ -57,7 +57,7 @@ const part=async(p,name)=>{await p.click('#planMark [data-pane="'+name+'"]');awa
 
   await part(p,'settings');
   s=await seen(p);
-  ok(s.pressed.join()==='Settings'&&s.heads.join(' | ')==='Office days | Tuning | Wake alarm | Notifications | Sound and screen | Backup','Settings in the app: '+s.heads.join(' | '));
+  ok(s.pressed.join()==='Settings'&&s.heads.join(' | ')==='Office days | Tuning | Wake alarm | Notifications | Sound and screen | Phone and PC | Backup','Settings in the app: '+s.heads.join(' | '));
   ok(/^Version \d+ · Android app$/.test(s.version),'the version is shown in the app: '+s.version);
   ok((await p.evaluate(()=>JSON.parse(localStorage.getItem('ood.settings.v1')).planPane))==='settings','the part is remembered');
   await p.screenshot({path:OUT+'/p-settings.png',fullPage:true});
@@ -98,7 +98,7 @@ const part=async(p,name)=>{await p.click('#planMark [data-pane="'+name+'"]');awa
   await p.click('#tab-plan');await p.waitForTimeout(300);
   await part(p,'settings');
   s=await seen(p);
-  ok(s.heads.join(' | ')==='Office days | Tuning | Sound and screen | Backup | Android app | On your home screen','Settings on the web: '+s.heads.join(' | '));
+  ok(s.heads.join(' | ')==='Office days | Tuning | Sound and screen | Alerts on this computer | Phone and PC | Backup | Android app | On your home screen','Settings on the web: '+s.heads.join(' | '));
   ok(/^Version \d+ · web app$/.test(s.version),'the version is shown: '+s.version);
   ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
 
