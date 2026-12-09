@@ -26,9 +26,9 @@ const ladder={level:15,prev:15,from:'',wins:0,last:'2026-11-27',hist:{'2026-11-2
   const r=H['2026-11-23'];
   ok(r.study[0]===105&&r.study[1]>900&&r.train.join('/')==='3/4'&&r.wake.join('/')==='3/5'&&r.snacks.join('/')==='8/21','what it holds: study '+r.study+' min, gym '+r.train+' (four planned: none on the office day), wake '+r.wake+', snacks '+r.snacks);
   // (counted as blocks one could drop: the cards that open each study morning, and the short evening study of Mon, Tue and Thu.
-  //  The rounds on the document and the work rounds to name are not in this count; the prazos round is.)
-  ok(r.blocks['Wake up'].join('/')==='0/7'&&r.blocks.Gym.join('/')==='1/4'&&r.blocks.Study.join('/')==='3/3'&&!Object.keys(r.blocks).some(k=>/^Round|^Study document/.test(k)),'and how often each block was skipped: wake '+r.blocks['Wake up']+', gym '+r.blocks.Gym+', evening study '+r.blocks.Study+' ('+Object.keys(r.blocks).join(', ')+')');
-  ok(r.blocks.Anki&&r.blocks.Anki[1]>=6&&r.blocks["Today's prazos in SIM and eproc"].join('/')==='5/5','the cards and the prazos round are counted: cards '+r.blocks.Anki+', prazos '+r.blocks["Today's prazos in SIM and eproc"]);
+  //  The rounds on the document and the work rounds are not in this count.)
+  ok(r.blocks['Wake up'].join('/')==='0/7'&&r.blocks.Gym.join('/')==='1/4'&&r.blocks.Study.join('/')==='3/3'&&!Object.keys(r.blocks).some(k=>/^Work round|^Study document/.test(k)),'and how often each block was skipped: wake '+r.blocks['Wake up']+', gym '+r.blocks.Gym+', evening study '+r.blocks.Study+' ('+Object.keys(r.blocks).join(', ')+')');
+  ok(r.blocks.Anki&&r.blocks.Anki[1]>=6&&!Object.keys(r.blocks).some(k=>/prazos|^Work/i.test(k)),'the cards are counted; work has nothing to tick, so it is not: cards '+r.blocks.Anki);
   await p.click('#tab-plan');await p.click('#planMark [data-pane="week"]');await p.waitForTimeout(400);
   let t=await table(p);
   ok(t.length===1&&/^23 Nov \| 1h45 \/ \d+h\d* \| 3\/4 \| 3\/5 \| 8\/21$/.test(t[0]),'Last weeks shows it: '+t.join(' || '));

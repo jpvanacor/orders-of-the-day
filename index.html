@@ -102,15 +102,6 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .sign .where{font:700 .78rem/1.25 var(--font-body);letter-spacing:.1em;text-transform:uppercase}
 .sign .where[hidden]{display:none}
 .now.on-break .eyebrow::after{content:" · Break"}
-.roundform{display:grid;gap:.45rem;margin:0}
-#nowRound{border-top:1px solid var(--line);padding:.85rem 1.1rem .9rem}
-#nowRound[hidden]{display:none}
-.roundform label{font:700 .7rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.roundrow{display:flex;gap:.5rem;align-items:stretch}
-.roundrow input{flex:1;min-width:0;font:500 1rem/1.2 var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:.6rem}
-.roundrow input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
-.roundrow .switch{flex:none}
-.stop .roundform{margin:.6rem 1.1rem .3rem 0}
 .pickrow.nowplace{border-top:1px solid var(--line);margin:0;padding:.7rem 1.1rem .8rem}
 .nowplace select{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:.45rem .5rem;min-width:0;max-width:100%}
 .stop .at{color:var(--ink);font-weight:600}
@@ -446,7 +437,6 @@ details .checks{margin-top:.3rem}
           </div>
           <div class="bar" aria-hidden="true"><span id="nowBar"></span></div>
         </div>
-        <div id="nowRound" hidden></div>
         <div id="nowChecks" hidden></div>
         <div id="nowScore" hidden></div>
         <div class="pickrow nowplace" id="nowPlaceRow" hidden><label class="k" for="nowPlace">Where</label><select id="nowPlace"></select></div>
@@ -670,7 +660,7 @@ details .checks{margin-top:.3rem}
           <dl class="ref">
             <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · the first study of the day opens with the true or false cards, then the document in rounds of an hour or less · each evening, prep the next morning's study</dd>
             <dt>Gym</dt><dd><span id="refGym">Every weekday: 10 min there, 45 min of Fitbod, 10 min back</span> · weekends: the gym or a walk</dd>
-            <dt>Rounds</dt><dd>Work comes in rounds of an hour · round 1 is today's prazos in SIM and eproc · every other round, you name when it starts: which expediente, and what you will deliver · the last 10 minutes of a round are a break: stand up, drink water, leave the table · the last round before lunch and before the end has no break</dd>
+            <dt>Rounds</dt><dd>Work comes in rounds of an hour: Work round 1, 2, 3 · a round is a division of the time, with no task of its own and nothing to tick · the last 10 minutes of a round are a break: stand up, drink water, leave the table · the last round before lunch and before the end has no break</dd>
             <dt>Work</dt><dd>Start the work timer when you sit down · work ends when the timer does and the evening follows it · bedtime doesn't move · the end rings for 30 seconds at most: tap its notification, wake the phone or open Orders to stop it sooner</dd>
             <dt>House reset</dt><dd>Mon bathroom · Tue floors · Wed kitchen and laundry · Thu fold laundry and bedroom · Fri fridge and grocery list</dd>
             <dt>Saturday</dt><dd>Roomba on, then groceries 13:00 · weekly cleaning 14:00, mop after the Roomba</dd>
@@ -848,7 +838,7 @@ function dayContext(date,settings){
     /* Once today's work timer runs, the app hands over where it will end (minutes of the day) and the evening follows it. */
     workEnd:settings&&settings.workEnd&&settings.workEnd.day===f.key&&typeof settings.workEnd.min==="number"?settings.workEnd.min:null,
     book:bookOfMonth(d),deep:deepJob(d),qjob:quarterJob(d),events:dayEvents(settings,f.key),tune:tuneOf(settings),
-    places:placesOf(settings),where:whereOf(settings,f.key),rounds:roundNames(settings,f.key)};
+    places:placesOf(settings),where:whereOf(settings,f.key)};
 }
 
 /* Bulking: three snacks a day on top of the meals, plus one right after morning training.
@@ -929,10 +919,10 @@ function applyEvents(B,c){
         right.push(cutR);
       }
       if(head){
-        b.end=s;b.detail+=" Stops at "+hm(s)+" for "+ev.title+".";timed(b);
+        b.end=s;b.detail=say(b.detail,"Stops at "+hm(s)+" for "+ev.title+".");timed(b);
         left.push(b);cutL=b;
       } else if(rest){
-        b.start=e;b.detail+=" Starts at "+hm(e)+", after "+ev.title+".";timed(b);
+        b.start=e;b.detail=say(b.detail,"Starts at "+hm(e)+", after "+ev.title+".");timed(b);
         right.push(b);cutR=b;
       }
     });
@@ -947,14 +937,13 @@ function applyEvents(B,c){
     B=left.concat([{key:"ev"+ev.id,start:s,end:e,cat:"event",title:ev.title,detail:"Not part of the routine. The plan picks up at "+hm(e)+".",place:"",items:[]}],right,[sleep]);
   });
   /* The break of a round is said last: an event may have taken it. */
-  B.forEach(function(b){if(b.breakAt!=null) b.detail+=" Break at "+hm(b.breakAt)+".";});
+  B.forEach(function(b){if(b.breakAt!=null) b.detail=say(b.detail,"Break at "+hm(b.breakAt)+".");});
   return B;
 }
 /* Rounds: an hour at most, the break in the last 10 minutes, a tail under 20 minutes joins the round before it,
    and a round under 40 minutes has no break. */
 var ROUND={len:60,brk:10,join:20,rest:40};
-var PRAZOS="Today's prazos in SIM and eproc",ROUND_ASK="Which expediente, and what will you deliver? One line.";
-var CHUNK_KEEP=["pick","group","round","ask","name","nostat"];
+var CHUNK_KEEP=["pick","group","round","nostat"];
 /* Places (settings.places): the table at home, the desk at the office, where he reads, and the other places he works from. */
 var PLACES={home:"Living room table",office:"Office desk",read:"",away:["Coffee shop","Parents' house"]};
 function placeText(v,max){return typeof v==="string"?v.replace(/[\u0000-\u001f|]+/g," ").replace(/\s+/g," ").trim().slice(0,max||40):"";}
@@ -972,15 +961,9 @@ function whereOf(settings,key){
   l.forEach(function(x){var p=Array.isArray(x)?placeText(x[1]):"";if(p&&typeof x[0]==="number"&&x[0]>=0&&x[0]<1440) o.push([Math.floor(x[0]),p]);});
   return o.sort(function(a,b){return a[0]-b[0];});
 }
-/* settings.rounds[day]: {round key: the line the user gave that round}. */
-function roundNames(settings,key){
-  var m=settings&&settings.rounds&&settings.rounds[key],o={};
-  if(m&&typeof m==="object"&&!Array.isArray(m)) Object.keys(m).forEach(function(k){var v=placeText(m[k],80);if(v) o[k]=v;});
-  return o;
-}
 function dayBlocks(c){
   var B=[];
-  var P=c.places||placesOf(null),WH=c.where||[],RN=c.rounds||{},out=false,backHome=1440;
+  var P=c.places||placesOf(null),WH=c.where||[],out=false,backHome=1440;
   /* Where a block happens, when the app knows it: the table for work, study and meals at home, the desk at the office.
      out: between the commute and the commute home on an office day.
      "Somewhere else" (c.where: from that minute on) moves work and study, not the meals, and ends at dinner: what
@@ -1032,25 +1015,18 @@ function dayBlocks(c){
     if(i<n-1&&b.end-b.start>=ROUND.rest) b.breakAt=b.end-ROUND.brk;
     return b;
   }
-  /* Work. The first round of the working day (work1) is always the day's prazos. Every other round is named by the
-     user when it starts (c.rounds, by the round's key): which expediente, and what gets delivered.
-     o: lead (items of the first round), tail (items of the last), ask (the question of the first round),
-     note (said in the first round), endNote (said in the last). */
+  /* Work. A round is only a division of the working time: "Work round N", with its hour, its place and its break.
+     It has no task of its own and nothing to tick.
+     o: lead (items of the first round), tail (items of the last), note (said in the first round),
+     endNote (said in the last). */
   function work(key,start,end,o){
     o=o||{};
     var C=cuts(toMin(start),toMin(end),false),n=C.length;
     C.forEach(function(x,i){
       var k=i?key+"."+(i+1):key,no=++roundNo,b,extra=(i===0?o.lead||[]:[]).concat(i===n-1?o.tail||[]:[]);
       var note=(i===0&&o.note?o.note:"")+(i===n-1&&o.endNote?o.endNote:"");
-      if(key==="work1"&&i===0){
-        b=add(k,hm(x[0]),hm(x[1]),"work",PRAZOS,"Round "+no+". Every prazo that ends today, in SIM and in eproc."+note,
-          [["sim","SIM: today's prazos checked"],["eproc","eproc: today's prazos checked"]].concat(extra));
-      } else {
-        var name=RN[k]||"";
-        b=add(k,hm(x[0]),hm(x[1]),"work",name||"Round "+no+": name it",(name?"Round "+no+".":(i===0&&o.ask)||ROUND_ASK)+note,extra.concat([["done","Round done"]]));
-        b.ask=true;b.name=name;b.nostat=true;
-      }
-      b.round=no;
+      b=add(k,hm(x[0]),hm(x[1]),"work","Work round "+no,note.replace(/^ /,""),extra);
+      b.round=no;b.nostat=true;
       round(b,i,n,key);
     });
   }
@@ -1187,8 +1163,9 @@ function dayBlocks(c){
   }
   var wakeBase=[["scan","Scan the code by the shower"],["water","Drink water"],["bed","Make the bed"]];
   var breakfast=[["eat","Eggs, bread and a fruit"],["dishes","Dishes right after"]];
-  var HARD={lead:[["phone","Phone in the drawer"]],ask:"The task that matters most: which one, and what will you deliver? One line."};
-  function hardly(note){return {lead:HARD.lead,ask:HARD.ask,note:note||""};}
+  /* An urgent stretch opens the way it did before the rounds: the hardest task first, the phone in the drawer. */
+  var hard=[["phone","Phone in the drawer"],["hard","Start with the task that matters most"]];
+  function hardly(note){return {lead:hard,note:" Hardest task first."+(note||"")};}
   var basic=[["counters","Counters"],["trash","Trash out"]];
   var defrostLunch=["defrost","11:50","12:00","meal","Defrost lunch","Put lunch in to defrost, then keep working until 12:00.",[["start","Put lunch in to defrost"]]];
   /* Study blocks give the time; what to study comes from his own Anki schedule. */
@@ -1262,7 +1239,7 @@ function dayBlocks(c){
       add("break","19:00","19:15","plan","Break","Dinner in to defrost. Note where you stopped.",[["defrost","Put dinner in to defrost"],["note","Note where you stopped"]]);
       add("dinner","19:15","20:00","meal","Dinner","Dishes right after.",[["dishes","Dishes right after"]]);
       add("reset","20:00","20:20","home","House reset","Only the basics in urgent mode.",basic);
-      work("uwork3","20:20","21:20",{ask:"One task to finish tonight: which one? One line.",endNote:" Stop at 21:20."});
+      work("uwork3","20:20","21:20",{tail:[["one","Finish one task"]],endNote:" One task, then stop at 21:20."});
       tail("21:20","Rest","Time with people or a book. No work, no screens.");
     }
   } else if(c.weekday){
@@ -1407,6 +1384,8 @@ function dayBlocks(c){
   return addSnacks(elsewhere(applyEvents(B,c)),c);
 }
 
+/* One more sentence for a block's detail, which may be empty (a plain work round has none of its own). */
+function say(detail,more){return detail?detail+" "+more:more;}
 /* The stretches of a day: the rounds of one stretch of work or study put back together as one block, under the
    stretch's key (with a "~" for each time an event cut it before). What is not a round stays as it is. */
 function stretches(B){
@@ -1575,9 +1554,9 @@ function weekFlags(recs){
    In memory the value is kept as canonical JSON text, so it can be compared and is never shared with live objects. */
 /* These settings describe one device (its sound, its screen, its notifications): they are never shared.
    alarm is shared: the plan's wake time depends on it.
-   rounds (the names given to work rounds, by day) and where (where a day's work happens) are each one plain setting,
-   not a map shared day by day: a device still on version 47 keeps a plain setting it does not know and hands it back
-   untouched, but it would take a day map it does not know for removed days and wipe them for everyone. */
+   where (where a day's work happens) is one plain setting, not a map shared day by day: a device still on version 47
+   keeps a plain setting it does not know and hands it back untouched, but it would take a day map it does not know
+   for removed days and wipe them for everyone. */
 var SYNC_LOCAL={sound:1,awake:1,awakeApp:1,askedNotif:1,lastBackup:1,planPane:1,workEnd:1,notify:1,warn:1,water:1,live:1,alarmPractice:1,alarmCheck:1,deskAlert:1};
 var SYNC_DAYMAPS={overrides:1,dayMarks:1,events:1,gymPick:1};
 /* Days kept, the same as the app keeps them. Older units leave on every device by this rule, without a trace. */
@@ -1738,7 +1717,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=48;
+var APP_VERSION=49;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1775,7 +1754,10 @@ function normalize(){
   if(!settings.dayMarks||typeof settings.dayMarks!=="object") settings.dayMarks={};
   if(!settings.events||typeof settings.events!=="object"||Array.isArray(settings.events)) settings.events={};
   if(!settings.gymPick||typeof settings.gymPick!=="object"||Array.isArray(settings.gymPick)) settings.gymPick={};
-  ["rounds","where"].forEach(function(k){if(!settings[k]||typeof settings[k]!=="object"||Array.isArray(settings[k])) settings[k]={};});
+  if(!settings.where||typeof settings.where!=="object"||Array.isArray(settings.where)) settings.where={};
+  /* Version 48 kept names for the work rounds here. Nothing reads them now. The setting stays, empty, because a device
+     still on version 48 puts it back when it is missing: taken away here, the two devices would undo each other. */
+  settings.rounds={};
   settings.places=placesOf(settings);
   if(typeof settings.timerTarget!=="number") settings.timerTarget=430;
 }
@@ -1792,7 +1774,6 @@ var urgentWas=settings.urgent&&settings.urgent.from&&settings.urgent.until?{from
   Object.keys(settings.dayMarks).forEach(function(k){if(k<cut) delete settings.dayMarks[k];});
   Object.keys(settings.events).forEach(function(k){if(k<cut||!Array.isArray(settings.events[k])||!settings.events[k].length) delete settings.events[k];});
   Object.keys(settings.gymPick).forEach(function(k){if(k<cut||!settings.gymPick[k]) delete settings.gymPick[k];});
-  Object.keys(settings.rounds).forEach(function(k){if(k<cut||!Object.keys(roundNames(settings,k)).length) delete settings.rounds[k];});
   Object.keys(settings.where).forEach(function(k){if(k<cut||!whereOf(settings,k).length) delete settings.where[k];});
 })();
 
@@ -1944,7 +1925,7 @@ function restart(node,cls){node.classList.remove(cls);void node.offsetWidth;node
 function setTitle(text,animate){
   var h=$("nowTitle"),i=0;
   h.textContent="";
-  /* A round's own name is a sentence, not a two-word order: it is set smaller, as written. */
+  /* A long title is a sentence, not a two-word order: it is set smaller, as written. */
   h.classList.toggle("long",text.length>26);
   h.setAttribute("aria-label",text);
   if(!animate||RM()){h.textContent=text;return;}
@@ -2115,12 +2096,11 @@ function renderNow(now,r,animate){
   var b=r.block,n=r.next,box=$("nowChecks"),card=$("nowCard");
   state.nowBlock=b;
   card.style.setProperty("--c","var(--cat-"+b.cat+")");
-  $("nowCat").textContent=CAT[b.cat]+(b.round?" · Round "+b.round:"");
+  $("nowCat").textContent=CAT[b.cat];
   setTitle(b.title,animate);
   $("nowDetail").textContent=b.detail;
   $("nowWhere").textContent=b.place||"";$("nowWhere").hidden=!b.place;
   state.breakKey=null;
-  renderRoundBox(b);
   renderPlaceRow(b);
   $("nowRange").textContent=hhmm(b.startAt)+"–"+hhmm(b.endAt);
   box.textContent="";
@@ -2136,44 +2116,6 @@ function renderNow(now,r,animate){
     setTimeout(function(){card.classList.remove("enter");},1500);
   }
   tickNow(now,r);
-}
-/* Rounds: the line that says what a work round is for. It is kept by the round's key, for that day. */
-function roundKey(b){return b.key.replace(/~+$/,"");}
-function setRound(day,key,text){
-  text=placeText(text,80);
-  var m=settings.rounds[day];
-  if(!m||typeof m!=="object"||Array.isArray(m)) m={};
-  if(text) m[key]=text; else delete m[key];
-  if(Object.keys(m).length) settings.rounds[day]=m; else delete settings.rounds[day];
-  save(S_KEY,settings);
-  sfx("toggle");
-  renderAll(new Date(),false);
-  scheduleSoon(true);
-}
-/* after: what to draw again once the field is left (a redraw waits while someone types in it). */
-function roundForm(b,idp,after){
-  var f=el("form","roundform"),lab=el("label",null,b.name?"This round":"Name this round"),row=el("div","roundrow"),inp=el("input","roundin"),btn=el("button","switch",b.name?"Change":"Set");
-  inp.type="text";inp.maxLength=80;inp.id=idp+"-"+b.day+"-"+roundKey(b).replace(/[^A-Za-z0-9]/g,"-");lab.htmlFor=inp.id;
-  inp.placeholder="Which expediente, and what you will deliver";inp.autocomplete="off";inp.setAttribute("enterkeyhint","done");
-  inp.value=b.name||"";
-  btn.type="submit";
-  f.noValidate=true;
-  f.addEventListener("submit",function(e){e.preventDefault();inp.blur();setRound(b.day,roundKey(b),inp.value);});
-  inp.addEventListener("blur",function(){setTimeout(after,60);});
-  row.append(inp,btn);f.append(lab,row);
-  return f;
-}
-function typingIn(box){var a=document.activeElement;return !!(a&&a.classList&&a.classList.contains("roundin")&&box.contains(a));}
-function renderRoundBox(b){
-  var box=$("nowRound"),sig=b.ask?b.day+"/"+roundKey(b)+"/"+b.name:"";
-  if(typingIn(box)) return;
-  if(!b.ask){box.hidden=true;box.textContent="";state.roundSig="";return;}
-  if(sig!==state.roundSig||!box.firstChild){
-    box.textContent="";
-    box.append(roundForm(b,"nr",function(){var r=findNow(new Date(),settings);if(r) renderRoundBox(r.block);}));
-    state.roundSig=sig;
-  }
-  box.hidden=false;
 }
 /* Where: work and study somewhere else today, from this block on (until dinner). */
 function setWhere(day,from,place){
@@ -2284,8 +2226,6 @@ function renderDay(now,r){
   /* The workout and 15 minutes to shower have to end by 09:00, after 40 minutes of waking up and breakfast. */
   if(noRoom) gh.textContent="No room for the gym on this office morning: it needs the alarm by "+hm(toMin("09:00")-55-c.tune.trip*2-c.tune.train)+".";
   renderEvents(sel,now);
-  /* Someone is typing a round's name in the list: it is drawn again when they leave the field. */
-  if(typingIn(rail)) return;
   rail.textContent="";
   state.nowStop=null;
   tl.forEach(function(b,idx){
@@ -2308,7 +2248,6 @@ function renderDay(now,r){
       if(isNow) det.open=true;
       sum.append(head);
       det.append(sum,subLine(b));
-      if(b.ask&&b.endAt>now) det.append(roundForm(b,"dr",function(){var t=new Date();renderDay(t,findNow(t,settings));}));
       det.append(checklist(b,"d"));
       body.append(det);
     } else {
@@ -2955,7 +2894,7 @@ function renderDesk(now,r){
   if(!r||r.block.key==="sleep"){closeDesk();return;}
   var b=r.block,left=Math.max(0,b.endAt-now),total=b.endAt-b.startAt,nx=$("deskNext"),m=now.getMinutes();
   $("deskPage").style.setProperty("--c",WIDGET_COLORS[b.cat]||"#8AAEFF");
-  $("deskCat").textContent=(CAT[b.cat]||"")+(b.round?" · Round "+b.round:"")+(b.place?" · "+b.place:"");
+  $("deskCat").textContent=(CAT[b.cat]||"")+(b.place?" · "+b.place:"");
   $("deskTitle").textContent=b.title;
   $("deskLeft").textContent=countdown(left);
   $("deskBar").style.width=(Math.max(0,Math.min(1,1-left/total))*100).toFixed(2)+"%";
@@ -3426,7 +3365,7 @@ function notifPlan(now){
   out.sort(function(a,b){return a.at-b.at;});
   return out;
 }
-function settingsSig(){return JSON.stringify([settings.officeDays,settings.overrides,settings.notify,settings.urgent||null,settings.dayMarks,settings.events,settings.gymPick,settings.rounds,settings.where,settings.places,settings.tune||null,settings.warn,settings.water,settings.workEnd||null,!!settings.live,waterLog[ymd(new Date())]||[],focus?[focus.phase,focus.phaseEnd,focus.done,focus.n]:null,timer?[timer.target,timer.startedAt,timer.pausedAt,timer.pausedTotal,timer.stoppedAt]:null]);}
+function settingsSig(){return JSON.stringify([settings.officeDays,settings.overrides,settings.notify,settings.urgent||null,settings.dayMarks,settings.events,settings.gymPick,settings.where,settings.places,settings.tune||null,settings.warn,settings.water,settings.workEnd||null,!!settings.live,waterLog[ymd(new Date())]||[],focus?[focus.phase,focus.phaseEnd,focus.done,focus.n]:null,timer?[timer.target,timer.startedAt,timer.pausedAt,timer.pausedTotal,timer.stoppedAt]:null]);}
 function errText(e){return (e&&e.message)||String(e);}
 function ensureChannel(){
   if(!LN) return Promise.resolve();

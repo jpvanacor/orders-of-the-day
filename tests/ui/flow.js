@@ -16,7 +16,7 @@ let fails=0;function ok(c,m){console.log((c?'  ok   ':'  FAIL ')+m);if(!c) fails
   const set=async t=>{await p.evaluate(x=>window.__setNow(x),t);await p.waitForTimeout(2300);};
 
   console.log('10:20, before the timer starts');
-  ok(/13:00 Round 3: name it 1h/.test(await row(/^13:00/))&&/18:00 Round 8: name it 1h/.test(await row(/^18:00/))&&/19:00 Shut down work/.test(await row(/^19:00/)),'work is six rounds of an hour from 13:00 (ends 19:00): '+await row(/^13:00/)+' ... '+await row(/^18:00/));
+  ok(/13:00 Work round 3 1h/.test(await row(/^13:00/))&&/18:00 Work round 8 1h/.test(await row(/^18:00/))&&/19:00 Shut down work/.test(await row(/^19:00/)),'work is six rounds of an hour from 13:00 (ends 19:00): '+await row(/^13:00/)+' ... '+await row(/^18:00/));
   // --- idea 12
   const eN=await p.$eval('#earlierN',e=>e.innerText),bodyHidden=await p.$eval('#earlierBody',e=>e.hidden);
   ok(/items/.test(eN)&&bodyHidden,'Earlier panel is one line, closed: "'+eN+'"');
@@ -35,7 +35,7 @@ let fails=0;function ok(c,m){console.log((c?'  ok   ':'  FAIL ')+m);if(!c) fails
   console.log('10:20, start the timer');
   await p.click('#wtStart');await p.waitForTimeout(1500);
   ok(/ends about 18:30/.test(await wt()),'tracker: '+await wt());
-  ok(/13:00 Round 3: name it 1h/.test(await row(/^13:00/))&&/18:00 Round 8: name it 30m/.test(await row(/^18:00/))&&/18:30 Shut down work/.test(await row(/^18:30/)),'work now ends 18:30: only the last round moved: '+await row(/^18:00/));
+  ok(/13:00 Work round 3 1h/.test(await row(/^13:00/))&&/18:00 Work round 8 30m/.test(await row(/^18:00/))&&/18:30 Shut down work/.test(await row(/^18:30/)),'work now ends 18:30: only the last round moved: '+await row(/^18:00/));
   ok(/^18:30 Shut down work/.test(await row(/Shut down/)),'shutdown at 18:30: '+await row(/Shut down/));
   ok(/^18:45 Dinner/.test(await row(/Dinner/)),'dinner at 18:45');
   ok(/^22:15 Wind down/.test(await row(/Wind down/)),'wind-down still 22:15');
@@ -69,7 +69,7 @@ let fails=0;function ok(c,m){console.log((c?'  ok   ':'  FAIL ')+m);if(!c) fails
 
   console.log('next morning: back to the usual plan');
   await set('2026-12-02T08:00:00-03:00');await p.reload();await p.waitForTimeout(1500);
-  ok(/13:00 Round 3: name it 1h/.test(await row(/^13:00/))&&/18:00 Round 8: name it 1h/.test(await row(/^18:00/)),'Wednesday is back to six rounds of an hour from 13:00: '+await row(/^18:00/));
+  ok(/13:00 Work round 3 1h/.test(await row(/^13:00/))&&/18:00 Work round 8 1h/.test(await row(/^18:00/)),'Wednesday is back to six rounds of an hour from 13:00: '+await row(/^18:00/));
   ok(/^19:00 Commute home/.test(await row(/Commute home/)),'the office commute home is at 19:00 again');
   console.log(errs.length?'PAGE ERRORS '+errs.join(' | '):'no page errors');
   console.log(fails?fails+' FAILED':'all passed');

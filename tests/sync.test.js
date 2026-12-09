@@ -42,10 +42,11 @@ console.log('what is shared, and what stays on the device');
   const html=fs.readFileSync(process.env.APP_HTML||path.join(__dirname,'..','index.html'),'utf8'),keys={};
   (html.match(/(?<![\w.])settings\.[A-Za-z]+/g)||[]).forEach(m=>{keys[m.slice(9)]=1;});
   const SHARED=['officeDays','overrides','urgent','dayMarks','events','gymPick','tune','timerTarget','ladder','alarm','places','where','rounds'];
-  // the names given to work rounds, where a day's work happens, and the places: each is one plain setting, on purpose.
+  // where a day's work happens and the places: each is one plain setting, on purpose (and so is "rounds", which version 48
+  // used for round names and which now only stays, empty, for a device still on that version).
   // A device still on version 47 hands back a plain setting it does not know; a day map it does not know, it would wipe.
   const e3=L.syncUnits({S:{rounds:{'2026-12-10':{'work2.2':'IC 1: despacho'}},where:{'2026-12-10':[[780,'Coffee shop']]},places:{home:'Office room desk',office:'Office desk',read:'',away:['Coffee shop']}}});
-  ok(Object.keys(e3).sort().join()==='s/places,s/rounds,s/where'&&!L.SYNC_DAYMAPS.rounds&&!L.SYNC_DAYMAPS.where,'round names, the day\'s place and the places are shared, each as one setting: '+Object.keys(e3).sort());
+  ok(Object.keys(e3).sort().join()==='s/places,s/rounds,s/where'&&!L.SYNC_DAYMAPS.rounds&&!L.SYNC_DAYMAPS.where,'the day\'s place and the places are shared, each as one setting: '+Object.keys(e3).sort());
   const b3=L.syncBuild({'s/rounds':JSON.stringify({'2026-12-10':{'work2.2':'IC 1: despacho'}}),'s/where':JSON.stringify({'2026-12-10':[[780,'Coffee shop']]}),'s/places':JSON.stringify({home:'Office room desk'})},{});
   ok(b3.S.rounds['2026-12-10']['work2.2']==='IC 1: despacho'&&b3.S.where['2026-12-10'][0][1]==='Coffee shop'&&b3.S.places.home==='Office room desk','and they come back on the other device: '+JSON.stringify(b3.S));
   const unknown=Object.keys(keys).filter(k=>!L.SYNC_LOCAL[k]&&!SHARED.includes(k));

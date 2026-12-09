@@ -1,5 +1,6 @@
 // Chunks: work and study are never one long block. Over two years of days: the size of every round, the breaks,
-// the numbering, what each round asks for, the places, and what a name or a place given by the user may change.
+// the numbering, that a work round is a plain division with nothing to tick, the places, and that a place given by
+// the user never moves a block.
 const L=require('./load.js')(process.argv[2]);
 let fails=0,checks=0;const seen=new Map();
 function ok(c,m){checks++;if(!c){fails++;const k=m.replace(/\d{4}-\d\d-\d\d/g,'DATE').replace(/\d\d:\d\d/g,'HH:MM').replace(/lv\d+/,'lvN');if(!seen.has(k)) seen.set(k,m);}}
@@ -18,8 +19,8 @@ console.log('a home day, a day at the office, the weekend');
   ok(get(B,'study').title==='Anki: true or false cards'&&get(B,'study').items.map(i=>i.id).join()==='study.phone,study.anki'&&/^Study document/.test(get(B,'study.2').title)&&get(B,'study.2').items.map(i=>i.id).join()==='study.2.done','the cards keep the checklist, the document round closes with "Round done"');
   ok(times(B.filter(b=>b.cat==='work'))==='work1:600-660 work1.2:660-710 work2:780-840 work2.2:840-900 work2.3:900-960 work2.4:960-1020 work2.5:1020-1080 work2.6:1080-1140','work is eight rounds on the hour: '+show(B.filter(b=>b.cat==='work')));
   ok(B.filter(b=>b.cat==='work').map(b=>b.round).join()==='1,2,3,4,5,6,7,8','numbered 1 to 8 through the day');
-  ok(get(B,'work1').title===L.PRAZOS&&!get(B,'work1').ask&&get(B,'work1').items.slice(0,2).map(i=>i.id).join()==='work1.sim,work1.eproc'&&/^Round 1\. Every prazo that ends today, in SIM and in eproc\./.test(get(B,'work1').detail),'round 1 is the day\'s prazos, with SIM and eproc to tick: '+get(B,'work1').detail);
-  ok(B.filter(b=>b.cat==='work'&&b.key!=='work1').every(b=>b.ask&&b.name===''&&b.title==='Round '+b.round+': name it'&&b.detail.startsWith(L.ROUND?'Which expediente, and what will you deliver? One line.':'')&&b.items.some(i=>i.id===b.key+'.done')),'every other round asks for its name and has "Round done" to tick');
+  ok(B.filter(b=>b.cat==='work').every(b=>b.title==='Work round '+b.round&&b.nostat&&b.ask===undefined&&b.name===undefined&&b.items.filter(i=>!/^snack/.test(i.id)).length===0),'every round is plain: "Work round N", no task of its own, nothing to tick: '+B.filter(b=>b.cat==='work').map(b=>b.title+' ['+b.items.map(i=>i.id)+']').join(', '));
+  ok(B.filter(b=>b.cat==='work').map(b=>b.detail).join('|')==='Start the work timer when you sit down: the evening follows it. Break at 10:50.||Break at 13:50.|Break at 14:50.|Break at 15:50.|Break at 16:50.|Break at 17:50.|','a round says its break, and nothing else (the first one: to start the work timer): '+B.filter(b=>b.cat==='work').map(b=>b.detail).join(' | '));
   ok(B.filter(b=>b.cat==='work').map(b=>b.breakAt==null?'-':H(b.breakAt)).join()==='10:50,-,13:50,14:50,15:50,16:50,17:50,-','a break in the last 10 minutes of each round, not in the last one before lunch and before the end');
   ok(/Start the work timer when you sit down/.test(get(B,'work1').detail)&&B.filter(b=>/work timer/.test(b.detail)).length===1,'the first round says to start the work timer, and only it');
   ok(B.filter(b=>b.cat==='work'||b.cat==='study').every(b=>b.place==='Living room table')&&get(B,'breakfast').place==='Living room table'&&get(B,'lunch').place==='Living room table'&&get(B,'dinner').place==='Living room table'&&get(B,'defrost').place===''&&get(B,'shower').place===''&&get(B,'people').place==='','work, study and meals are at the table; the rest names no place');
@@ -38,11 +39,11 @@ console.log('a home day, a day at the office, the weekend');
   const off=base();off.dayMarks={'2026-12-10':'off'};B=plan(thu,off);
   ok(times(B.filter(b=>b.start>=T('18:00')&&b.start<T('22:15')))==='free:1080-1170 dinner:1170-1215 people:1215-1335'&&get(B,'dinner').items.map(i=>i.id).join()==='dinner.defrost,dinner.dishes','a day off: dinner at 19:30 with its checklist: '+show(B.filter(b=>b.start>=T('18:00'))));
   const urg=base();urg.urgent={from:'2026-12-07',until:'2026-12-13'};B=plan(thu,urg);
-  ok(get(B,'uwork1').ask&&/^The task that matters most/.test(get(B,'uwork1').detail)&&get(B,'uwork1').items.map(i=>i.id).join()==='uwork1.phone,uwork1.done'&&get(B,'work1').title===L.PRAZOS&&get(B,'work1').round===3,'an urgent morning: the early rounds are named, the prazos are still the first round of the 09:45 work: '+show(B.filter(b=>b.cat==='work')));
-  ok(get(B,'uwork1.2').items.map(i=>i.id).join()==='uwork1.2.done'&&!/matters most/.test(get(B,'uwork1.2').detail)&&!/Before messages/.test(get(B,'uwork1.2').detail)&&/Before messages and email\./.test(get(B,'uwork1').detail),'what opens the stretch (phone in the drawer, the hardest task, "before messages") is said in its first round only: '+get(B,'uwork1.2').detail);
+  ok(get(B,'uwork1').title==='Work round 1'&&get(B,'uwork1').detail==='Hardest task first. Before messages and email. Break at 08:15.'&&get(B,'uwork1').items.map(i=>i.id).join()==='uwork1.phone,uwork1.hard'&&get(B,'work1').title==='Work round 3','an urgent morning opens as it did before the rounds: the hardest task first, the phone in the drawer: '+get(B,'uwork1').detail+' ['+get(B,'uwork1').items.map(i=>i.id)+']');
+  ok(get(B,'uwork1.2').items.length===0&&get(B,'uwork1.2').detail===''&&!B.filter(b=>b.cat==='work'&&b.key!=='uwork1').some(b=>/Hardest|Before messages/.test(b.detail)),'what opens the stretch is said in its first round only: "'+get(B,'uwork1.2').detail+'"');
   const us=plan(sat,urg),u2=us.filter(b=>b.group==='uwork2');
-  ok(u2.map(b=>b.items.filter(i=>!/^snack/.test(i.id)).map(i=>i.id.split('.').pop()).join('+')).join()==='hang+done,done,done,left+done'&&/Stop at 18:00\.$/.test(u2[3].detail)&&u2.slice(0,3).every(b=>!/Stop at/.test(b.detail)),'an urgent Saturday afternoon: the laundry in the first round, "write down what\'s left" and the stop in the last: '+u2.map(b=>b.items.map(i=>i.id).join('+')).join(' | '));
-  ok(/^One task to finish tonight/.test(get(B,'uwork3').detail)&&/Stop at 21:20\.$/.test(get(B,'uwork3').detail),'the last block of an urgent night asks for one task: '+get(B,'uwork3').detail);
+  ok(u2.map(b=>b.items.filter(i=>!/^snack/.test(i.id)).map(i=>i.id.split('.').pop()).join('+')).join()==='hang,,,left'&&/Stop at 18:00\.$/.test(u2[3].detail)&&u2.slice(0,3).every(b=>!/Stop at/.test(b.detail)),'an urgent Saturday afternoon: the laundry in the first round, "write down what\'s left" and the stop in the last: '+u2.map(b=>b.items.map(i=>i.id).join('+')).join(' | '));
+  ok(get(B,'uwork3').detail==='One task, then stop at 21:20.'&&get(B,'uwork3').items.map(i=>i.id).join()==='uwork3.one','the last block of an urgent night: one task, then stop: '+get(B,'uwork3').detail);
 }
 
 console.log('the week score');
@@ -55,20 +56,26 @@ console.log('the week score');
   const a=L.weekScore(new Date(2026,11,12,9,15),st,{},{}).study.plan,b=L.weekScore(new Date(2026,11,12,9,20),st,{},{}).study.plan,c=L.weekScore(new Date(2026,11,12,9,30),st,{},{}).study.plan;
   ok(b===a&&c===a+5,'during a break the planned study stands still, then goes on: '+[a,b,c]);
   // the rounds to name and the document rounds are in the checklist count, never in the blocks to drop
-  const wk=L.weekScore(new Date(2026,11,13,23,59),st,{'2026-12-10':['work2.2.done','work1.sim']},{});
-  ok(wk.items.done===2&&!Object.keys(wk.blocks).some(k=>/^Round|^Study document/.test(k))&&wk.blocks[L.PRAZOS].join()==='4,5','a ticked round counts as a ticked item; only the prazos round is among the blocks: '+JSON.stringify(wk.blocks[L.PRAZOS]));
+  const wk=L.weekScore(new Date(2026,11,13,23,59),st,{'2026-12-10':['study.2.done']},{}),wk0=L.weekScore(new Date(2026,11,13,23,59),st,{},{});
+  ok(wk.items.done===1&&wk.items.all===wk0.items.all&&!Object.keys(wk.blocks).some(k=>/^Work round|^Study document/.test(k))&&wk.blocks.Work===undefined,'the work rounds add nothing to tick and are not among the blocks one could drop; a ticked document round counts as a ticked item: '+Object.keys(wk.blocks).join(', '));
 }
 
-console.log('the names of the rounds');
+console.log('an urgent week');
 {
+  // In an urgent week some rounds carry an item (the phone in the drawer, "write down what's left").
+  // They are ticked and counted as items, but a round is still not a block one could drop from the plan.
+  const st=base();st.urgent={from:'2026-12-07',until:'2026-12-13'};
+  const w=L.weekScore(new Date(2026,11,13,23,59),st,{'2026-12-10':['uwork1.phone']},{});
+  ok(w.items.done===1&&!Object.keys(w.blocks).some(k=>/^Work/.test(k)),'the rounds of an urgent week are not among the blocks to drop: '+Object.keys(w.blocks).join(', '));
+}
+
+console.log('no names');
+{
+  // Version 48 let the user name each round (settings.rounds). That is gone: whatever is still stored changes nothing.
   const st=base(),B0=plan(thu,st);
-  st.rounds={'2026-12-10':{'work2.2':'  IC 00891.001.078/2021:  despacho\n de diligências ','work1':'not for the prazos round','nope':'x','work2.9':'no such round','work2.3':'','work2.4':'x'.repeat(200),'work2.5':'a|b'}};
-  const B=plan(thu,st),r=get(B,'work2.2');
-  ok(r.title==='IC 00891.001.078/2021: despacho de diligências'&&r.name===r.title&&r.ask&&/^Round 4\. Break at 14:50\.$/.test(r.detail),'a named round carries its name as its title (spaces tidied): '+r.title+' / '+r.detail);
-  ok(get(B,'work1').title===L.PRAZOS&&get(B,'work2.3').title==='Round 5: name it'&&get(B,'work2.4').title.length===80&&get(B,'work2.5').title==='a b','the prazos round takes no name, an empty name is no name, a long one is cut at 80, a "|" never reaches the title');
-  ok(times(B)===times(B0)&&B.map(b=>b.items.map(i=>i.id).join()).join(';')===B0.map(b=>b.items.map(i=>i.id).join()).join(';'),'a name changes no time and no checklist');
-  ok(times(plan(L.addDays(thu,1),st))===times(plan(L.addDays(thu,1),base()))&&plan(L.addDays(thu,1),st).every(b=>!b.name),'and it stays on its day');
-  ok(JSON.stringify(L.roundNames({rounds:{d:null,e:[1],f:{a:5,b:' ok '}}},'f'))==='{"b":"ok"}'&&JSON.stringify(L.roundNames({rounds:{d:null}},'d'))==='{}'&&JSON.stringify(L.roundNames(null,'d'))==='{}','damaged names are ignored');
+  st.rounds={'2026-12-10':{'work2.2':'IC 00891.001.078/2021: despacho','work1':'x'}};
+  const B=plan(thu,st);
+  ok(JSON.stringify(B)===JSON.stringify(B0)&&L.dayContext(thu,st).rounds===undefined,'names kept from version 48 change nothing in the plan');
 }
 
 console.log('the places');
@@ -98,7 +105,7 @@ console.log('the places');
 }
 
 console.log('two years of days');
-let days=0,rounds=0,longest=0,over60=0,named=0;
+let days=0,rounds=0,longest=0,over60=0,moved=0;
 let seed=48;const rnd=()=>{seed=(seed+0x6D2B79F5)|0;let t=Math.imul(seed^(seed>>>15),1|seed);t=(t+Math.imul(t^(t>>>7),61|t))^t;return ((t^(t>>>14))>>>0)/4294967296;};
 const marks={'2026-11-25':'sick','2026-12-02':'off','2026-12-09':'sick','2027-01-13':'off'};
 const FREE={people:1,sleep:1,event:1,body:1};
@@ -124,20 +131,18 @@ for(const office of [[],[3],[1,3,5]]) for(const lv of [0,10,25,45,60]) for(const
       } else ok(len<80||FREE[b.cat]||c.sick,`${tag}: ${b.key} (${b.cat}) is ${len} min and is not free time`);
       if(b.breakAt!=null) ok(b.group&&b.breakAt>b.start&&b.breakAt<b.end&&len>=R.rest,`${tag}: break of ${b.key}`);
       if(b.cat==='work'){
-        if(b.title===L.PRAZOS) ok(k==='work1'&&!b.ask&&!b.nostat,`${tag}: the prazos round is ${b.key}`);
-        else ok(b.ask&&b.nostat&&b.round>0&&(events?true:b.items.some(x=>x.id===b.key+'.done')),`${tag}: work round ${b.key} does not ask for a name`);
-      } else ok(!b.ask&&b.round==null,`${tag}: ${b.key} asks for a round name`);
+        ok(b.title==='Work round '+b.round&&b.round>0&&b.nostat&&b.ask===undefined&&b.name===undefined&&!b.items.some(x=>/\.done$/.test(x.id)),`${tag}: work round ${b.key} is not a plain round (${b.title})`);
+      } else ok(b.round==null,`${tag}: ${b.key} has a round number`);
     });
     // the plan stays on its 5-minute grid (an event or a wake ladder may be set to any minute; nothing else is)
     if(!events) ok(B.every(b=>b.start%5===0&&b.end%5===0),`${tag}: a block off the 5-minute grid: ${B.filter(b=>b.start%5||b.end%5).map(b=>b.key+' '+H(b.start)+'-'+H(b.end))}`);
     // the rounds of a day are numbered in order; without an event, from 1 with none missing
     const nums=B.filter(b=>b.cat==='work'&&!/~$/.test(b.key)).map(b=>b.round);
     ok(nums.every((n,j)=>j===0||n>nums[j-1])&&(events||nums.every((n,j)=>n===j+1)),`${tag}: rounds numbered ${nums}`);
-    ok(B.filter(b=>b.title===L.PRAZOS&&!/~$/.test(b.key)).length<=1&&B.filter(b=>b.title==='Anki: true or false cards'&&!/~$/.test(b.key)).length<=1,`${tag}: the prazos or the cards come twice`);
+    ok(B.filter(b=>b.title==='Anki: true or false cards'&&!/~$/.test(b.key)).length<=1,`${tag}: the cards come twice`);
     if(!events){
-      // the prazos open the working day of every weekday that is worked
-      const w1=B.filter(b=>b.key==='work1')[0];
-      ok(!!w1===(c.weekday&&!c.off&&!c.sick)&&(!w1||w1.title===L.PRAZOS),`${tag}: the prazos round is ${w1?'there':'missing'}`);
+      // on an ordinary day work has nothing to tick, as before the rounds (an urgent day keeps its few items)
+      if(!c.urgent) ok(B.filter(b=>b.cat==='work').every(b=>b.items.every(x=>/^snack/.test(x.id))),`${tag}: a work round has something to tick`);
       // inside a stretch: rounds of an hour with their break, then a last one with none
       S.filter(b=>b.group).forEach(s=>{
         const rs=B.filter(b=>b.group===s.key&&b.start>=s.start&&b.end<=s.end),len=s.end-s.start;
@@ -155,18 +160,18 @@ for(const office of [[],[3],[1,3,5]]) for(const lv of [0,10,25,45,60]) for(const
     // the stretches hold exactly the time of their rounds
     const sum=X=>X.filter(b=>b.group).reduce((a,b)=>a+b.end-b.start,0);
     ok(sum(S)===sum(B)&&S.length<=B.length&&L.stretches(S).length===S.length,`${tag}: stretches lose or add time`);
-    // a name or a place given to any round never moves anything
+    // a place given to any round never moves anything
     if(i%5===0){
-      const ws=B.filter(b=>b.ask);
+      const ws=B.filter(b=>b.cat==='work');
       if(ws.length){
-        const w=ws[Math.floor(rnd()*ws.length)],st2=Object.assign({},st,{rounds:{[key]:{[w.key.replace(/~+$/,'')]:'PP 01542.000.794/2026: prorrogação'}},where:{[key]:[[w.start,'Coffee shop']]}});
+        const w=ws[Math.floor(rnd()*ws.length)],st2=Object.assign({},st,{where:{[key]:[[w.start,'Coffee shop']]}});
         const B2=L.dayBlocks(L.dayContext(d,st2)),w2=B2.filter(b=>b.key===w.key)[0];
-        named++;
-        ok(times(B2)===times(B)&&w2.title==='PP 01542.000.794/2026: prorrogação'&&w2.place==='Coffee shop'&&B2.filter(b=>b.title===w2.title).length===B2.filter(b=>b.key.replace(/~+$/,'')===w.key.replace(/~+$/,'')).length,`${tag}: naming ${w.key} changed the day`);
+        moved++;
+        ok(times(B2)===times(B)&&w2.title===w.title&&w2.place==='Coffee shop',`${tag}: a place for ${w.key} changed the day`);
       }
     }
   }
 }
-console.log(`${days} days, ${rounds} rounds (${over60} longer than an hour, the longest ${longest} min), ${named} named, ${checks} checks, ${fails} fails`);
+console.log(`${days} days, ${rounds} rounds (${over60} longer than an hour, the longest ${longest} min), ${moved} given another place, ${checks} checks, ${fails} fails`);
 for(const m of seen.values()) console.log('  FAIL',m);
 process.exitCode=fails?1:0;

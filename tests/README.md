@@ -7,16 +7,16 @@ These are the checks run before each release. Nothing here ships in the app.
   one-off events on every day, every kind of day at the extremes of the tuning panel, and the hours handed to Curfew
   (the phone blocker) for two years of days with random marks, events, tuning and timer ends.
 - `chunks.test.js`: the rounds, from the same logic: on fixed days and over two years of days (with timer ends,
-  tuned values and random events), the size of every round, the breaks, the numbering, what each round asks for, the
-  places, and that a name or a place given by the user never moves a block.
+  tuned values and random events), the size of every round, the breaks, the numbering, that a work round is a plain
+  division with nothing to tick, the places, and that a place given by the user never moves a block.
 - `sync.test.js`: the rules of the phone and PC sharing, from the same logic: what is shared and what stays on a
   device, what a change writes, which of two versions wins, the shared file, and 300 random histories of changes on
   three devices whose clocks disagree, checked against the winner of every unit worked out a second way.
 - `ui/`: the app in a headless browser, with a clock the test moves and the Android plugins mocked
   (the timer scenario, the live notification's plan, the Done button, the backup, the Plan tab and its week score,
   one-off events, the still-up check, the tuning panel, desk mode, the weekly history, the open buttons, the week's city on the focus page,
-  the hours handed to Curfew, the gym as a day-by-day pick on office days, and the rounds: naming one, its place,
-  its break, its alerts and the Places settings).
+  the hours handed to Curfew, the gym as a day-by-day pick on office days, and the rounds: a plain round with its
+  place, its break, its alerts, and the Places settings).
   `ui/sync.js` runs a simulated phone and a simulated PC against `ui/github.js`, a stand-in for GitHub's file API
   (it answers the way the real API answered read-only calls on 7 Dec 2026, and the way its documentation describes
   uploads): connecting, changes in both directions, two uploads at once, no connection, a PC that slept through the

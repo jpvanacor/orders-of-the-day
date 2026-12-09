@@ -72,7 +72,7 @@ const last=async p=>{const l=await sent(p);return read(l[l.length-1]);};
   await p.click('#tab-day');await p.waitForTimeout(500);
   const rail=await p.$$eval('#rail .stop',x=>x.map(e=>e.querySelector('.t').textContent+' '+e.querySelector('.ttl').textContent));
   // (the afternoon's work is rounds: the block after the last one starts where work ends)
-  const end=(rail[rail.map(x=>/^1\d:\d\d Round \d/.test(x)).lastIndexOf(true)+1]||'').slice(0,5);
+  const end=(rail[rail.map(x=>/^1\d:\d\d Work round \d/.test(x)).lastIndexOf(true)+1]||'').slice(0,5);
   ok((await sent(p)).length>before&&/^\d\d:\d\d$/.test(end)&&end!=='19:00'&&day(R.W,'Tue')==='10:00-11:50 | 13:00-'+end,'the timer started: work now ends with it, at '+end+': '+day(R.W,'Tue'));
   ok(day(R.W,'Wed')==='10:00-11:50 | 13:00-19:00','tomorrow keeps the usual end');
 

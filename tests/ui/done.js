@@ -21,7 +21,7 @@ const T=s=>new Date(s).getTime();
   const find=(B,ref)=>B.filter(x=>x[8]===ref)[0];
   ok(B.every(x=>x.length===9&&/^\d{4}-\d\d-\d\d\/[a-z0-9]+(\.\d+)?$/.test(x[8])),'every block carries its name ('+B[0][8]+', ...)');
   ok(find(B,'2026-12-01/study')[4]==='a','Study offers Done: flags "'+find(B,'2026-12-01/study')[4]+'"');
-  ok(find(B,'2026-12-01/work1')[4]==='a'&&find(B,'2026-12-01/work2.3')[4]==='a','the rounds of work offer Done: the prazos round (SIM and eproc to tick) and a round to name (Round done)');
+  ok(find(B,'2026-12-01/work1')[4]===''&&find(B,'2026-12-01/work2.3')[4]==='','a round of work has nothing to tick, so it offers no Done');
   ok(find(B,'2026-12-01/people')[4]==='','Time with people (no checklist) offers none');
   ok(find(B,'2026-12-01/wind')[4]==='a'&&find(B,'2026-12-01/bed')[4]==='q'&&find(B,'2026-12-01/sleep')[4]==='qh','Wind down offers Done; Read in bed and Sleep keep their flags');
   const calls0=await p.evaluate(()=>window.__live.length);

@@ -176,8 +176,8 @@ ok(s2.train.plan===3&&s2.train.done===2,'and with the gym picked for that Wednes
   // The rounds on the document are not blocks one could drop from the plan, so they are not in this count.
   ok(w.blocks.Anki&&w.blocks.Anki[1]===7&&w.blocks.Anki[0]===5,'a full week has 7 card blocks, 5 skipped when 2 were ticked: '+JSON.stringify(w.blocks.Anki));
   ok(w.blocks.Study&&w.blocks.Study[1]===4&&w.blocks.Study[0]===4,'and 4 evening study blocks, none ticked: '+JSON.stringify(w.blocks.Study));
-  ok(!Object.keys(w.blocks).some(k=>/^(Round|Study document)/.test(k)),'rounds are not counted as blocks to drop: '+Object.keys(w.blocks));
-  ok(w.blocks["Today's prazos in SIM and eproc"]&&w.blocks["Today's prazos in SIM and eproc"][1]===5,'the prazos round is counted, once per workday: '+JSON.stringify(w.blocks["Today's prazos in SIM and eproc"]));
+  ok(!Object.keys(w.blocks).some(k=>/^(Work round|Study document)/.test(k))&&w.blocks.Work===undefined,'rounds are not counted as blocks to drop: '+Object.keys(w.blocks));
+  ok(!Object.keys(w.blocks).some(k=>/prazos/i.test(k)),'no round has a task of its own to count: '+Object.keys(w.blocks));
   ok(w.blocks['Wake up'][1]===7&&w.blocks['Wake up'][0]===6&&w.blocks.Work===undefined,'wake-ups 6 of 7 skipped: '+JSON.stringify(w.blocks['Wake up']));
   ok(w.skipped.length===3&&w.skipped.every(x=>w.blocks[x[0]][0]===x[1]),'the top three come from the same counts');
   // flags: 3 of the last 4 weeks, planned twice or more, skipped at least half the time
