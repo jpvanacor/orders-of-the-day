@@ -36,7 +36,7 @@ const rail=p=>p.$$eval('#rail .stop',l=>l.map(x=>x.querySelector('.t').textConte
   ok(hm(wk[0])==='Wed 06:45'&&hm(wk[1])==='Thu 06:45','a longer gym moves no alarm: '+wk.map(hm).join(', '));
   await p.click('#tab-day');await p.click('#dayChips .chip:nth-child(4)');await p.waitForTimeout(500);
   let rl=await rail(p);
-  ok(rl.includes('07:25 Gym 1h30')&&rl.includes('08:55 Shower and snack 15m')&&rl.includes('09:10 Study 50m'),'Thursday in the Day tab: '+rl.slice(2,5).join(' > '));
+  ok(rl.includes('07:25 Gym 1h30')&&rl.includes('08:55 Shower and snack 15m')&&rl.includes('09:10 Anki: true or false cards 20m')&&rl.includes('09:30 Study document, topic by topic 30m'),'Thursday in the Day tab: '+rl.slice(2,6).join(' > '));
   // the wake goal
   await p.click('#tab-plan');await p.waitForTimeout(300);
   await press(p,'wake',-1,6);
@@ -56,7 +56,7 @@ const rail=p=>p.$$eval('#rail .stop',l=>l.map(x=>x.querySelector('.t').textConte
   ok(/prep=60 min/.test(await vals(p))&&(await p.$eval('#tuneRows .tune-v[data-tune="prep"] .sbtn:last-child',e=>e.disabled)),'the prep stops at 60 min');
   await p.click('#tab-day');await p.click('#dayChips .chip:nth-child(7)');await p.waitForTimeout(500);
   rl=await rail(p);
-  ok(rl.some(x=>/^17:30 Prep tomorrow's study 1h$/.test(x))&&rl.some(x=>/^16:00 Weekly reset 1h30$/.test(x)),'Sunday: weekly reset 16:00, prep 17:30 for an hour: '+rl.filter(x=>/Weekly|Prep/.test(x)).join(' > '));
+  ok(rl.some(x=>/^17:30 Prep tomorrow's study 1h$/.test(x))&&rl.some(x=>/^16:00 Cook for the week 1h$/.test(x))&&rl.some(x=>/^17:00 Weekly review 30m$/.test(x)),'Sunday: cooking 16:00, the weekly review 17:00, prep 17:30 for an hour: '+rl.filter(x=>/Weekly|Prep/.test(x)).join(' > '));
   await p.screenshot({path:OUT+'/t-day.png'});
   // survives a restart, then back to the usual
   await p.reload();await p.waitForTimeout(1800);

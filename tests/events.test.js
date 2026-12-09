@@ -16,18 +16,33 @@ const get=(B,k)=>B.filter(b=>b.key===k)[0];
 {
   const B0=plan([]);
   ok(!B0.some(b=>b.cat==='event')&&get(B0,'work2').start===T('13:00'),'no events, the usual plan: '+show(B0));
-  // the dentist in the middle of the afternoon's work
-  let B=plan([['15:00','16:00','Dentist']]);
-  let ev=get(B,'evx0'),w=get(B,'work2'),w2=get(B,'work2~');
+  // the afternoon's work is six rounds of an hour: 13:00 (work2), 14:00 (work2.2) ... 18:00 (work2.6)
+  ok(B0.filter(b=>b.group==='work2').map(b=>b.key+' '+H(b.start)).join()==='work2 13:00,work2.2 14:00,work2.3 15:00,work2.4 16:00,work2.5 17:00,work2.6 18:00','the afternoon is six rounds: '+show(B0.filter(b=>b.group==='work2')));
+  // the dentist takes exactly the 15:00 round: the round is gone, the ones around it are as they were
+  let B=plan([['15:00','16:00','Dentist']]),S=L.stretches(B);
+  let ev=get(B,'evx0'),w=get(S,'work2'),w2=get(S,'work2~');
   ok(ev&&ev.start===T('15:00')&&ev.end===T('16:00')&&ev.cat==='event'&&ev.title==='Dentist'&&ev.items.length===0,'the event is a block of its own: '+show(B));
-  ok(w&&w.end===T('15:00')&&/Stops at 15:00 for Dentist\.$/.test(w.detail),'work stops at 15:00 and says why: '+(w&&w.detail));
-  ok(w2&&w2.start===T('16:00')&&w2.end===get(B0,'work2').end&&w2.title===w.title&&w2.cat==='work'&&/^Back to it after Dentist\.$/.test(w2.detail),'and continues at 16:00: '+show(B));
-  ok(w2.items.map(i=>i.id).join()==='snack.pm'&&w2.items[0].at===T('16:00')&&/^16:00 snack/.test(w2.items[0].text),'the 16:00 snack lands in the part after the event');
+  ok(!get(B,'work2.3')&&!get(B,'work2.3~')&&get(B,'work2.2').end===T('15:00')&&get(B,'work2.2').breakAt===T('14:50')&&!/Dentist/.test(get(B,'work2.2').detail)&&get(B,'work2.4').start===T('16:00')&&!/Dentist/.test(get(B,'work2.4').detail),'the 15:00 round is gone and its neighbors are untouched: '+show(B.filter(b=>/work2|ev/.test(b.key))));
+  ok(w&&w.start===T('13:00')&&w.end===T('15:00')&&w2&&w2.start===T('16:00')&&w2.end===T('19:00')&&w2.cat==='work','as stretches: work until 15:00, and again from 16:00: '+show(S));
+  ok(get(B,'work2.4').items.map(i=>i.id).join()==='work2.4.done,snack.pm'&&get(B,'work2.4').items[1].at===T('16:00')&&/^16:00 snack/.test(get(B,'work2.4').items[1].text),'the 16:00 snack lands in the round after the event');
   ok(/^Not part of the routine\. The plan picks up at 16:00\.$/.test(ev.detail),'the event says when the plan picks up');
+  // an event inside one round cuts that round in two: both parts keep what the round is, and say why
+  B=plan([['15:15','15:35','Call']],Object.assign(base(),{rounds:{'2026-12-01':{'work2.3':'IC 123: despacho'}}}));
+  let h=get(B,'work2.3'),t2=get(B,'work2.3~');
+  ok(h&&h.start===T('15:00')&&h.end===T('15:15')&&h.title==='IC 123: despacho'&&/Stops at 15:15 for Call\.$/.test(h.detail)&&h.breakAt==null&&!/Break at/.test(h.detail),'the round stops at 15:15, says why, and has no break left: '+(h&&h.detail));
+  ok(t2&&t2.start===T('15:35')&&t2.end===T('16:00')&&t2.title==='IC 123: despacho'&&t2.cat==='work'&&t2.group==='work2'&&t2.round===h.round&&t2.ask&&t2.name==='IC 123: despacho'&&t2.place===h.place&&/^Back to it after Call\.$/.test(t2.detail)&&t2.breakAt==null,'and continues at 15:35 as the same round, too short for a break: '+JSON.stringify(t2));
+  // a round cut at its start keeps its break when 40 minutes or more are left, and loses it under that
+  B=plan([['14:00','14:20','Call']]);
+  ok(get(B,'work2.2').start===T('14:20')&&get(B,'work2.2').breakAt===T('14:50')&&/Starts at 14:20, after Call\. Break at 14:50\.$/.test(get(B,'work2.2').detail),'40 minutes left: the break stays, said last: '+get(B,'work2.2').detail);
+  B=plan([['14:00','14:25','Call']]);
+  ok(get(B,'work2.2').start===T('14:25')&&get(B,'work2.2').breakAt==null&&!/Break at/.test(get(B,'work2.2').detail),'35 minutes left: no break: '+get(B,'work2.2').detail);
+  // an event over a break takes it
+  B=plan([['13:45','14:00','Call']]);
+  ok(get(B,'work2').end===T('13:45')&&get(B,'work2').breakAt==null&&!/Break at/.test(get(B,'work2').detail),'an event over the break of a round takes the break: '+get(B,'work2').detail);
   // a snack inside the event waits for its end
   B=plan([['15:30','16:30','Dentist']]);
   const sn=B.flatMap(b=>b.items.map(i=>[b.key,i])).filter(x=>x[1].id==='snack.pm')[0];
-  ok(sn&&sn[0]==='work2~'&&sn[1].at===T('16:30')&&/^16:30 snack: /.test(sn[1].text),'a snack inside the event moves to its end: '+(sn&&sn[1].text));
+  ok(sn&&sn[0]==='work2.4'&&sn[1].at===T('16:30')&&/^16:30 snack: /.test(sn[1].text),'a snack inside the event moves to its end: '+(sn&&sn[1].text));
   // ...but not more than two hours
   B=plan([['15:30','18:30','Family']]);
   ok(!B.some(b=>b.items.some(i=>i.id==='snack.pm'))&&B.some(b=>b.items.some(i=>i.id==='snack.eve')),'a snack that would wait more than 2 hours is dropped, the others stay');
@@ -51,7 +66,9 @@ const get=(B,k)=>B.filter(b=>b.key===k)[0];
   ok(!B.some(b=>b.cat==='event')&&show(B)===show(B0),'an event that starts after bedtime is left out');
   // two events; one overlapping an earlier one is left out
   B=plan([['14:00','14:30','Call'],['16:30','17:00','Bank'],['16:45','17:30','Clash']]);
-  ok(B.filter(b=>b.cat==='event').map(b=>b.title).join()==='Call,Bank'&&get(B,'work2~')&&get(B,'work2~~')&&get(B,'work2~~').start===T('17:00'),'two events cut work in three, a third that overlaps is left out: '+show(B.filter(b=>/work2|ev/.test(b.key))));
+  S=L.stretches(B);
+  ok(B.filter(b=>b.cat==='event').map(b=>b.title).join()==='Call,Bank'&&get(S,'work2').end===T('14:00')&&get(S,'work2~').start===T('14:30')&&get(S,'work2~').end===T('16:30')&&get(S,'work2~~')&&get(S,'work2~~').start===T('17:00'),'two events cut work in three, a third that overlaps is left out: '+show(S.filter(b=>/work2|ev/.test(b.key))));
+  ok(get(B,'work2.2').start===T('14:30')&&get(B,'work2.4').end===T('16:30')&&get(B,'work2.5').start===T('17:00'),'the rounds around them start and stop at the events: '+show(B.filter(b=>/work2|ev/.test(b.key))));
   // leftovers under 10 minutes join a neighbor: lunch 12:00-13:00, event 12:05-12:55
   B=plan([['12:05','12:55','Bank']]);
   ok(!get(B,'lunch')&&!get(B,'lunch~')&&get(B,'evx0').start===T('12:05')&&get(B,'work2').start===T('12:55')&&B[B.indexOf(get(B,'evx0'))-1].end===T('12:05'),'5-minute leftovers join the blocks around: '+show(B.slice(B.indexOf(get(B,'evx0'))-1,B.indexOf(get(B,'evx0'))+2)));
@@ -103,6 +120,9 @@ for(const office of [[],[3],[1,3,5]]){
         ok(b.key==='sleep'?b.end===b.start:b.end>b.start,`${tag}: block ${b.key} has no length`);
         if(j>0) ok(B[j-1].end===b.start,`${tag}: gap or overlap before ${b.key}`);
         b.items.forEach(it=>{if(typeof it.at==='number') ok(it.at>=b.start&&it.at<b.end,`${tag}: ${it.id} at ${H(it.at)} is outside ${b.key}`);});
+        // a break is inside its round, 10 minutes before a full hour of it ends, and the round says so; no round says it without one
+        if(b.breakAt!=null) ok(b.breakAt>b.start&&b.breakAt<b.end&&b.end-b.start>=40&&b.detail.endsWith(' Break at '+H(b.breakAt)+'.'),`${tag}: the break of ${b.key} at ${H(b.breakAt)} is wrong (${H(b.start)}-${H(b.end)}: ${b.detail})`);
+        else ok(!/Break at/.test(b.detail),`${tag}: ${b.key} speaks of a break it does not have`);
       }
       const sl=B[B.length-1],sl0=B0[B0.length-1];
       ok(sl.key==='sleep'&&sl.start>=sl0.start-9&&sl.start<=1439,`${tag}: sleep starts ${H(sl.start)}, was ${H(sl0.start)}`);

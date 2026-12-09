@@ -115,6 +115,17 @@ const phoneSeed={settings:{ladder:{level:20,prev:20,from:'',wins:1,last:'2026-12
   ok(await until(async()=>(await get(phone,'ood.checks.v1'))['2026-12-07'].includes(item),6000),'the phone has it as soon as Orders comes to the front there');
   await phone.click('#tab-now');await phone.waitForTimeout(200);
   ok(await phone.$eval('#nowCard input[data-item="'+item+'"]',e=>e.checked),'and shows it ticked, without a reload');
+  // a round of work named on the PC, ahead of time (the 11:00 one), and the place of the day: both reach the phone
+  const pb=gh.puts;
+  await pc.click('#tab-day');await pc.waitForTimeout(300);
+  const li2=pc.locator('#rail li.stop',{hasText:'Round 2: name it'});
+  await li2.locator('summary').click();await li2.locator('input.roundin').fill('IC 5: despacho de diligências');await li2.locator('.roundform button').click();
+  await pc.click('#tab-now');await pc.waitForTimeout(200);
+  await pc.selectOption('#nowPlace','Coffee shop');
+  ok(await until(()=>gh.puts>pb&&!!gh.data().units['s/rounds']&&!!gh.data().units['s/where'],9000),'a round named on the PC and "somewhere else today" are uploaded');
+  await phone.evaluate(()=>document.dispatchEvent(new Event('visibilitychange')));
+  ok(await until(async()=>{const s=await get(phone,'ood.settings.v1');return !!(s.rounds&&s.rounds['2026-12-07']&&s.rounds['2026-12-07']['work1.2']==='IC 5: despacho de diligências'&&s.where&&s.where['2026-12-07']);},6000),'the phone has both');
+  ok((await phone.$eval('#nextTitle',e=>e.textContent))==='IC 5: despacho de diligências'&&(await phone.$eval('#nowWhere',e=>e.textContent))==='Coffee shop','and shows them without a reload: next is the round by its name, and this round is at the coffee shop');
   // each ticks something else before either has exchanged
   await phone.evaluate(()=>{const e=document.querySelector('#earlierToggle');if(e&&e.getAttribute('aria-expanded')!=='true') e.click();});await phone.waitForTimeout(300);
   const a1=await phone.$eval('#earlierList input[type=checkbox]',e=>e.getAttribute('data-item')+'|'+e.getAttribute('data-day'));
@@ -420,7 +431,7 @@ const phoneSeed={settings:{ladder:{level:20,prev:20,from:'',wins:1,last:'2026-12
   ok((await d.evaluate(()=>window.__asked))===1&&/^On\. Keep this window open/.test(await d.$eval('#deskAlertStatus',e=>e.textContent))&&!(await hidden(d,'#deskAlertTest')),'turning it on asks the browser for permission: '+await d.$eval('#deskAlertStatus',e=>e.textContent));
   ok((await d.evaluate(()=>window.__workers))===1,'a worker keeps the seconds going when the window cannot be seen');
   await d.waitForTimeout(1200);
-  ok(/^1:4\d:\d\d · Work$/.test(await d.title()),'the title shows the time left in the current order: "'+await d.title()+'"');
+  ok(/^5\d:\d\d · Today's prazos in SIM and eproc$/.test(await d.title()),'the title shows the time left in the current order: "'+await d.title()+'"');
   await d.click('#deskAlertTest');await d.waitForTimeout(200);
   let notes=await d.evaluate(()=>window.__notes.slice());
   ok(notes.length===1&&notes[0].title==='Orders'&&/Test/.test(notes[0].body),'Send a test shows one, even with the window in front');
@@ -438,6 +449,20 @@ const phoneSeed={settings:{ladder:{level:20,prev:20,from:'',wins:1,last:'2026-12
   await d.evaluate(t=>window.__setNow(t),'2026-12-07T13:01:00-03:00');await d.waitForTimeout(1500);
   await d.evaluate(()=>{window.__notes.length=0;});
   await d.click('#tab-now');await d.waitForTimeout(200);
+  await press(d,'#focusGo');await d.waitForTimeout(600);
+  await d.evaluate(()=>{if(location.hash==='#focus') history.back();});await d.waitForTimeout(400);
+  // in a round of work (13:00-14:00, break at 13:50) a focus session is one stretch, up to the round's break
+  const fr=await get(d,'ood.focus.v1');
+  ok(fr&&fr.n===1&&new Date(fr.phaseEnd).toTimeString().slice(0,5)==='13:50'&&/· Focus 1 of 1$/.test(await d.title()),'in a round, one focus session up to its break at 13:50: "'+await d.title()+'"');
+  await d.evaluate(t=>window.__setNow(t),'2026-12-07T13:49:57-03:00');await d.waitForTimeout(5200);
+  notes=await d.evaluate(()=>window.__notes.slice());
+  ok(notes.length===1&&notes[0].title==='Break: 10 minutes'&&notes[0].body==='Stand up, drink water, leave the table. At 14:00: Round 4: name it.'&&notes[0].tag==='orders-break'&&/^9:5\d · Break$/.test(await d.title()),'the round\'s break is said once, not twice (the focus session ending there stays quiet): '+JSON.stringify(notes.map(n=>n.title))+', title "'+await d.title()+'"');
+  await d.evaluate(t=>window.__setNow(t),'2026-12-07T13:59:57-03:00');await d.waitForTimeout(5200);
+  notes=await d.evaluate(()=>window.__notes.slice());
+  ok(notes.length===2&&notes[1].title==='Round 4: name it'&&/^14:00–15:00 · Living room table · Which expediente/.test(notes[1].body)&&notes[1].tag==='orders-block','and the next round says its hour, its place and its question: "'+(notes[1]&&notes[1].body)+'"');
+  // the last round of the day (18:00-19:00) has no break of its own: there a focus round splits in two, with its own break
+  await d.evaluate(t=>window.__setNow(t),'2026-12-07T18:00:30-03:00');await d.waitForTimeout(1500);
+  await d.evaluate(()=>{window.__notes.length=0;});
   await press(d,'#focusGo');await d.waitForTimeout(600);
   await d.evaluate(()=>{if(location.hash==='#focus') history.back();});await d.waitForTimeout(400);
   const fo=await get(d,'ood.focus.v1');

@@ -28,7 +28,7 @@ module.exports=async function(ctx,at,opts){
         getPending:async()=>({notifications:[]}),cancel:async()=>{},schedule:async o=>{window.__sched=o.notifications;return {notifications:[]};},addListener:async()=>({remove(){}})},
       WakeAlarm:{setSchedule:async o=>{window.__wake=o;return Object.assign({},st,window.__st||{},{next:o.times[0]||0});},status:async()=>Object.assign({},st,window.__st||{}),
         confirmUp:async()=>{window.__confirmed=(window.__confirmed||0)+1;if(window.__st) window.__st.checkState='';return Object.assign({},st,window.__st||{});},setWorkAlarm:async o=>{window.__work.push(o.at);return st;},test:async()=>st,requestCamera:async()=>st,openSettings:async()=>{}},
-      Screen:{keepOn:async o=>{(window.__screen=window.__screen||[]).push(!!o.on);return {on:o.on};}},OrdersWidget:{update:async()=>({})}};
+      Screen:{keepOn:async o=>{(window.__screen=window.__screen||[]).push(!!o.on);return {on:o.on};}},OrdersWidget:{update:async o=>{window.__widget=o.blocks;return {};}}};
     if(opts.live!==false) plugins.OrdersLive={setPlan:async o=>{if(opts.liveFails) throw new Error('boom');window.__live.push(o);return {shown:!!o.enabled,exact:true,notifications:true};},test:async()=>{window.__liveTests=(window.__liveTests||0)+1;return {shown:!opts.liveHidden};},
       takeDone:async()=>({items:window.__pendingDone.splice(0)}),addListener:(ev,cb)=>{window.__liveListeners.push(cb);return Promise.resolve({remove(){}});}};
     window.__pendingDone=(opts.pendingDone||[]).slice();window.__liveListeners=[];

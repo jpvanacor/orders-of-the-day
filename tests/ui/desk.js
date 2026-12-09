@@ -21,7 +21,7 @@ const fits=p=>p.evaluate(()=>{const box=document.getElementById('deskIn').getBou
   ok(!(await p.evaluate(()=>(window.__screen||[]).includes(true))),'the screen is not kept on (the setting is off)');
   await p.click('#deskBtn');await p.waitForTimeout(400);
   let d=await desk(p);
-  ok(d&&d.cat==='Work'&&d.title==='Work'&&/^1:29:5\d$/.test(d.left)&&d.range==='10:00–11:50'&&d.clock==='10:20'&&d.next==='Next 11:50 Defrost lunch'&&d.c==='#AEB8C4','it shows the order, the countdown and what comes next: '+JSON.stringify(d));
+  ok(d&&d.cat==='Work · Round 1 · Living room table'&&d.title==="Today's prazos in SIM and eproc"&&/^39:5\d$/.test(d.left)&&d.range==='10:00–11:00'&&d.clock==='10:20'&&d.next==='Next 11:00 Round 2: name it'&&d.c==='#AEB8C4','it shows the order, the countdown and what comes next: '+JSON.stringify(d));
   let f=await fits(p);
   ok(f.in&&f.line&&f.bg==='rgb(0, 0, 0)'&&f.h>=70,'black, and it fits a 412 px phone with digits '+f.h+' px tall');
   ok((await p.evaluate(()=>location.hash))==='#desk'&&(await p.evaluate(()=>window.__screen[window.__screen.length-1]))===true,'the screen is kept on while it is open');

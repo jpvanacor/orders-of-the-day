@@ -98,6 +98,22 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .eyebrow{font:700 .74rem/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase}
 .sign h1{margin:0;font:800 clamp(2.5rem,12vw,3.5rem)/.92 var(--font-display);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance;overflow-wrap:anywhere;perspective:700px}
 .sign p{margin:0;font-size:1.05rem;line-height:1.35}
+.sign h1.long{font-size:clamp(1.5rem,6.6vw,2.15rem);line-height:1.04;text-transform:none;letter-spacing:0}
+.sign .where{font:700 .78rem/1.25 var(--font-body);letter-spacing:.1em;text-transform:uppercase}
+.sign .where[hidden]{display:none}
+.now.on-break .eyebrow::after{content:" · Break"}
+.roundform{display:grid;gap:.45rem;margin:0}
+#nowRound{border-top:1px solid var(--line);padding:.85rem 1.1rem .9rem}
+#nowRound[hidden]{display:none}
+.roundform label{font:700 .7rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.roundrow{display:flex;gap:.5rem;align-items:stretch}
+.roundrow input{flex:1;min-width:0;font:500 1rem/1.2 var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:.6rem}
+.roundrow input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.roundrow .switch{flex:none}
+.stop .roundform{margin:.6rem 1.1rem .3rem 0}
+.pickrow.nowplace{border-top:1px solid var(--line);margin:0;padding:.7rem 1.1rem .8rem}
+.nowplace select{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:.45rem .5rem;min-width:0;max-width:100%}
+.stop .at{color:var(--ink);font-weight:600}
 .w{white-space:nowrap}
 .ch{display:inline-block;transform-origin:50% 55%;backface-visibility:hidden;animation:flap .55s cubic-bezier(.3,1.35,.5,1) both;animation-delay:calc(var(--i)*32ms + 140ms)}
 @keyframes flap{from{transform:rotateX(-100deg);opacity:0}to{transform:none;opacity:1}}
@@ -420,6 +436,7 @@ details .checks{margin-top:.3rem}
           <span class="eyebrow" id="nowCat">Work</span>
           <h1 id="nowTitle">Work</h1>
           <p id="nowDetail">From home.</p>
+          <p class="where" id="nowWhere" hidden></p>
           <span class="stamp" id="stamp" hidden>Done</span>
         </div>
         <div class="meter">
@@ -429,8 +446,10 @@ details .checks{margin-top:.3rem}
           </div>
           <div class="bar" aria-hidden="true"><span id="nowBar"></span></div>
         </div>
+        <div id="nowRound" hidden></div>
         <div id="nowChecks" hidden></div>
         <div id="nowScore" hidden></div>
+        <div class="pickrow nowplace" id="nowPlaceRow" hidden><label class="k" for="nowPlace">Where</label><select id="nowPlace"></select></div>
       </article>
       <p class="next" id="nextRow" style="--c:var(--cat-meal)"><span class="k">Next</span><span class="dot" aria-hidden="true"></span><time id="nextTime">12:00</time><b id="nextTitle">Lunch and a walk</b><button type="button" class="sbtn deskgo" id="deskBtn">Desk mode</button></p>
       <div class="trackers" id="trackers">
@@ -543,6 +562,17 @@ details .checks{margin-top:.3rem}
           <div class="toggles" id="officeDays"></div>
           <p class="hint" id="officeHint"></p>
         </section>
+        <section class="sec" id="placeSec">
+          <h2>Places</h2>
+          <form class="evform" id="placeForm" novalidate>
+            <label for="plHome">At home: work, study and meals<input type="text" id="plHome" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+            <label for="plOffice">At the office<input type="text" id="plOffice" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+            <label for="plRead">Where you read<input type="text" id="plRead" maxlength="40" placeholder="Not set" autocomplete="off" enterkeyhint="done"></label>
+            <label for="plAway">Other places you work from, with commas<input type="text" id="plAway" maxlength="200" autocomplete="off" enterkeyhint="done"></label>
+            <div class="btnrow"><button type="submit" class="switch" id="placeSave">Save places</button></div>
+          </form>
+          <p class="hint" id="placeHint">Work, study and meals show their place. Working somewhere else today? Change it on the Now tab, under Where: it holds until dinner.</p>
+        </section>
         <section class="sec" id="tuneSec">
           <h2>Tuning</h2>
           <div class="tune" id="tuneRows"></div>
@@ -638,13 +668,14 @@ details .checks{margin-top:.3rem}
         <section class="sec">
           <h2>Every week</h2>
           <dl class="ref">
-            <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · each evening, prep the next morning's study</dd>
+            <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · the first study of the day opens with the true or false cards, then the document in rounds of an hour or less · each evening, prep the next morning's study</dd>
             <dt>Gym</dt><dd><span id="refGym">Every weekday: 10 min there, 45 min of Fitbod, 10 min back</span> · weekends: the gym or a walk</dd>
+            <dt>Rounds</dt><dd>Work comes in rounds of an hour · round 1 is today's prazos in SIM and eproc · every other round, you name when it starts: which expediente, and what you will deliver · the last 10 minutes of a round are a break: stand up, drink water, leave the table · the last round before lunch and before the end has no break</dd>
             <dt>Work</dt><dd>Start the work timer when you sit down · work ends when the timer does and the evening follows it · bedtime doesn't move · the end rings for 30 seconds at most: tap its notification, wake the phone or open Orders to stop it sooner</dd>
             <dt>House reset</dt><dd>Mon bathroom · Tue floors · Wed kitchen and laundry · Thu fold laundry and bedroom · Fri fridge and grocery list</dd>
             <dt>Saturday</dt><dd>Roomba on, then groceries 13:00 · weekly cleaning 14:00, mop after the Roomba</dd>
             <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
-            <dt>Sunday</dt><dd>Weekly reset 16:30 · prep Monday's study 18:00 · call someone 18:30</dd>
+            <dt>Sunday</dt><dd>Cook for the week 16:30 · weekly review 17:30 · prep Monday's study 18:00 · call someone 18:30 · dinner 19:00</dd>
             <dt>Holidays</dt><dd>National holidays and 20 September run as days off. Mark any other day in the Day tab.</dd>
             <dt>Desk mode</dt><dd>On the Now tab, next to what comes next: the current order and its countdown on a black screen, for the phone on its charger · the screen stays on · tap to leave · it closes when Sleep starts</dd>
             <dt>Events</dt><dd>A one-off appointment goes in the Day tab: Add an event · it replaces the blocks in that window, on that day only · count the trip there and back · the wake-up block always stays</dd>
@@ -816,7 +847,8 @@ function dayContext(date,settings){
     nextWake:t.sick?"08:30":hm(toMin(lateTomorrow?"07:30":"06:45")+morningShift(t,settings)),
     /* Once today's work timer runs, the app hands over where it will end (minutes of the day) and the evening follows it. */
     workEnd:settings&&settings.workEnd&&settings.workEnd.day===f.key&&typeof settings.workEnd.min==="number"?settings.workEnd.min:null,
-    book:bookOfMonth(d),deep:deepJob(d),qjob:quarterJob(d),events:dayEvents(settings,f.key),tune:tuneOf(settings)};
+    book:bookOfMonth(d),deep:deepJob(d),qjob:quarterJob(d),events:dayEvents(settings,f.key),tune:tuneOf(settings),
+    places:placesOf(settings),where:whereOf(settings,f.key),rounds:roundNames(settings,f.key)};
 }
 
 /* Bulking: three snacks a day on top of the meals, plus one right after morning training.
@@ -881,15 +913,19 @@ function applyEvents(B,c){
     var win=eventWindow(B,ev);
     if(!win) return;
     var s=win.s,e=win.e,sleep=B[B.length-1],left=[],right=[],cutL=null,cutR=null;
-    function timed(b){b.items=b.items.filter(function(i){return typeof i.at!=="number"||(i.at>=b.start&&i.at<b.end);});}
+    function timed(b){
+      b.items=b.items.filter(function(i){return typeof i.at!=="number"||(i.at>=b.start&&i.at<b.end);});
+      if(b.breakAt!=null&&(b.breakAt<=b.start||b.breakAt>=b.end||b.end-b.start<ROUND.rest)) delete b.breakAt;
+    }
     B.slice(0,-1).forEach(function(b){
       if(b.end<=s){left.push(b);return;}
       if(b.start>=e){right.push(b);return;}
       var head=b.start<s,rest=b.end>e;
       if(head&&rest){
-        cutR={key:b.key+"~",start:e,end:b.end,cat:b.cat,title:b.title,detail:"Back to it after "+ev.title+".",
+        cutR={key:b.key+"~",start:e,end:b.end,cat:b.cat,title:b.title,detail:"Back to it after "+ev.title+".",place:b.place||"",
           items:b.items.filter(function(i){return typeof i.at==="number"&&i.at>=e;})};
-        if(b.pick) cutR.pick=b.pick;
+        CHUNK_KEEP.forEach(function(k){if(b[k]!=null) cutR[k]=b[k];});
+        if(b.breakAt>=e&&b.end-e>=ROUND.rest) cutR.breakAt=b.breakAt;
         right.push(cutR);
       }
       if(head){
@@ -908,15 +944,143 @@ function applyEvents(B,c){
       if(nx.cat!=="event"){right.shift();nx.start=e;if(nx===sleep) nx.end=e;}
     }
     if(e>sleep.start) sleep.start=sleep.end=e;
-    B=left.concat([{key:"ev"+ev.id,start:s,end:e,cat:"event",title:ev.title,detail:"Not part of the routine. The plan picks up at "+hm(e)+".",items:[]}],right,[sleep]);
+    B=left.concat([{key:"ev"+ev.id,start:s,end:e,cat:"event",title:ev.title,detail:"Not part of the routine. The plan picks up at "+hm(e)+".",place:"",items:[]}],right,[sleep]);
   });
+  /* The break of a round is said last: an event may have taken it. */
+  B.forEach(function(b){if(b.breakAt!=null) b.detail+=" Break at "+hm(b.breakAt)+".";});
   return B;
+}
+/* Rounds: an hour at most, the break in the last 10 minutes, a tail under 20 minutes joins the round before it,
+   and a round under 40 minutes has no break. */
+var ROUND={len:60,brk:10,join:20,rest:40};
+var PRAZOS="Today's prazos in SIM and eproc",ROUND_ASK="Which expediente, and what will you deliver? One line.";
+var CHUNK_KEEP=["pick","group","round","ask","name","nostat"];
+/* Places (settings.places): the table at home, the desk at the office, where he reads, and the other places he works from. */
+var PLACES={home:"Living room table",office:"Office desk",read:"",away:["Coffee shop","Parents' house"]};
+function placeText(v,max){return typeof v==="string"?v.replace(/[\u0000-\u001f|]+/g," ").replace(/\s+/g," ").trim().slice(0,max||40):"";}
+function placesOf(settings){
+  var p=(settings&&settings.places)||{},o={home:placeText(p.home)||PLACES.home,office:placeText(p.office)||PLACES.office,read:placeText(p.read),away:[]};
+  (Array.isArray(p.away)?p.away:PLACES.away).forEach(function(x){x=placeText(x);if(x&&o.away.indexOf(x)<0&&o.away.length<6) o.away.push(x);});
+  return o;
+}
+/* settings.where[day]: [[minute, place], ...]: from that minute of that day on, work and study happen there.
+   The table at home and the desk at the office are kept as these two words, so renaming them renames these too. */
+var AT_HOME="@home",AT_OFFICE="@office";
+function whereOf(settings,key){
+  var l=settings&&settings.where&&settings.where[key],o=[];
+  if(!Array.isArray(l)) return o;
+  l.forEach(function(x){var p=Array.isArray(x)?placeText(x[1]):"";if(p&&typeof x[0]==="number"&&x[0]>=0&&x[0]<1440) o.push([Math.floor(x[0]),p]);});
+  return o.sort(function(a,b){return a[0]-b[0];});
+}
+/* settings.rounds[day]: {round key: the line the user gave that round}. */
+function roundNames(settings,key){
+  var m=settings&&settings.rounds&&settings.rounds[key],o={};
+  if(m&&typeof m==="object"&&!Array.isArray(m)) Object.keys(m).forEach(function(k){var v=placeText(m[k],80);if(v) o[k]=v;});
+  return o;
 }
 function dayBlocks(c){
   var B=[];
+  var P=c.places||placesOf(null),WH=c.where||[],RN=c.rounds||{},out=false,backHome=1440;
+  /* Where a block happens, when the app knows it: the table for work, study and meals at home, the desk at the office.
+     out: between the commute and the commute home on an office day.
+     "Somewhere else" (c.where: from that minute on) moves work and study, not the meals, and ends at dinner: what
+     comes after dinner is at home again, unless it is said again then. It is applied last (elsewhere), by the minute
+     a block really starts, which an event may have moved. */
+  function placeOf(key,cat){
+    var k=key.split(".")[0];
+    if(cat==="work") return out?P.office:P.home;
+    if(cat==="study") return P.home;
+    if(cat==="meal") return c.sick||out||k==="defrost"?"":P.home;
+    return k==="reading"?P.read:"";
+  }
+  function elsewhere(L){
+    if(WH.length) L.forEach(function(b){
+      if(b.cat!=="work"&&b.cat!=="study") return;
+      WH.forEach(function(x){if(x[0]<=b.start&&x[0]>=(b.start>=backHome?backHome:0)) b.place=x[1]===AT_HOME?P.home:x[1]===AT_OFFICE?P.office:x[1];});
+    });
+    return L;
+  }
   function add(key,start,end,cat,title,detail,items){
-    B.push({key:key,start:toMin(start),end:toMin(end),cat:cat,title:title,detail:detail||"",
+    var s=toMin(start);
+    if(key==="commute") out=true;
+    if(key==="commute2") out=false;
+    if(key==="dinner") backHome=s;
+    B.push({key:key,start:s,end:toMin(end),cat:cat,title:title,detail:detail||"",place:placeOf(key,cat),
       items:(items||[]).map(function(x){return {id:key+"."+x[0],text:x[1],tag:x[2]||""};})});
+    return B[B.length-1];
+  }
+  /* Chunks: work and study are never one long block. They are cut into rounds of an hour or less, each with its own
+     start, its place and one thing to do, and a break in its last 10 minutes (not in the last round of a stretch:
+     what follows is already a change). group: the stretch a round belongs to; Curfew still gets the stretch whole
+     (curfewLines). Work rounds start on the hour of the stretch, so only the last one moves when the work timer moves
+     the end; a tail under 20 minutes joins the round before it. Study has no moving end: its rounds are cut evenly. */
+  var roundNo=0,cardsDone=false;
+  function cuts(s,e,even){
+    var len=e-s,C=[],n,i,size;
+    if(even){
+      n=Math.max(1,Math.ceil(len/ROUND.len));size=Math.round(len/n/5)*5;
+      for(i=0;i<n;i++) C.push([s+i*size,i===n-1?e:s+(i+1)*size]);
+    } else {
+      n=Math.max(1,Math.floor(len/ROUND.len));
+      for(i=0;i<n;i++) C.push([s+i*ROUND.len,s+(i+1)*ROUND.len]);
+      if(e-C[n-1][1]>=ROUND.join) C.push([C[n-1][1],e]); else C[n-1][1]=e;
+    }
+    return C;
+  }
+  function round(b,i,n,key){
+    b.group=key;
+    if(i<n-1&&b.end-b.start>=ROUND.rest) b.breakAt=b.end-ROUND.brk;
+    return b;
+  }
+  /* Work. The first round of the working day (work1) is always the day's prazos. Every other round is named by the
+     user when it starts (c.rounds, by the round's key): which expediente, and what gets delivered.
+     o: lead (items of the first round), tail (items of the last), ask (the question of the first round),
+     note (said in the first round), endNote (said in the last). */
+  function work(key,start,end,o){
+    o=o||{};
+    var C=cuts(toMin(start),toMin(end),false),n=C.length;
+    C.forEach(function(x,i){
+      var k=i?key+"."+(i+1):key,no=++roundNo,b,extra=(i===0?o.lead||[]:[]).concat(i===n-1?o.tail||[]:[]);
+      var note=(i===0&&o.note?o.note:"")+(i===n-1&&o.endNote?o.endNote:"");
+      if(key==="work1"&&i===0){
+        b=add(k,hm(x[0]),hm(x[1]),"work",PRAZOS,"Round "+no+". Every prazo that ends today, in SIM and in eproc."+note,
+          [["sim","SIM: today's prazos checked"],["eproc","eproc: today's prazos checked"]].concat(extra));
+      } else {
+        var name=RN[k]||"";
+        b=add(k,hm(x[0]),hm(x[1]),"work",name||"Round "+no+": name it",(name?"Round "+no+".":(i===0&&o.ask)||ROUND_ASK)+note,extra.concat([["done","Round done"]]));
+        b.ask=true;b.name=name;b.nostat=true;
+      }
+      b.round=no;
+      round(b,i,n,key);
+    });
+  }
+  /* Study. His method: the true or false cards first, to find the weak topics, then the Word document of the subject,
+     topic by topic. The first study block of the day opens with the cards; the rest is rounds on the document.
+     Under 40 minutes it stays one block. o: pick (the office morning: study or the gym), lead (said before the detail). */
+  function studyChunks(key,start,end,o){
+    o=o||{};
+    var s=toMin(start),e=toMin(end),len=e-s,made=[],lead=o.lead||"";
+    if(len<ROUND.rest) made.push(add(key,start,end,"study","Study",lead+studyNote,study));
+    else {
+      var from=s,j=0;
+      if(!cardsDone){
+        var cl=len>=120?30:len>=60?25:20;
+        made.push(add(key,hm(s),hm(s+cl),"study","Anki: true or false cards",lead+"Phone in the drawer. Today's subject, before the text. Note the topics you get wrong.",
+          [["phone","Phone in the drawer"],["anki","Today's true or false cards"]]));
+        from=s+cl;j=1;cardsDone=true;
+      }
+      var C=cuts(from,e,true),many=C.length>1;
+      C.forEach(function(x,i){
+        var b=add(j+i?key+"."+(j+i+1):key,hm(x[0]),hm(x[1]),"study",
+          (j?"Study document":"Study document: continue")+(many?(j?", round ":", round ")+(i+1)+" of "+C.length:j?", topic by topic":""),
+          j?"Today's subject in Word, topic by topic. The weak topics from the cards first. Notes in the document.":(i?"":lead+"Phone in the drawer. ")+"Pick up where you stopped. Notes in the document.",
+          j||i?[["done","Round done"]]:[["phone","Phone in the drawer"],["done","Round done"]]);
+        b.nostat=true;
+        round(b,i,C.length,key);
+        made.push(b);
+      });
+    }
+    made.forEach(function(b){b.group=key;if(o.pick) b.pick=o.pick;});
   }
   /* Bedtime follows tomorrow's alarm on work nights, so the ladder keeps the same hours of sleep. */
   var ns=c.lateTomorrow?0:(c.nextShift||0);
@@ -962,12 +1126,24 @@ function dayBlocks(c){
     add("bed",w[1],w[2],"mind","Read in bed","Paper book until lights out. This month: "+c.book+".");
     add("sleep",w[2],w[2],"sleep","Sleep","Lights out. Wake at "+c.nextWake+".");
   }
-  function tail(start,title,detail,items,noPrep){
+  /* meal: [detail, items, time, no place]: on the open evenings dinner is a block of its own at that time, 45 minutes.
+     no place: it may be out (Saturday). */
+  function tail(start,title,detail,items,noPrep,meal){
     var t=toMin(start),end=toMin(w[0]);
     /* A short evening (an early bedtime after a late block): the prep takes what fits, down to 15 minutes. */
     if(c.prepTomorrow&&!noPrep){
       var fit=Math.min(PREP,Math.floor((end-t)/5)*5);
       if(fit>=15){prep(hm(t),hm(t+fit));t+=fit;}
+    }
+    if(meal){
+      var dn=Math.max(t,toMin(meal[2]));
+      if(end-dn>=60){
+        if(dn-t>=15) add("free",hm(t),hm(dn),"people",title,detail);
+        else dn=t;
+        add("dinner",hm(dn),hm(dn+45),"meal","Dinner",meal[0],meal[1]);
+        if(meal[3]) B[B.length-1].place="";
+        t=dn+45;
+      } else {title="Dinner and "+title.charAt(0).toLowerCase()+title.slice(1);detail=meal[0]+" "+detail;items=meal[1].concat(items||[]);}
     }
     if(end-t>=15||(items&&items.length&&end>t)) add("people",hm(t),w[0],"people",title,detail,items);
     else if(end>t&&B.length) B[B.length-1].end=end;
@@ -1011,12 +1187,12 @@ function dayBlocks(c){
   }
   var wakeBase=[["scan","Scan the code by the shower"],["water","Drink water"],["bed","Make the bed"]];
   var breakfast=[["eat","Eggs, bread and a fruit"],["dishes","Dishes right after"]];
-  var hard=[["phone","Phone in the drawer"],["hard","Start with the task that matters most"]];
+  var HARD={lead:[["phone","Phone in the drawer"]],ask:"The task that matters most: which one, and what will you deliver? One line."};
+  function hardly(note){return {lead:HARD.lead,ask:HARD.ask,note:note||""};}
   var basic=[["counters","Counters"],["trash","Trash out"]];
   var defrostLunch=["defrost","11:50","12:00","meal","Defrost lunch","Put lunch in to defrost, then keep working until 12:00.",[["start","Put lunch in to defrost"]]];
   /* Study blocks give the time; what to study comes from his own Anki schedule. */
   var study=[["phone","Phone in the drawer"],["anki","Your Anki schedule"]];
-  var longStudy=study.concat([["breaks","10-minute break each hour"]]);
   var studyNote="Phone in the drawer. Your Anki schedule.";
 
   /* Sick day: meals, rest and sleep only. */
@@ -1036,21 +1212,21 @@ function dayBlocks(c){
     var trainH=TRAIN_DAYS.indexOf(c.dow)>=0;
     var moveH=trainH?lateGym:"11:00";
     add("wake",at("07:30"),at("08:10"),"routine","Wake up",(c.holiday?"Holiday: "+c.holiday+". ":"Day off. ")+"Code by the shower, then breakfast."+wakeNote("07:30",s),wakeBase.concat(breakfast));
-    if(c.urgent) add("uwork1",at("08:10"),moveH,"work","Work until "+moveH,"Hardest task first.",hard.concat([["breaks","10-minute break each hour"]]));
-    else add("study",at("08:10"),moveH,"study","Study",studyNote,longStudy);
+    if(c.urgent) work("uwork1",at("08:10"),moveH,hardly());
+    else studyChunks("study",at("08:10"),moveH);
     if(trainH) gym("train",lateGym);
     else add("walk","11:00","12:00","body","Walk outside","One hour outdoors. If it rains, 30 minutes of stretching at home.");
     add("lunch","12:00","13:00","meal","Lunch",trainH?"Start the defrost and shower while it runs.":"Start the defrost, then wash up while it runs.",
       (trainH?[["defrost","Put lunch in to defrost"],["shower","Shower while it runs"]]:[["defrost","Put lunch in to defrost"]]).concat([["dishes","Dishes right after"],["teeth","Brush your teeth"]]));
     if(c.urgent){
-      add("uwork2","13:00","16:00","work","Work, 3 hours","Stop at 16:00.",[["breaks","10-minute break each hour"],["left","Write down what's left"]]);
+      work("uwork2","13:00","16:00",{tail:[["left","Write down what's left"]],endNote:" Stop at 16:00."});
       add("rest","16:00","18:00","people","Rest","Away from work. People, a book or outside.");
     } else {
       add("off","13:00","16:00","people",c.holiday?"Holiday: "+c.holiday:"Day off","No work. People, outside or rest.",[["zone","First, 10 minutes: "+ZONE[c.dow]]]);
-      add("study2","16:00",studyEnd("18:00"),"study","Study",studyNote,study);
+      studyChunks("study2","16:00",studyEnd("18:00"));
     }
-    tail(c.urgent?"18:00":studyEnd("18:00"),"Dinner and time with people","Defrost first. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]]);
-    return addSnacks(applyEvents(B,c),c);
+    tail(c.urgent?"18:00":studyEnd("18:00"),"Time with people","Or a book. No screens.",[],false,["Defrost first, 10 minutes. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]],"19:30"]);
+    return addSnacks(elsewhere(applyEvents(B,c)),c);
   }
 
   if(c.weekday&&c.urgent){
@@ -1059,34 +1235,34 @@ function dayBlocks(c){
     var mu=s;
     add("wake",at("06:45",mu),at("07:05",mu),"routine","Wake up","Code by the shower. No snooze."+wakeNote("06:45",mu),wakeU);
     add("breakfast",at("07:05",mu),at("07:25",mu),"meal","Breakfast",c.office?"Simple breakfast. Dishes right after. Pack two snacks for the office.":"Simple breakfast. Dishes right after.",c.office?breakfast.concat([["pack","Pack two snacks for the office"]]):breakfast);
-    var lunchU=[["lunch","Lunch away from the desk"],["dishes","Dishes right after"],["teeth","Brush your teeth"],["walk","5-minute walk (rain: stretch)"]];
+    var lunchU=[["lunch",c.office?"Lunch away from the desk":"Lunch at the table, laptop closed"],["dishes","Dishes right after"],["teeth","Brush your teeth"],["walk","5-minute walk (rain: stretch)"]];
     if(c.office){
-      add("uwork1",at("07:25",mu),"08:30","work","Work: hardest task first","From home, before you leave.",hard);
+      work("uwork1",at("07:25",mu),"08:30",hardly(" Before you leave."));
       var shU=[["shower","Shower"]];
       if(wedU) shU.push(["hang","Hang the laundry"]);
       add("shower","08:30","09:00","routine","Shower and get ready",wedU?"Shower, then hang the laundry.":"Leave at 09:00.",shU);
       add("commute","09:00","10:00","commute","Commute","Rest your eyes on the way.");
-      add("work1","10:00","11:50","work","Work","At the office.");
+      work("work1","10:00","11:50");
       add.apply(null,defrostLunch);
-      add("lunch","12:00","12:45","meal","Lunch","Away from the desk. A 5-minute walk if it's dry.",lunchU);
-      add("work2","12:45","19:00","work","Work","At the office.");
+      add("lunch","12:00","12:45","meal","Lunch",(c.office?"Away from the desk.":"Laptop closed while you eat.")+" A 5-minute walk if it's dry.",lunchU);
+      work("work2","12:45","19:00");
       add("commute2","19:00","20:00","commute","Commute home","Rest. No work on the way.");
       add("dinner","20:00","20:40","meal","Dinner","Defrost first, 10 minutes. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]]);
       add("reset","20:40","21:00","home","House reset","Only the basics in urgent mode.",basic);
       tail("21:00","Rest","Time with people or a book. No work, no screens.");
     } else {
-      add("uwork1",at("07:25",mu),"09:15","work","Work: hardest task first","Before messages and email.",hard);
+      work("uwork1",at("07:25",mu),"09:15",hardly(" Before messages and email."));
       var mv=[["walk","15-minute walk outside"],["shower","Shower"]];
       if(wedU) mv.push(["hang","Hang the laundry"]);
       add("move","09:15","09:45","body","Walk and shower","A 15-minute walk outside, then shower. No gym in urgent mode.",mv);
-      add("work1","09:45","11:50","work","Work","From home.");
+      work("work1","09:45","11:50");
       add.apply(null,defrostLunch);
-      add("lunch","12:00","12:45","meal","Lunch","Away from the desk. A 5-minute walk if it's dry.",lunchU);
-      add("work2","12:45","19:00","work","Work","From home.");
+      add("lunch","12:00","12:45","meal","Lunch",(c.office?"Away from the desk.":"Laptop closed while you eat.")+" A 5-minute walk if it's dry.",lunchU);
+      work("work2","12:45","19:00");
       add("break","19:00","19:15","plan","Break","Dinner in to defrost. Note where you stopped.",[["defrost","Put dinner in to defrost"],["note","Note where you stopped"]]);
       add("dinner","19:15","20:00","meal","Dinner","Dishes right after.",[["dishes","Dishes right after"]]);
       add("reset","20:00","20:20","home","House reset","Only the basics in urgent mode.",basic);
-      add("uwork3","20:20","21:20","work","Work: last block","One task, then stop at 21:20.",[["one","Finish one task"]]);
+      work("uwork3","20:20","21:20",{ask:"One task to finish tonight: which one? One line.",endNote:" Stop at 21:20."});
       tail("21:20","Rest","Time with people or a book. No work, no screens.");
     }
   } else if(c.weekday){
@@ -1115,8 +1291,7 @@ function dayBlocks(c){
       } else {
         if(wed) sho.push(["hang","Hang the laundry"]);
         if(ready-so>=15){
-          add("study",hm(so),"08:30","study","Study",(c.gymChoice?"Or the gym, if you pick it. ":"No room for the gym this morning. ")+studyNote,study);
-          if(c.gymChoice) B[B.length-1].pick="study";
+          studyChunks("study",hm(so),"08:30",{lead:c.gymChoice?"Or the gym, if you pick it. ":"No room for the gym this morning. ",pick:c.gymChoice?"study":""});
         } else ready=so;
         add("shower",hm(ready),"09:00","routine","Shower and get ready",(wed?"Shower, then hang the laundry. ":"")+"Leave at 09:00.",sho);
       }
@@ -1126,7 +1301,7 @@ function dayBlocks(c){
       if(wed) sh.push(["hang","Hang the laundry"]);
       add("shower",at("08:30",mg),shEnd,"routine","Shower and snack",wed?"Shower, post-workout snack, then hang the laundry.":"Shower and the post-workout snack."+next,sh);
     } else {
-      add("early",at("07:25",m),at("08:30",m),"study","Study",studyNote,study);
+      studyChunks("early",at("07:25",m),at("08:30",m));
       var sh2=[["shower","Shower"]];
       if(wed) sh2.push(["hang","Hang the laundry"]);
       add("shower",at("08:30",mg),shEnd,"routine","Shower",wed?"Shower, then hang the laundry.":next.trim(),sh2);
@@ -1135,11 +1310,11 @@ function dayBlocks(c){
     var startNote=c.workEnd==null?" Start the work timer when you sit down: the evening follows it.":"";
     if(c.office){
       add("commute","09:00","10:00","commute","Commute","Anki or an audio class on the way.",[["anki","Anki or an audio class"]]);
-      add("work1","10:00","11:50","work","Work","At the office."+startNote);
+      work("work1","10:00","11:50",{note:startNote});
       add.apply(null,defrostLunch);
       add("lunch","12:00","13:00","meal","Lunch and a walk","Away from the desk, then a 10-minute walk. If it rains, move around indoors.",[["lunch","Lunch away from the desk"],["teeth","Brush your teeth"],["walk","10-minute walk (rain: move around indoors)"]]);
       var eo=workEndAt("19:00",100),to=eo.at;
-      if(to>toMin("13:00")) add("work2","13:00",hm(to),"work","Work","At the office."+eo.note);
+      if(to>toMin("13:00")) work("work2","13:00",hm(to),{endNote:eo.note});
       var back=[["anki","Anki or an audio class"]];
       if(wed) back.push(["topup","On the way: buy fruit, bread and milk"]);
       add("commute2",hm(to),hm(to+60),"commute","Commute home","Anki or an audio class.",back);
@@ -1149,14 +1324,14 @@ function dayBlocks(c){
       if(c.prepTomorrow) po.push({key:"prep",len:PREP,min:15,add:prep});
       evening(to+40,po,"Time with people",c.dow===5?"Go out or stay in with people.":"Or a book. No screens.");
     } else {
-      add("study",shEnd,"10:00","study","Study",studyNote,study);
-      add("work1","10:00","11:50","work","Work","From home."+startNote);
+      studyChunks("study",shEnd,"10:00");
+      work("work1","10:00","11:50",{note:startNote});
       add.apply(null,defrostLunch);
-      var lunch=[["lunch","Lunch away from the desk"],["dishes","Dishes right after"],["teeth","Brush your teeth"],["walk","10-minute walk (rain: move around indoors)"]];
+      var lunch=[["lunch","Lunch at the table, laptop closed"],["dishes","Dishes right after"],["teeth","Brush your teeth"],["walk","10-minute walk (rain: move around indoors)"]];
       if(wed) lunch.push(["topup","On the walk: buy fruit, bread and milk"]);
-      add("lunch","12:00","13:00","meal","Lunch and a walk","Away from the desk, then a 10-minute walk. If it rains, move around indoors.",lunch);
+      add("lunch","12:00","13:00","meal","Lunch and a walk","Laptop closed while you eat, then a 10-minute walk. If it rains, move around indoors.",lunch);
       var eh=workEndAt("19:00",60),th=eh.at,early=th+15<=EARLY;
-      if(th>toMin("13:00")) add("work2","13:00",hm(th),"work","Work","From home."+eh.note);
+      if(th>toMin("13:00")) work("work2","13:00",hm(th),{endNote:eh.note});
       /* Dinner goes in to defrost at shutdown, unless free time comes in between. */
       if(early) add("shutdown",hm(th),hm(th+15),"plan","Shut down work","Close everything. You're done for today.",[["close","Close everything"]]);
       else add("shutdown",hm(th),hm(th+15),"plan","Shut down work","Dinner in to defrost, then close everything.",[["defrost","Put dinner in to defrost"],["close","Close everything"]]);
@@ -1164,14 +1339,14 @@ function dayBlocks(c){
       if(early) add("dinner",hm(th),hm(th+45),"meal","Dinner","Defrost first, 10 minutes. Dishes right after.",[["defrost","Put dinner in to defrost"],["dishes","Dishes right after"]]);
       else add("dinner",hm(th),hm(th+45),"meal","Dinner","Dishes right after.",[["dishes","Dishes right after"]]);
       var ph=[{key:"reset",len:20,add:function(a,b){add("reset",a,b,"home","House reset",zone+".",reset);}}];
-      if(c.dow!==5) ph.push({key:"study2",len:c.prepTomorrow?30:60,min:15,add:function(a,b){add("study2",a,b,"study","Study",studyNote,study);}});
+      if(c.dow!==5) ph.push({key:"study2",len:c.prepTomorrow?30:60,min:15,add:function(a,b){studyChunks("study2",a,b);}});
       if(c.prepTomorrow) ph.push({key:"prep",len:PREP,min:15,add:prep});
       evening(th+45,ph,"Time with people",c.dow===5?"Go out or stay in with people.":"Or a book. No screens.");
     }
   } else if(c.dow===6){
     add("wake",at("07:30"),at("08:10"),"routine","Wake up","Code by the shower, then breakfast."+wakeNote("07:30",s),wakeBase.concat(breakfast));
-    if(c.urgent) add("uwork1",at("08:10"),lateGym,"work","Work until "+lateGym,"Hardest task first.",hard.concat([["breaks","10-minute break each hour"]]));
-    else add("study",at("08:10"),lateGym,"study","Study",studyNote,longStudy);
+    if(c.urgent) work("uwork1",at("08:10"),lateGym,hardly());
+    else studyChunks("study",at("08:10"),lateGym);
     add("train",lateGym,"12:00","body","Gym or a walk",weekendMove,[["move","Gym, or an hour's walk outside"]]);
     add("lunch","12:00","13:00","meal","Lunch","Start the defrost and shower while it runs. Dishes right after.",[["defrost","Put lunch in to defrost"],["shower","Shower while it runs"],["dishes","Dishes right after"],["teeth","Brush your teeth"]]);
     /* Roomba day: it vacuums while you shop, and you mop once it's back on its dock.
@@ -1192,23 +1367,23 @@ function dayBlocks(c){
     if(c.nth===4) cl.push([c.qjob[0],c.qjob[1],"Every 3 months"]);
     if(c.urgent){
       add("quick","14:00","14:30","home","Quick clean","Only what can't wait.",[["linens","Bed linens and towels into the machine"],["bath","Quick bathroom wipe"],roombaWeek]);
-      add("uwork2","14:30","18:00","work","Work","Hang the laundry at the first break. Stop at 18:00.",[["hang","Hang the laundry at the first break"],["breaks","10-minute break each hour"],["left","Write down what's left"]]);
+      work("uwork2","14:30","18:00",{lead:[["hang","Hang the laundry at the first break"]],tail:[["left","Write down what's left"]],endNote:" Stop at 18:00."});
     } else {
       add("cleaning","14:00","15:00","home","Weekly cleaning","Linens and the shower first. Mop once the Roomba is back on its dock.",cl);
       add("reading","15:00","16:00","mind","Reading","Hang the laundry first. This month: "+c.book+".",[["hang","Hang the laundry"],["read","Read the book of the month"]]);
-      add("study2","16:00",studyEnd("18:00"),"study","Study",studyNote,study);
+      studyChunks("study2","16:00",studyEnd("18:00"));
     }
-    tail(c.urgent?"18:00":studyEnd("18:00"),"Time with people",c.urgent?"No work tonight.":"No gaming, no series.",c.lastOfMonth?[["new","Do something new with people: a new place, a trail, an event","Monthly"]]:[]);
+    tail(c.urgent?"18:00":studyEnd("18:00"),"Time with people",c.urgent?"No work tonight.":"No gaming, no series.",c.lastOfMonth?[["new","Do something new with people: a new place, a trail, an event","Monthly"]]:[],false,["At home or out. At home: defrost first, dishes right after.",[],"19:30",true]);
   } else {
     add("wake",at("07:30"),at("08:10"),"routine","Wake up","Code by the shower, then breakfast."+wakeNote("07:30",s),wakeBase.concat(breakfast));
-    if(c.urgent) add("uwork1",at("08:10"),lateGym,"work","Work until "+lateGym,"Hardest task first.",hard.concat([["breaks","10-minute break each hour"]]));
-    else add("study",at("08:10"),lateGym,"study","Study",studyNote,longStudy);
+    if(c.urgent) work("uwork1",at("08:10"),lateGym,hardly());
+    else studyChunks("study",at("08:10"),lateGym);
     add("walk",lateGym,"12:00","body","Gym or a walk",weekendMove,[["move","Gym, or an hour's walk outside"]]);
     add("lunch","12:00","13:00","meal","Lunch","Start the defrost and shower while it runs. Dishes right after.",[["defrost","Put lunch in to defrost"],["shower","Shower while it runs"],["dishes","Dishes right after"],["teeth","Brush your teeth"]]);
     /* Sunday: the weekly reset moves half an hour earlier, and Monday's prep follows it, before the call and dinner. */
     var wkEnd=c.prepTomorrow?hm(toMin("18:30")-PREP):"18:30",wk=hm(toMin(wkEnd)-90);
     if(c.urgent){
-      add("uwork2","13:00","16:00","work","Work, 3 hours","Stop at 16:00.",[["breaks","10-minute break each hour"],["left","Write down what's left for Monday"]]);
+      work("uwork2","13:00","16:00",{tail:[["left","Write down what's left for Monday"]],endNote:" Stop at 16:00."});
       if(toMin(wk)>toMin("16:00")) add("rest","16:00",wk,"people","Rest","Away from work. People, a book or outside.");
     } else add("rest","13:00",wk,"people","Time with people and rest","People, a book or outside. No gaming, no series.");
     var rs=[["cook","Cook for Mon–Wed"],["beef","Cook ground beef and rice for the week's 16:00 snacks: portion it, freeze half"],["journal","Read this week's journal"],["score","Read the week score"],["money","Log the week's spending in Central"],["plan","Plan the week in Central"],["recycling","Take the recycling out"]];
@@ -1221,14 +1396,35 @@ function dayBlocks(c){
     }
     if(c.nth===3){rs.push(["digital","Digital cleanup: downloads, photos, backup","Monthly"]);rs.push(["obackup","Save an Orders backup: Plan tab, Settings, Backup","Monthly"]);}
     if(c.lastOfMonth) rs.push(["mevents","Check next month's birthdays and events","Monthly"]);
-    add("weekly",wk,wkEnd,"plan","Weekly reset","Cook, review, plan the week.",rs);
+    /* The weekly reset in two blocks: an hour at the stove, then half an hour at the table with the week. */
+    var cookEnd=hm(toMin(wk)+60);
+    add("cook",wk,cookEnd,"home","Cook for the week","The Mon–Wed meals first, then the ground beef and rice.",rs.slice(0,2));
+    add("weekly",cookEnd,wkEnd,"plan","Weekly review","Read the week, then plan the next one.",rs.slice(2));
     if(c.prepTomorrow) prep(wkEnd);
     add("call","18:30","19:00","people","Call someone","Someone you don't see often. At 18:50, put dinner in to defrost.",[["call","Call someone you don't see often"],["defrost","At 18:50, put dinner in to defrost"]]);
-    tail("19:00","Dinner and time with people","Dishes right after. No screens.",[["dishes","Dishes right after"]],true);
+    tail("19:00","Time with people","No screens.",[],true,["Dishes right after.",[["dishes","Dishes right after"]],"19:00"]);
   }
-  return addSnacks(applyEvents(B,c),c);
+  return addSnacks(elsewhere(applyEvents(B,c)),c);
 }
 
+/* The stretches of a day: the rounds of one stretch of work or study put back together as one block, under the
+   stretch's key (with a "~" for each time an event cut it before). What is not a round stays as it is. */
+function stretches(B){
+  var out=[],seen={};
+  B.forEach(function(b){
+    var last=out[out.length-1],o={},k;
+    if(b.group&&last&&last.group===b.group&&last.end===b.start){
+      last.end=b.end;last.items=last.items.concat(b.items);
+      if(b.endAt){last.endAt=b.endAt;last.minutes=Math.round((last.endAt-last.startAt)/60000);}
+      return;
+    }
+    for(k in b) o[k]=b[k];
+    if(b.group){o.key=b.group+new Array((seen[b.group]||0)+1).join("~");seen[b.group]=(seen[b.group]||0)+1;}
+    o.items=b.items.slice();
+    out.push(o);
+  });
+  return out;
+}
 function timeline(date,settings){
   var c=dayContext(date,settings),d=c.date,blocks=dayBlocks(c);
   var nextStart=dayBlocks(dayContext(addDays(d,1),settings))[0].start;
@@ -1267,14 +1463,19 @@ function findNow(now,settings){
    during it but never holds it in strict mode, so picking the gym frees the phone at once.
    Yesterday is included for the night that may still be running. OrdersLink.java in Curfew reads these lines. */
 function curfewLines(now,settings,days){
-  var start=startOfDay(now),lines=[];
+  var start=startOfDay(now),lines=[],lastG="";
   for(var d=-1;d<days;d++){
     timeline(addDays(start,d),settings).forEach(function(b){
       var key=b.key.replace(/~+$/,""),kind=key==="wind"||key==="bed"||key==="sleep"?"N":b.cat==="work"?"W":b.cat==="study"&&key!=="prep"?(b.pick?"s":"S"):"";
-      if(kind&&b.endAt>b.startAt) lines.push(kind+"|"+b.startAt.getTime()+"|"+b.endAt.getTime());
+      if(!kind||b.endAt<=b.startAt) return;
+      /* The rounds of one stretch of work or study are one line, as the stretch was before it had rounds. */
+      var g=b.group?d+"/"+kind+"/"+b.group:"",s=b.startAt.getTime(),e=b.endAt.getTime();
+      if(g&&g===lastG&&lines.length&&lines[lines.length-1][2]===s) lines[lines.length-1][2]=e;
+      else lines.push([kind,s,e]);
+      lastG=g;
     });
   }
-  return lines.join("\n");
+  return lines.map(function(l){return l.join("|");}).join("\n");
 }
 
 function monthSpecials(date,settings){
@@ -1307,7 +1508,11 @@ function weekScore(now,settings,checks,focusLog){
   for(var d=mon;d<=today;d=addDays(d,1)){
     var got=(checks&&checks[ymd(d)])||[];
     timeline(d,settings).forEach(function(b){
-      if(b.cat==="study"&&b.startAt<now) study.plan+=Math.round((Math.min(now.getTime(),b.endAt.getTime())-b.startAt.getTime())/60000);
+      if(b.cat==="study"&&b.startAt<now){
+        var upTo=Math.min(now.getTime(),b.endAt.getTime());
+        if(b.breakAt!=null) upTo=Math.min(upTo,b.startAt.getTime()+(b.breakAt-b.start)*60000);
+        study.plan+=Math.round((upTo-b.startAt.getTime())/60000);
+      }
       if(!b.items.length) return;
       var has=function(i){return got.indexOf(i.id)>=0;};
       var n=b.items.filter(has).length,ended=b.endAt<=now,full=n===b.items.length;
@@ -1322,7 +1527,7 @@ function weekScore(now,settings,checks,focusLog){
       if(t){train.plan++;if(has(t)) train.done++;}
       var own=b.items.filter(function(i){return typeof i.at!=="number";});
       /* blocks: for every block with a checklist of its own that ended, [times skipped, times planned]. */
-      if(ended&&own.length){
+      if(ended&&own.length&&!b.nostat){
         var name=b.title.split(":")[0],rec=blocks[name]||(blocks[name]=[0,0]);
         rec[1]++;
         if(!own.some(has)){rec[0]++;skipped[name]=(skipped[name]||0)+1;}
@@ -1369,7 +1574,10 @@ function weekFlags(recs){
    wakes can't undo what was done on the other one meanwhile, and of two real changes the later one stands.
    In memory the value is kept as canonical JSON text, so it can be compared and is never shared with live objects. */
 /* These settings describe one device (its sound, its screen, its notifications): they are never shared.
-   alarm is shared: the plan's wake time depends on it. */
+   alarm is shared: the plan's wake time depends on it.
+   rounds (the names given to work rounds, by day) and where (where a day's work happens) are each one plain setting,
+   not a map shared day by day: a device still on version 47 keeps a plain setting it does not know and hands it back
+   untouched, but it would take a day map it does not know for removed days and wipe them for everyone. */
 var SYNC_LOCAL={sound:1,awake:1,awakeApp:1,askedNotif:1,lastBackup:1,planPane:1,workEnd:1,notify:1,warn:1,water:1,live:1,alarmPractice:1,alarmCheck:1,deskAlert:1};
 var SYNC_DAYMAPS={overrides:1,dayMarks:1,events:1,gymPick:1};
 /* Days kept, the same as the app keeps them. Older units leave on every device by this rule, without a trace. */
@@ -1530,7 +1738,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=47;
+var APP_VERSION=48;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1567,6 +1775,8 @@ function normalize(){
   if(!settings.dayMarks||typeof settings.dayMarks!=="object") settings.dayMarks={};
   if(!settings.events||typeof settings.events!=="object"||Array.isArray(settings.events)) settings.events={};
   if(!settings.gymPick||typeof settings.gymPick!=="object"||Array.isArray(settings.gymPick)) settings.gymPick={};
+  ["rounds","where"].forEach(function(k){if(!settings[k]||typeof settings[k]!=="object"||Array.isArray(settings[k])) settings[k]={};});
+  settings.places=placesOf(settings);
   if(typeof settings.timerTarget!=="number") settings.timerTarget=430;
 }
 normalize();
@@ -1582,6 +1792,8 @@ var urgentWas=settings.urgent&&settings.urgent.from&&settings.urgent.until?{from
   Object.keys(settings.dayMarks).forEach(function(k){if(k<cut) delete settings.dayMarks[k];});
   Object.keys(settings.events).forEach(function(k){if(k<cut||!Array.isArray(settings.events[k])||!settings.events[k].length) delete settings.events[k];});
   Object.keys(settings.gymPick).forEach(function(k){if(k<cut||!settings.gymPick[k]) delete settings.gymPick[k];});
+  Object.keys(settings.rounds).forEach(function(k){if(k<cut||!Object.keys(roundNames(settings,k)).length) delete settings.rounds[k];});
+  Object.keys(settings.where).forEach(function(k){if(k<cut||!whereOf(settings,k).length) delete settings.where[k];});
 })();
 
 var DOW=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -1732,6 +1944,8 @@ function restart(node,cls){node.classList.remove(cls);void node.offsetWidth;node
 function setTitle(text,animate){
   var h=$("nowTitle"),i=0;
   h.textContent="";
+  /* A round's own name is a sentence, not a two-word order: it is set smaller, as written. */
+  h.classList.toggle("long",text.length>26);
   h.setAttribute("aria-label",text);
   if(!animate||RM()){h.textContent=text;return;}
   text.split(" ").forEach(function(word,wi,arr){
@@ -1863,7 +2077,7 @@ function renderToolbar(now){
 /* Office days: the block after breakfast is study unless the gym is picked for that day (dayBlocks marks it "pick").
    Null when that day has no such choice. The pick can be changed until the block ends. */
 function gymPickOf(day,now){
-  var b=timeline(day,settings).filter(function(x){return x.pick;})[0];
+  var b=stretches(timeline(day,settings)).filter(function(x){return x.pick;})[0];
   return b?{gym:b.pick==="gym",open:now<b.endAt}:null;
 }
 function renderGymPick(box,p){
@@ -1901,9 +2115,13 @@ function renderNow(now,r,animate){
   var b=r.block,n=r.next,box=$("nowChecks"),card=$("nowCard");
   state.nowBlock=b;
   card.style.setProperty("--c","var(--cat-"+b.cat+")");
-  $("nowCat").textContent=CAT[b.cat];
+  $("nowCat").textContent=CAT[b.cat]+(b.round?" · Round "+b.round:"");
   setTitle(b.title,animate);
   $("nowDetail").textContent=b.detail;
+  $("nowWhere").textContent=b.place||"";$("nowWhere").hidden=!b.place;
+  state.breakKey=null;
+  renderRoundBox(b);
+  renderPlaceRow(b);
   $("nowRange").textContent=hhmm(b.startAt)+"–"+hhmm(b.endAt);
   box.textContent="";
   if(b.items.length){box.append(checklist(b,"n"));box.hidden=false;} else box.hidden=true;
@@ -1919,8 +2137,83 @@ function renderNow(now,r,animate){
   }
   tickNow(now,r);
 }
+/* Rounds: the line that says what a work round is for. It is kept by the round's key, for that day. */
+function roundKey(b){return b.key.replace(/~+$/,"");}
+function setRound(day,key,text){
+  text=placeText(text,80);
+  var m=settings.rounds[day];
+  if(!m||typeof m!=="object"||Array.isArray(m)) m={};
+  if(text) m[key]=text; else delete m[key];
+  if(Object.keys(m).length) settings.rounds[day]=m; else delete settings.rounds[day];
+  save(S_KEY,settings);
+  sfx("toggle");
+  renderAll(new Date(),false);
+  scheduleSoon(true);
+}
+/* after: what to draw again once the field is left (a redraw waits while someone types in it). */
+function roundForm(b,idp,after){
+  var f=el("form","roundform"),lab=el("label",null,b.name?"This round":"Name this round"),row=el("div","roundrow"),inp=el("input","roundin"),btn=el("button","switch",b.name?"Change":"Set");
+  inp.type="text";inp.maxLength=80;inp.id=idp+"-"+b.day+"-"+roundKey(b).replace(/[^A-Za-z0-9]/g,"-");lab.htmlFor=inp.id;
+  inp.placeholder="Which expediente, and what you will deliver";inp.autocomplete="off";inp.setAttribute("enterkeyhint","done");
+  inp.value=b.name||"";
+  btn.type="submit";
+  f.noValidate=true;
+  f.addEventListener("submit",function(e){e.preventDefault();inp.blur();setRound(b.day,roundKey(b),inp.value);});
+  inp.addEventListener("blur",function(){setTimeout(after,60);});
+  row.append(inp,btn);f.append(lab,row);
+  return f;
+}
+function typingIn(box){var a=document.activeElement;return !!(a&&a.classList&&a.classList.contains("roundin")&&box.contains(a));}
+function renderRoundBox(b){
+  var box=$("nowRound"),sig=b.ask?b.day+"/"+roundKey(b)+"/"+b.name:"";
+  if(typingIn(box)) return;
+  if(!b.ask){box.hidden=true;box.textContent="";state.roundSig="";return;}
+  if(sig!==state.roundSig||!box.firstChild){
+    box.textContent="";
+    box.append(roundForm(b,"nr",function(){var r=findNow(new Date(),settings);if(r) renderRoundBox(r.block);}));
+    state.roundSig=sig;
+  }
+  box.hidden=false;
+}
+/* Where: work and study somewhere else today, from this block on (until dinner). */
+function setWhere(day,from,place){
+  place=placeText(place);
+  if(!place) return;
+  var P=placesOf(settings);
+  if(place===P.home) place=AT_HOME; else if(place===P.office) place=AT_OFFICE;
+  var l=whereOf(settings,day).filter(function(x){return x[0]<from;});
+  l.push([from,place]);
+  settings.where[day]=l;
+  save(S_KEY,settings);
+  sfx("toggle");
+  renderAll(new Date(),false);
+  scheduleSoon(true);
+}
+function renderPlaceRow(b){
+  var row=$("nowPlaceRow"),sel=$("nowPlace");
+  if((b.cat!=="work"&&b.cat!=="study")||!b.place){row.hidden=true;return;}
+  if(document.activeElement===sel) return;
+  var P=placesOf(settings),opts=[P.home,P.office].concat(P.away);
+  if(opts.indexOf(b.place)<0) opts.push(b.place);
+  sel.textContent="";
+  opts.filter(function(x,i,a){return x&&a.indexOf(x)===i;}).forEach(function(x){var o=el("option",null,x);o.value=x;o.selected=x===b.place;sel.append(o);});
+  row.hidden=false;
+}
+/* What a block says in one line: its time, its place, its order. */
+function blockLine(b){return hhmm(b.startAt)+"–"+hhmm(b.endAt)+(b.place?" · "+b.place:"")+(b.detail?" · "+b.detail:"");}
+/* The break of a round: its last 10 minutes. */
+var BREAK_TITLE="Break: 10 minutes",BREAK_DO="Stand up, drink water, leave the table.";
+function breakAtMs(b){return b.breakAt==null?0:b.startAt.getTime()+(b.breakAt-b.start)*60000;}
 function tickNow(now,r){
   var b=r.block,total=b.endAt-b.startAt,left=b.endAt-now,p=Math.min(1,Math.max(0,1-left/total)),secs=Math.ceil(left/1000),lw=$("leftWrap");
+  var bk=breakAtMs(b),onBreak=!!(bk&&now>=bk),bkey=b.day+"/"+b.key;
+  if(state.breakKey!==bkey||state.onBreak!==onBreak){
+    var began=state.breakKey===bkey&&onBreak;
+    state.breakKey=bkey;state.onBreak=onBreak;
+    $("nowDetail").textContent=onBreak?"Break until "+hhmm(b.endAt)+". "+BREAK_DO:b.detail;
+    $("nowCard").classList.toggle("on-break",onBreak);
+    if(began){sfx("block");deskNotify(BREAK_TITLE,BREAK_DO+" At "+hhmm(b.endAt)+": "+r.next.title+".","break");}
+  }
   $("nowLeft").textContent=countdown(left);
   $("nowBar").style.width=(p*100).toFixed(2)+"%";
   lw.classList.toggle("final",secs<=60);
@@ -1932,6 +2225,13 @@ function tickNow(now,r){
   if(state.nowStop) state.nowStop.style.setProperty("--p",(p*100).toFixed(2)+"%");
 }
 
+/* Under a block's title in the Day list: its place, then its order. */
+function subLine(b){
+  var p=el("p","sub");
+  if(b.place) p.append(el("span","at",b.place),document.createTextNode(b.detail?" · ":""));
+  p.append(document.createTextNode(b.detail||""));
+  return p;
+}
 function weekOf(d){
   var s=startOfDay(d),mon=addDays(s,-((s.getDay()+6)%7)),out=[];
   for(var i=0;i<7;i++) out.push(addDays(mon,i));
@@ -1984,6 +2284,8 @@ function renderDay(now,r){
   /* The workout and 15 minutes to shower have to end by 09:00, after 40 minutes of waking up and breakfast. */
   if(noRoom) gh.textContent="No room for the gym on this office morning: it needs the alarm by "+hm(toMin("09:00")-55-c.tune.trip*2-c.tune.train)+".";
   renderEvents(sel,now);
+  /* Someone is typing a round's name in the list: it is drawn again when they leave the field. */
+  if(typingIn(rail)) return;
   rail.textContent="";
   state.nowStop=null;
   tl.forEach(function(b,idx){
@@ -2005,11 +2307,13 @@ function renderDay(now,r){
       head.append(cnt);
       if(isNow) det.open=true;
       sum.append(head);
-      det.append(sum,el("p","sub",b.detail),checklist(b,"d"));
+      det.append(sum,subLine(b));
+      if(b.ask&&b.endAt>now) det.append(roundForm(b,"dr",function(){var t=new Date();renderDay(t,findNow(t,settings));}));
+      det.append(checklist(b,"d"));
       body.append(det);
     } else {
       body.append(head);
-      if(b.detail) body.append(el("p","sub",b.detail));
+      if(b.detail||b.place) body.append(subLine(b));
     }
     li.append(el("span","t",hhmm(b.startAt)),seg,body);
     rail.append(li);
@@ -2036,10 +2340,11 @@ function evTime(v){return /^\d\d:\d\d/.test(v||"")?toMin(v.slice(0,5)):NaN;}
 /* What the window s-e takes out of the plan B, in words. */
 function evTakes(B,s,e){
   var parts=[],sleep=B[B.length-1];
-  B.forEach(function(b){
+  /* Work and study are named as the stretch they are ("1h of Work"), not round by round. */
+  stretches(B).forEach(function(b){
     if(b.key==="sleep"||b.cat==="event"||b.end<=s||b.start>=e) return;
-    var m=Math.min(b.end,e)-Math.max(b.start,s);
-    parts.push(m>=b.end-b.start?b.title:len(m)+" of "+b.title);
+    var m=Math.min(b.end,e)-Math.max(b.start,s),name=b.group?CAT[b.cat]:b.title;
+    parts.push(m>=b.end-b.start?name:len(m)+" of "+name);
   });
   if(e>sleep.start) parts.push("lights out moves to "+hm(e));
   return parts.length?"Replaces: "+parts.join(" · ")+".":"";
@@ -2135,6 +2440,7 @@ function tuneSample(now,office){
   return null;
 }
 function tuneLine(B,office){
+  B=stretches(B);
   function span(k){var b=B.filter(function(x){return x.key===k;})[0];return b?hm(b.start)+"–"+hm(b.end):"";}
   var w=B[0],st=span("study"),out=["up "+hm(w.start)],pick=B.some(function(x){return x.pick;});
   if(office) out.push(span("early")?"gym "+span("early")+" (your pick)":st?"study "+st+(pick?", or the gym if you pick it":" (no room for the gym)"):"no time to study","out at 09:00"); else out.push("gym "+span("early"),"study "+st);
@@ -2177,7 +2483,13 @@ function setTune(k,v){
   scheduleSoon(true);
 }
 
+function renderPlaces(){
+  var P=placesOf(settings),f=$("placeForm");
+  if(f.contains(document.activeElement)) return;
+  $("plHome").value=P.home;$("plOffice").value=P.office;$("plRead").value=P.read;$("plAway").value=P.away.join(", ");
+}
 function renderPlan(now){
+  renderPlaces();
   var od=$("officeDays"),ml=$("monthList"),today=startOfDay(now);
   od.textContent="";
   [1,2,3,4,5].forEach(function(dw){
@@ -2395,7 +2707,9 @@ function splitPlan(ms,count){
 }
 /* The chunk ends with the block, or with the work timer when it ends first (or on the day's last work block). */
 function focusEnd(r,nowMs){
-  var end=r.block.endAt.getTime();
+  var end=r.block.endAt.getTime(),bk=breakAtMs(r.block);
+  /* In a round, the session ends where the round's break starts. */
+  if(bk>nowMs) end=bk;
   if(r.block.cat==="work"){
     var ts=timerState(nowMs),last=null;
     if(ts&&ts.running&&ts.left>0){
@@ -2408,10 +2722,12 @@ function focusEnd(r,nowMs){
 /* Offered in any block you sit down for (not sleep, routines, meals or the gym),
    whenever at least one 25-minute session is left in it. */
 var FOCUS_SKIP={sleep:1,routine:1,meal:1,body:1,event:1};
+function focusMin(b){return b&&b.group?10:FOCUS.min;}
 function focusOffer(r,nowMs){
   if(!r||FOCUS_SKIP[r.block.cat]) return null;
   var end=focusEnd(r,nowMs);
-  if(end-nowMs<FOCUS.min*60000) return null;
+  /* A round is short by design: there a session can start with 10 minutes left before its break or its end. */
+  if(end-nowMs<focusMin(r.block)*60000) return null;
   var sp=splitPlan(end-nowMs);
   return {end:end,n:sp.n,f:sp.f,cat:r.block.cat};
 }
@@ -2579,7 +2895,7 @@ function renderFocusPage(now){
   } else {
     var offer=focusOffer(r,nowMs);
     kick="Focus";time=offer?offer.n+" × "+Math.round(offer.f/60000):"";
-    sub=offer?"minutes, "+(offer.n>1?FOCUS.brk+"-minute breaks":"no break")+", until "+hhmm(new Date(offer.end)):"Under 25 minutes left in this block";
+    sub=offer?"minutes, "+(offer.n>1?FOCUS.brk+"-minute breaks":"no break")+", until "+hhmm(new Date(offer.end)):(r&&r.block.group?"Under 10 minutes left before the break or the end of this round":"Under 25 minutes left in this block");
     showGo=!!offer;goTxt="Start";
   }
   svg+='<rect x="0" y="'+G+'" width="'+W+'" height="'+(H-G)+'" fill="#141C24"/></svg>';
@@ -2639,7 +2955,7 @@ function renderDesk(now,r){
   if(!r||r.block.key==="sleep"){closeDesk();return;}
   var b=r.block,left=Math.max(0,b.endAt-now),total=b.endAt-b.startAt,nx=$("deskNext"),m=now.getMinutes();
   $("deskPage").style.setProperty("--c",WIDGET_COLORS[b.cat]||"#8AAEFF");
-  $("deskCat").textContent=CAT[b.cat]||"";
+  $("deskCat").textContent=(CAT[b.cat]||"")+(b.round?" · Round "+b.round:"")+(b.place?" · "+b.place:"");
   $("deskTitle").textContent=b.title;
   $("deskLeft").textContent=countdown(left);
   $("deskBar").style.width=(Math.max(0,Math.min(1,1-left/total))*100).toFixed(2)+"%";
@@ -2898,7 +3214,7 @@ function tick(){
     renderAll(now,changed);
     if(changed&&!(r&&QUIET[r.block.key])){
       sfx("block");
-      if(r) deskNotify(r.block.title,hhmm(r.block.startAt)+"–"+hhmm(r.block.endAt)+(r.block.detail?" · "+r.block.detail:""),"block");
+      if(r) deskNotify(r.block.title,blockLine(r.block),"block");
     }
     if(flow) scheduleSoon(true);
   } else {
@@ -3006,6 +3322,17 @@ $("evForm").addEventListener("submit",function(e){e.preventDefault();addEvent();
 $("evTitle").addEventListener("input",evPreview);
 /* Enter on the name closes the keyboard; the times still have to be set. */
 $("evTitle").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();this.blur();}});
+$("nowPlace").addEventListener("change",function(){var b=state.nowBlock;this.blur();if(b) setWhere(b.day,b.start,this.value);});
+$("placeForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  if(document.activeElement&&document.activeElement.blur) document.activeElement.blur();
+  settings.places=placesOf({places:{home:$("plHome").value,office:$("plOffice").value,read:$("plRead").value,away:$("plAway").value.split(",")}});
+  save(S_KEY,settings);
+  sfx("toggle");
+  renderAll(new Date(),false);
+  $("placeHint").textContent="Saved. Work, study and meals at home now say: "+settings.places.home+".";
+  scheduleSoon(true);
+});
 $("evTo").addEventListener("input",evPreview);
 /* The end follows the start by an hour until you set it yourself. */
 $("evFrom").addEventListener("input",function(){
@@ -3030,7 +3357,7 @@ document.addEventListener("keydown",unlock);
 document.addEventListener("visibilitychange",function(){if(!document.hidden){tick();requestWake();reschedule(false);pushWidget();pushCurfew(true);checkUpdate();takeDone();}});
 
 /* Android app: a local notification at the start of every block. */
-var NOTIF_DAYS=7,CHANNEL="blocks",WARN_CHANNEL="headsup";
+var NOTIF_DAYS=7,NOTIF_MAX=450,CHANNEL="blocks",WARN_CHANNEL="headsup";
 /* Quiet nights: nothing rings once you're in bed, or while you rest on a sick day. */
 var QUIET={bed:1,sleep:1,rest1:1,rest2:1};
 var LN=NATIVE?((CAP.Plugins&&CAP.Plugins.LocalNotifications)||(typeof CAP.registerPlugin==="function"?CAP.registerPlugin("LocalNotifications"):null)):null;
@@ -3042,8 +3369,16 @@ function notifPlan(now){
     tl.forEach(function(b,i){
       if(QUIET[b.key]) return;
       /* live: the live notification shows these itself when it is on (see liveData). */
-      if(b.startAt>now) out.push({id:id++,kind:"block",live:"block",at:b.startAt,title:b.title,body:hhmm(b.startAt)+"–"+hhmm(b.endAt)+(b.detail?" · "+b.detail:"")});
-      if(settings.warn&&i>0&&!b.ctx.sick){
+      if(b.startAt>now) out.push({id:id++,kind:"block",live:"block",at:b.startAt,title:b.title,body:blockLine(b)});
+      /* The break of a round has its own alert, in the manner of a heads-up: it is shown from the break to the next
+         round and then goes away by itself (the live notification does that; see liveData), so breaks do not pile up.
+         When what follows is not the next round but something with a heads-up of its own (an event), it leaves at that
+         heads-up. */
+      var bk=breakAtMs(b),nx=tl[i+1],ownWarn=!!(nx&&settings.warn&&nx.group!==b.group);
+      if(bk>now.getTime()) out.push({id:id++,kind:"warn",live:"warn",brk:true,until:b.endAt.getTime()-(ownWarn?5*60000:0),at:new Date(bk),title:BREAK_TITLE,body:BREAK_DO+" At "+hhmm(b.endAt)+(nx?": "+nx.title:"")+"."});
+      /* No heads-up in the middle of a break between two rounds: the break already said the round is over.
+         What is not the next round of the same stretch (an event, say) keeps its heads-up. */
+      if(settings.warn&&i>0&&!b.ctx.sick&&!(tl[i-1].breakAt!=null&&tl[i-1].group===b.group)){
         var at=new Date(b.startAt.getTime()-5*60000);
         if(at>now) out.push({id:id++,kind:"warn",live:"warn",until:b.startAt.getTime(),at:at,title:"In 5 min: "+b.title,body:"Time to wrap up: "+tl[i-1].title});
       }
@@ -3080,7 +3415,7 @@ function notifPlan(now){
     for(var wd=0;wd<NOTIF_DAYS;wd++){
       waterTimes(addDays(start,wd),now).forEach(function(at){
         var near=null;
-        out.forEach(function(n){if(n.kind==="block"&&!n.water&&Math.abs(n.at-at)<=10*60000&&(!near||Math.abs(n.at-at)<Math.abs(near.at-at))) near=n;});
+        out.forEach(function(n){if(n.kind==="block"&&!n.brk&&!n.water&&Math.abs(n.at-at)<=10*60000&&(!near||Math.abs(n.at-at)<Math.abs(near.at-at))) near=n;});
         if(near){near.water=true;near.body+=" · Drink a cup of water.";}
         else out.push({id:id++,kind:"water",at:at,title:"Drink a cup of water",body:WATER.cup+" ml. Then tap + Cup in Orders."});
       });
@@ -3091,7 +3426,7 @@ function notifPlan(now){
   out.sort(function(a,b){return a.at-b.at;});
   return out;
 }
-function settingsSig(){return JSON.stringify([settings.officeDays,settings.overrides,settings.notify,settings.urgent||null,settings.dayMarks,settings.events,settings.gymPick,settings.tune||null,settings.warn,settings.water,settings.workEnd||null,!!settings.live,waterLog[ymd(new Date())]||[],focus?[focus.phase,focus.phaseEnd,focus.done,focus.n]:null,timer?[timer.target,timer.startedAt,timer.pausedAt,timer.pausedTotal,timer.stoppedAt]:null]);}
+function settingsSig(){return JSON.stringify([settings.officeDays,settings.overrides,settings.notify,settings.urgent||null,settings.dayMarks,settings.events,settings.gymPick,settings.rounds,settings.where,settings.places,settings.tune||null,settings.warn,settings.water,settings.workEnd||null,!!settings.live,waterLog[ymd(new Date())]||[],focus?[focus.phase,focus.phaseEnd,focus.done,focus.n]:null,timer?[timer.target,timer.startedAt,timer.pausedAt,timer.pausedTotal,timer.stoppedAt]:null]);}
 function errText(e){return (e&&e.message)||String(e);}
 function ensureChannel(){
   if(!LN) return Promise.resolve();
@@ -3140,6 +3475,9 @@ function reschedule(force){
     }).then(function(){
       if(!settings.notify){notif.count=0;notif.warns=0;notif.next=null;pushLive(false);return null;}
       var t=new Date(),plan=notifPlan(t),on=liveOn(),mine=on?plan.filter(function(n){return !n.live;}):plan;
+      /* Android allows an app a limited number of pending alarms. The plan is in time order: the nearest ones are kept,
+         and the rest are set the next time the app looks (at least every 6 hours while it is used). */
+      if(mine.length>NOTIF_MAX) mine=mine.slice(0,NOTIF_MAX);
       pushLive(on,function(){return liveData(t,plan);});
       return LN.schedule({notifications:mine.map(toNative)}).then(function(){
         notif.live=on;
@@ -3172,7 +3510,7 @@ function liveData(now,plan){
     var nx=tls[i+1],s=b.startAt.getTime(),list=b.items.filter(function(x){return typeof x.at!=="number";});
     var ticked=list.length>0&&list.every(function(x){return isChecked(b.day,x.id);});
     lines.push(["B",s,b.endAt.getTime(),LIVE_COLORS[b.cat]||"#1E5BD0",(QUIET[b.key]?"q":"")+(b.key==="sleep"?"h":"")+(list.length?"a":"")+(ticked?"d":""),widgetText(b.title),
-      widgetText(hhmm(b.startAt)+"–"+hhmm(b.endAt)+(b.detail?" · "+b.detail:"")+(water[s]?" · Drink a cup of water.":"")),
+      widgetText(blockLine(b)+(water[s]?" · Drink a cup of water.":"")),
       nx?widgetText("Next: "+hhmm(nx.startAt)+" "+nx.title):"",widgetText(b.day+"/"+b.key)].join("|"));
   });
   plan.forEach(function(n){if(n.live==="warn") lines.push(["W",n.at.getTime(),n.until,widgetText(n.title),widgetText(n.body)].join("|"));});
@@ -3237,7 +3575,7 @@ function widgetData(now){
   for(var d=-1;d<NOTIF_DAYS;d++){
     timeline(addDays(start,d),settings).forEach(function(b){
       if(b.endAt<=now) return;
-      lines.push([b.startAt.getTime(),b.endAt.getTime(),WIDGET_COLORS[b.cat]||"#8AAEFF",widgetText(b.title),widgetText(b.detail)].join("|"));
+      lines.push([b.startAt.getTime(),b.endAt.getTime(),WIDGET_COLORS[b.cat]||"#8AAEFF",widgetText(b.title),widgetText((b.place?b.place+(b.detail?" · ":""):"")+b.detail)].join("|"));
     });
   }
   return lines.join("\n");
@@ -3622,6 +3960,8 @@ function deskNotify(title,body,tag,always){
   }
 }
 function focusNotify(ev,now){
+  /* The last session ended at a round's break: the break alert says it. */
+  if(ev==="finished"){var fr=findNow(now,settings),fb=fr?breakAtMs(fr.block):0;if(fb&&Math.abs(now.getTime()-fb)<90000) return;}
   if(ev==="finished"){deskNotify("Focus sessions done","That was the last one. Carry on with "+((findNow(now,settings)||{block:{title:"the day"}}).block.title)+".","focus");return;}
   if(!focus) return;
   var at=hhmm(new Date(focus.phaseEnd)),k=focus.done+1;
@@ -3632,7 +3972,7 @@ function deskTitle(now,r){
   var t=TITLE,nowMs=now.getTime();
   if(deskAlertOn()){
     if(focus&&focus.day===ymd(now)&&nowMs<focus.phaseEnd) t=countdown(focus.phaseEnd-nowMs)+" · "+(focus.phase==="break"?"Break":"Focus "+(focus.done+1)+" of "+focus.n);
-    else if(r) t=countdown(r.block.endAt-now)+" · "+r.block.title;
+    else if(r){var bk=breakAtMs(r.block);t=countdown(r.block.endAt-now)+" · "+(bk&&nowMs>=bk?"Break":r.block.title);}
   }
   if(t!==titleWas){titleWas=t;document.title=t;}
 }

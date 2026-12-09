@@ -30,7 +30,11 @@ const lnTitles=p=>p.evaluate(()=>window.__sched.map(n=>n.title));
   ok(bed.length>=7&&bed.every(x=>x[4]==='q'),'Read in bed is shown without a sound');
   ok(B.filter(x=>!/Sleep|Read in bed/.test(x[5])).every(x=>!/[qh]/.test(x[4])),'every other block rings');
   ok(B.some(x=>/Drink a cup of water/.test(x[6])),'a water reminder near a block start rides on the block: '+(B.filter(x=>/Drink a cup/.test(x[6]))[0]||[])[6]);
-  ok(W.every(x=>+x[2]-+x[1]===300000)&&W.every(x=>B.some(y=>+y[1]===+x[2])),'each heads-up is 5 minutes before a block start');
+  // two kinds travel as heads-ups: the 5-minute heads-up before a block, and a round's break (its last 10 minutes)
+  const BR=W.filter(x=>x[3]==='Break: 10 minutes'),HU=W.filter(x=>x[3]!=='Break: 10 minutes');
+  ok(HU.length>50&&HU.every(x=>+x[2]-+x[1]===300000&&/^In 5 min: /.test(x[3]))&&HU.every(x=>B.some(y=>+y[1]===+x[2])),'each heads-up is 5 minutes before a block start');
+  ok(BR.length>=25&&BR.every(x=>+x[2]-+x[1]===600000&&B.some(y=>+y[1]===+x[2]&&x[4].endsWith(': '+y[5]+'.'))&&B.some(y=>+y[2]===+x[2]&&+y[1]<+x[1])),'each break is the last 10 minutes of a round, up until the next one starts, and names it: '+BR.length+' breaks, e.g. '+(BR[0]||[]).slice(3).join(' | '));
+  ok(!HU.some(h=>BR.some(r=>+h[1]<+r[2]&&+h[2]>+r[1])),'a heads-up and a break are never up together');
   let t=await lnTitles(p);
   ok(!t.includes('Gym')&&!t.includes('Study')&&!t.some(x=>/^In 5 min: (?!work time)/.test(x)),'ordinary notifications no longer include block starts or their heads-ups');
   ok(t.includes('Snack time')&&t.includes('Leave the gym')&&t.includes('Drink a cup of water')&&t.includes('Open Orders today'),'snacks, the gym alert, water and the keep-open reminder are still ordinary notifications ('+t.length+' in all)');
@@ -61,7 +65,8 @@ const lnTitles=p=>p.evaluate(()=>window.__sched.map(n=>n.title));
   console.log('heads-ups off');
   p=await open(b,'2026-12-01T07:51:00-03:00',{settings:{warn:false}});
   calls=await p.evaluate(()=>window.__live);
-  ok(!/^W\|/m.test(calls[calls.length-1].data)&&/^B\|/m.test(calls[calls.length-1].data),'no heads-ups are handed over, blocks still are');
+  const wOff=calls[calls.length-1].data.split('\n').map(l=>l.split('|')).filter(x=>x[0]==='W');
+  ok(wOff.length>=25&&wOff.every(x=>x[3]==='Break: 10 minutes')&&/^B\|/m.test(calls[calls.length-1].data),'no 5-minute heads-ups are handed over; blocks still are, and so are the breaks of the rounds: '+wOff.length);
 
   console.log('all reminders off');
   p=await open(b,'2026-12-01T07:51:00-03:00',{settings:{notify:false}});

@@ -5,7 +5,8 @@ function ok(c,m){checks++;if(!c){fails++;const k=m.replace(/\d{4}-\d\d-\d\d/g,'D
 const T=L.toMin,H=L.hm;
 const base=(tune,lv,office)=>({officeDays:office||[3],overrides:{},dayMarks:{},alarm:true,tune:tune,ladder:{level:lv||0,prev:lv||0,from:'',wins:0,last:'',hist:{}}});
 const mon=new Date(2026,10,30),tue=new Date(2026,11,1),wed=new Date(2026,11,2),thu=new Date(2026,11,3),sat=new Date(2026,11,5),sun=new Date(2026,11,6);
-const plan=(d,st)=>L.dayBlocks(L.dayContext(d,st));
+// The fixed cases below look at the stretches of the day (a morning of study in one piece), not at its rounds.
+const plan=(d,st)=>L.stretches(L.dayBlocks(L.dayContext(d,st)));
 const get=(B,k)=>B.filter(b=>b.key===k)[0];
 const span=b=>b?H(b.start)+'-'+H(b.end):'missing';
 
@@ -67,7 +68,7 @@ const span=b=>b?H(b.start)+'-'+H(b.end):'missing';
   B=plan(tue,st);
   ok(get(B,'prep')&&get(B,'prep').end-get(B,'prep').start===45,'prep 45: the evening block is 45 minutes: '+span(get(B,'prep')));
   B=plan(sun,st);
-  ok(span(get(B,'weekly'))==='16:15-17:45'&&span(get(B,'prep'))==='17:45-18:30'&&get(B,'call').start===T('18:30'),'Sunday: the weekly reset moves up so the prep still ends at 18:30: '+span(get(B,'weekly')));
+  ok(span(get(B,'cook'))==='16:15-17:15'&&span(get(B,'weekly'))==='17:15-17:45'&&span(get(B,'prep'))==='17:45-18:30'&&get(B,'call').start===T('18:30'),'Sunday: the weekly reset (cooking, then the review) moves up so the prep still ends at 18:30: '+span(get(B,'cook'))+' '+span(get(B,'weekly')));
   B=plan(sat,base({prep:60}));
   ok(span(get(B,'study2'))==='16:00-17:00'&&span(get(B,'prep'))==='17:00-18:00','Saturday: the afternoon study gives its last hour to a 60-minute prep');
   // the weekend gym ends at noon whatever its length
@@ -116,7 +117,8 @@ for(const tune of tunes){
         if(!c.lateTomorrow&&!n.sick&&!c.sick) ok(NB[0].start+1440-sl===480,`${tag}: ${H(sl)} to ${H(NB[0].start)} is not 8 hours`);
         if(c.sick) continue;
         ok(['snack.am','snack.pm','snack.eve'].every(x=>ids.includes(x)),`${tag}: a snack is missing`);
-        const by=k=>B.filter(b=>b.key===k)[0],preps=B.filter(b=>b.key==='prep');
+        // by(): a block of the day with every stretch of work or study put back in one piece
+        const S=L.stretches(B),by=k=>S.filter(b=>b.key===k)[0],preps=B.filter(b=>b.key==='prep');
         ok(preps.length<=1&&preps.every(p=>p.end-p.start>=15&&p.end-p.start<tn.prep+15&&p.cat==='study'),`${tag}: prep block wrong (${preps.map(span)})`);
         if(preps.length&&!st.workEnd&&!c.urgent&&(!c.weekday||c.off)) ok(preps[0].end-preps[0].start===tn.prep,`${tag}: prep is ${preps[0].end-preps[0].start} min, set to ${tn.prep}`);
         const gymB=B.filter(b=>b.items.some(x=>/\.session$/.test(x.id)))[0];

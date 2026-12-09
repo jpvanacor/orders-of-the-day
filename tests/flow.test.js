@@ -13,7 +13,8 @@ for(const office of [[3],[]]) for(let lv=0;lv<=60;lv+=5) for(const k of days){
   const W0=by0('wind').start;
   for(let E=T('11:00');E<=T('24:00')+120;E+=5){
     cases++;
-    const s=Object.assign({},base,{workEnd:{day:k,min:E}}),c=L.dayContext(d,s),B=L.dayBlocks(c),by=x=>B.filter(b=>b.key===x)[0];
+    // B: the day in rounds. by(): a block of the day with every stretch of work or study put back in one piece.
+    const s=Object.assign({},base,{workEnd:{day:k,min:E}}),c=L.dayContext(d,s),B=L.dayBlocks(c),S=L.stretches(B),by=x=>S.filter(b=>b.key===x)[0];
     const tag=`${k} dow${c.dow}${c.office?' office':''} lv${lv} E${F(E)}`;
     ok(c.workEnd===E,`${tag}: context has no workEnd`);
     for(let j=0;j<B.length;j++){
@@ -32,7 +33,16 @@ for(const office of [[3],[]]) for(let lv=0;lv<=60;lv+=5) for(const k of days){
     const after=c.office?100:60,cap=W0-after,want=Math.max(T('13:00'),Math.min(cap,E)),w2=by('work2');
     if(want>T('13:00')) ok(w2&&w2.start===T('13:00')&&w2.end===want,`${tag}: work2 should end ${F(want)}, got ${w2?F(w2.end):'none'}`);
     else ok(!w2,`${tag}: work2 should be gone`);
-    if(w2) ok(/work timer|sleep on time/.test(w2.detail)&&(E>cap)===/sleep on time/.test(w2.detail),`${tag}: work2 note wrong: ${w2.detail}`);
+    // the rounds of the afternoon: the last one says how it ends; the ones before it are where they always are,
+    // on the hour from 13:00, so a timer that moves the end never moves a round that is already running or done
+    const rs=B.filter(b=>b.group==='work2'),lastR=rs[rs.length-1],usual=N.filter(b=>b.group==='work2');
+    if(w2) ok(/work timer|sleep on time/.test(lastR.detail)&&(E>cap)===/sleep on time/.test(lastR.detail)&&rs.slice(0,-1).every(b=>!/work timer|sleep on time/.test(b.detail)),`${tag}: work2 note wrong: ${lastR.detail}`);
+    rs.forEach((b,j)=>{
+      ok(b.start===T('13:00')+60*j&&b.key===(j?'work2.'+(j+1):'work2'),`${tag}: round ${b.key} does not start on the hour (${F(b.start)})`);
+      if(j<rs.length-1) ok(b.end-b.start===60&&b.breakAt===b.end-10,`${tag}: round ${b.key} is not an hour with its break`);
+      else ok(b.end-b.start>=(rs.length>1?20:1)&&b.end-b.start<80&&b.breakAt==null,`${tag}: the last round is ${b.end-b.start} min or has a break`);
+      if(usual[j]&&j<rs.length-1&&j<usual.length-1) ok(usual[j].key===b.key&&usual[j].start===b.start&&usual[j].end===b.end,`${tag}: the timer moved round ${b.key}`);
+    });
     const first=c.office?by('commute2'):by('shutdown');
     ok(first&&first.start===want&&first.end-first.start===(c.office?60:15),`${tag}: ${c.office?'commute home':'shutdown'} not right after work`);
     const din=by('dinner'),free=by('free');

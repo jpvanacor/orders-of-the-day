@@ -15,13 +15,15 @@ for(const office of [[],[3],[1,3,5]]){
     const settings={officeDays:office,overrides:{},dayMarks:marks,alarm:true,urgent:{from:'2027-03-01',until:'2027-03-14'},gymPick:gymPick,
       ladder:{level:lv,prev:lv,from:'',wins:0,last:'',hist:{}}};
     for(let i=0;i<730;i+=(lv%15===0?1:7)){
-      const d=L.addDays(t0,i),c=L.dayContext(d,settings),B=L.dayBlocks(c),tag=`lv${lv} off[${office}] ${L.ymd(d)} dow${c.dow}`;
+      // R: the day as it is shown, in rounds. B: the same day with every stretch of work or study put back in one piece.
+      const d=L.addDays(t0,i),c=L.dayContext(d,settings),R=L.dayBlocks(c),B=L.stretches(R),tag=`lv${lv} off[${office}] ${L.ymd(d)} dow${c.dow}`;
       days++;
-      for(let j=0;j<B.length;j++){
-        const b=B[j];
+      for(const X of [R,B]) for(let j=0;j<X.length;j++){
+        const b=X[j];
         ok(b.key==='sleep'?b.end===b.start:b.end>b.start,`${tag}: block ${b.key} has no length`);
-        if(j>0) ok(B[j-1].end===b.start,`${tag}: gap or overlap before ${b.key} (${L.fmtMin(B[j-1].end)} vs ${L.fmtMin(b.start)})`);
+        if(j>0) ok(X[j-1].end===b.start,`${tag}: gap or overlap before ${b.key} (${L.fmtMin(X[j-1].end)} vs ${L.fmtMin(b.start)})`);
       }
+      ok(new Set(R.map(b=>b.key)).size===R.length,`${tag}: two blocks share a key`);
       ok(B[B.length-1].key==='sleep',`${tag}: last block is not sleep`);
       // Tomorrow starts exactly at the "Wake at" time, and work nights get 8 hours from lights out.
       const n=L.dayContext(L.addDays(d,1),settings),NB=L.dayBlocks(n);
@@ -53,8 +55,10 @@ for(const office of [[],[3],[1,3,5]]){
           if(expectPrep) ok(preps[0].start===s2.end,`${tag}: prep does not follow the evening study`);
         }
         if(c.dow===0&&!c.sick){
-          const wk=B.filter(b=>b.key==='weekly')[0];
-          ok(wk&&wk.end-wk.start===90,`${tag}: weekly reset not 90 min`);
+          // The weekly reset is two blocks: an hour of cooking, then half an hour with the week.
+          const wk=B.filter(b=>b.key==='weekly')[0],ck=B.filter(b=>b.key==='cook')[0];
+          ok(wk&&ck&&ck.end-ck.start===60&&wk.start===ck.end&&wk.end-wk.start===30,`${tag}: weekly reset is not 60 min of cooking and 30 of review`);
+          ok(ck.items.map(x=>x.id).join()==='cook.cook,cook.beef'&&wk.items.slice(0,5).map(x=>x.id).join()==='weekly.journal,weekly.score,weekly.money,weekly.plan,weekly.recycling',`${tag}: the weekly reset lost an item`);
           if(expectPrep) ok(preps[0].start===18*60&&wk.end===18*60,`${tag}: Sunday prep not 18:00 after the weekly reset`);
         }
       }
@@ -74,6 +78,7 @@ for(const office of [[],[3],[1,3,5]]){
       ok(c.gymChoice===choice(c)&&c.gymPick===picked(c),`${tag}: gymChoice ${c.gymChoice} or gymPick ${c.gymPick} is wrong`);
       // The one block that is the user's pick: only on an office morning with the choice, and it says which way it went.
       const pk=B.filter(b=>b.pick);
+      ok(R.filter(b=>b.pick).every(b=>b.pick===pk[0].pick),`${tag}: the rounds of the pick block disagree`);
       ok(pk.length===(choice(c)?1:0)&&(!pk.length||pk[0].pick===(picked(c)?'gym':'study')),`${tag}: the pick block is wrong (${pk.map(b=>b.key+':'+b.pick)})`);
       // The night before says whether to pack the gym bag: yes, no, or in case you train.
       const gymTomorrow=hasGym(n),clothes=B.flatMap(b=>b.items).filter(x=>x.id==='wind.clothes')[0];
@@ -97,7 +102,7 @@ for(const office of [[],[3],[1,3,5]]){
             // Not picked (or no room for it): study from breakfast to 08:30 when 15 minutes or more are left, then shower and out at 09:00.
             ok(!B.some(b=>b.cat==='body'),`${tag}: an office morning has a workout nobody picked`);
             ok(sh&&sh.end===540&&sh.end-sh.start>=30&&sh.title==='Shower and get ready',`${tag}: no half hour or more to shower and leave at 09:00`);
-            if(510-bf>=15) ok(st&&st.start===bf&&st.end===510&&sh.start===510&&st.cat==='study'&&st.items.map(x=>x.id).join()==='study.phone,study.anki'&&(choice(c)?st.pick==='study'&&/^Or the gym, if you pick it\. /.test(st.detail):!st.pick&&/^No room for the gym this morning\. /.test(st.detail)),`${tag}: office study is not breakfast to 08:30, or says the wrong thing about the gym: ${st&&st.detail}`);
+            if(510-bf>=15) ok(st&&st.start===bf&&st.end===510&&sh.start===510&&st.cat==='study'&&st.items.map(x=>x.id).join()===(510-bf>=40?'study.phone,study.anki,study.2.done':'study.phone,study.anki')&&(choice(c)?st.pick==='study'&&/^Or the gym, if you pick it\. /.test(st.detail):!st.pick&&/^No room for the gym this morning\. /.test(st.detail)),`${tag}: office study is not breakfast to 08:30, or says the wrong thing about the gym: ${st&&st.detail}`);
             else ok(!st&&sh.start===bf,`${tag}: an office study block under 15 min`);
           }
         } else {
@@ -167,8 +172,13 @@ ok(s2.train.plan===3&&s2.train.done===2,'and with the gym picked for that Wednes
   const sun=new Date(2026,11,6,23,59,59);
   let w=L.weekScore(sun,st,{'2026-11-30':['study.phone','wake.scan'],'2026-12-01':['study.anki'],'2026-12-03':['snack.am']},{});
   // Study blocks in a week of home days: 5 mornings, 4 evenings (Mon-Thu), 2 on Saturday, 1 on Sunday
-  ok(w.blocks.Study&&w.blocks.Study[1]===12&&w.blocks.Study[0]===10,'a full week has 12 study blocks with a checklist, 10 skipped when 2 were ticked: '+JSON.stringify(w.blocks.Study));
-  ok(w.blocks['Wake up'][1]===7&&w.blocks['Wake up'][0]===6&&w.blocks.Work===undefined,'wake-ups 6 of 7 skipped; Work has no checklist of its own, so it is not counted: '+JSON.stringify(w.blocks['Wake up']));
+  // Counted: the block that opens each study morning (the cards, 7 of them) and the short evening study (Mon-Thu, 4).
+  // The rounds on the document are not blocks one could drop from the plan, so they are not in this count.
+  ok(w.blocks.Anki&&w.blocks.Anki[1]===7&&w.blocks.Anki[0]===5,'a full week has 7 card blocks, 5 skipped when 2 were ticked: '+JSON.stringify(w.blocks.Anki));
+  ok(w.blocks.Study&&w.blocks.Study[1]===4&&w.blocks.Study[0]===4,'and 4 evening study blocks, none ticked: '+JSON.stringify(w.blocks.Study));
+  ok(!Object.keys(w.blocks).some(k=>/^(Round|Study document)/.test(k)),'rounds are not counted as blocks to drop: '+Object.keys(w.blocks));
+  ok(w.blocks["Today's prazos in SIM and eproc"]&&w.blocks["Today's prazos in SIM and eproc"][1]===5,'the prazos round is counted, once per workday: '+JSON.stringify(w.blocks["Today's prazos in SIM and eproc"]));
+  ok(w.blocks['Wake up'][1]===7&&w.blocks['Wake up'][0]===6&&w.blocks.Work===undefined,'wake-ups 6 of 7 skipped: '+JSON.stringify(w.blocks['Wake up']));
   ok(w.skipped.length===3&&w.skipped.every(x=>w.blocks[x[0]][0]===x[1]),'the top three come from the same counts');
   // flags: 3 of the last 4 weeks, planned twice or more, skipped at least half the time
   const wk=(a,b,c)=>({blocks:{'House reset':a,'Study':b,'Weekly reset':c}});

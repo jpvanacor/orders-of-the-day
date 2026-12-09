@@ -5,6 +5,7 @@ let fails=0,n=0;function ok(c,m){n++;if(!c){fails++;console.log('  FAIL '+m);}}
 const TODAY=new Date(2026,11,7),CUTS=L.syncCuts(TODAY);
 const clone=o=>JSON.parse(JSON.stringify(o));
 const base=()=>({S:{officeDays:[3],overrides:{'2026-12-07':'office'},dayMarks:{'2026-12-05':'off'},events:{'2026-12-08':[{id:'a',start:600,end:660,title:'Dentist às 10'}]},gymPick:{'2026-12-09':true},
+    rounds:{'2026-12-07':{'work2.2':'IC 00891.001.078/2021: despacho','work1.2':'PP 01542: prorrogação'}},where:{'2026-12-07':[[780,'Coffee shop']]},places:{home:'Living room table',office:'Office desk',read:'',away:['Coffee shop',"Parents' house"]},
     tune:{wake:400,trip:10,train:45,prep:30},timerTarget:445,ladder:{level:20,prev:25,from:'2026-12-06',wins:1,last:'2026-12-06',hist:{'2026-12-06':{r:'win',how:'scan',m:4}}},alarm:true,
     urgent:{from:'2026-12-07',until:'2026-12-13'},sound:false,awake:true,awakeApp:true,askedNotif:true,lastBackup:5,planPane:'ref',workEnd:{day:'2026-12-07',min:1100},notify:false,warn:false,water:false,live:false,
     alarmPractice:false,alarmCheck:false,deskAlert:true},
@@ -24,7 +25,7 @@ console.log('what is shared, and what stays on the device');
   const d=base(),u=L.syncUnits(d),sh={};
   const local=Object.keys(L.SYNC_LOCAL);
   ok(local.every(k=>!Object.keys(u).some(p=>p==='s/'+k||p.startsWith('s/'+k+'/'))),'no device-only setting is among the units');
-  ok(u['s/alarm']===true&&u['s/ladder'].level===20&&u['s/overrides/2026-12-07']==='office'&&u['s/events/2026-12-08'][0].title==='Dentist às 10'&&u['c/2026-12-07/a/b']===1&&u.t&&u.f&&u['fl/2026-12-07/300']&&u['w/2026-12-07/300']===1&&u['h/2026-11-30'],
+  ok(u['s/alarm']===true&&u['s/ladder'].level===20&&u['s/overrides/2026-12-07']==='office'&&u['s/events/2026-12-08'][0].title==='Dentist às 10'&&u['s/rounds']['2026-12-07']['work2.2']==='IC 00891.001.078/2021: despacho'&&u['s/where']['2026-12-07'][0][1]==='Coffee shop'&&u['s/places'].home==='Living room table'&&u['c/2026-12-07/a/b']===1&&u.t&&u.f&&u['fl/2026-12-07/300']&&u['w/2026-12-07/300']===1&&u['h/2026-11-30'],
     'settings, each day of the day maps, each tick, the timer, the focus round, each session, each cup and each week are units');
   ok(stampAll(sh,d,1000)===Object.keys(u).length,'a first stamp writes every unit');
   const back=build(sh,{sound:true,planPane:'week',officeDays:[1,2],alarm:false});
@@ -40,7 +41,13 @@ console.log('what is shared, and what stays on the device');
   // every settings key the app uses is either shared on purpose or kept local on purpose
   const html=fs.readFileSync(process.env.APP_HTML||path.join(__dirname,'..','index.html'),'utf8'),keys={};
   (html.match(/(?<![\w.])settings\.[A-Za-z]+/g)||[]).forEach(m=>{keys[m.slice(9)]=1;});
-  const SHARED=['officeDays','overrides','urgent','dayMarks','events','gymPick','tune','timerTarget','ladder','alarm'];
+  const SHARED=['officeDays','overrides','urgent','dayMarks','events','gymPick','tune','timerTarget','ladder','alarm','places','where','rounds'];
+  // the names given to work rounds, where a day's work happens, and the places: each is one plain setting, on purpose.
+  // A device still on version 47 hands back a plain setting it does not know; a day map it does not know, it would wipe.
+  const e3=L.syncUnits({S:{rounds:{'2026-12-10':{'work2.2':'IC 1: despacho'}},where:{'2026-12-10':[[780,'Coffee shop']]},places:{home:'Office room desk',office:'Office desk',read:'',away:['Coffee shop']}}});
+  ok(Object.keys(e3).sort().join()==='s/places,s/rounds,s/where'&&!L.SYNC_DAYMAPS.rounds&&!L.SYNC_DAYMAPS.where,'round names, the day\'s place and the places are shared, each as one setting: '+Object.keys(e3).sort());
+  const b3=L.syncBuild({'s/rounds':JSON.stringify({'2026-12-10':{'work2.2':'IC 1: despacho'}}),'s/where':JSON.stringify({'2026-12-10':[[780,'Coffee shop']]}),'s/places':JSON.stringify({home:'Office room desk'})},{});
+  ok(b3.S.rounds['2026-12-10']['work2.2']==='IC 1: despacho'&&b3.S.where['2026-12-10'][0][1]==='Coffee shop'&&b3.S.places.home==='Office room desk','and they come back on the other device: '+JSON.stringify(b3.S));
   const unknown=Object.keys(keys).filter(k=>!L.SYNC_LOCAL[k]&&!SHARED.includes(k));
   ok(unknown.length===0,'every setting in the app is listed as shared or as local (not listed: '+unknown.join(', ')+')');
   ok(SHARED.every(k=>!L.SYNC_LOCAL[k])&&Object.keys(L.SYNC_DAYMAPS).every(k=>SHARED.includes(k)),'the shared list and the local list don\'t overlap');

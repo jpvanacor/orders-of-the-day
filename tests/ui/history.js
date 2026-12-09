@@ -25,8 +25,10 @@ const ladder={level:15,prev:15,from:'',wins:0,last:'2026-11-27',hist:{'2026-11-2
   ok(H&&Object.keys(H).join()==='2026-11-23','one week is kept, by its Monday; the week before had no trace and is left out: '+(H&&Object.keys(H)));
   const r=H['2026-11-23'];
   ok(r.study[0]===105&&r.study[1]>900&&r.train.join('/')==='3/4'&&r.wake.join('/')==='3/5'&&r.snacks.join('/')==='8/21','what it holds: study '+r.study+' min, gym '+r.train+' (four planned: none on the office day), wake '+r.wake+', snacks '+r.snacks);
-  // (11 study blocks with a checklist that week: the office Wednesday has its morning study in place of the gym)
-  ok(r.blocks['Wake up'].join('/')==='0/7'&&r.blocks.Gym.join('/')==='1/4'&&r.blocks.Study.join('/')==='11/11','and how often each block was skipped: wake '+r.blocks['Wake up']+', gym '+r.blocks.Gym+', study '+r.blocks.Study);
+  // (counted as blocks one could drop: the cards that open each study morning, and the short evening study of Mon, Tue and Thu.
+  //  The rounds on the document and the work rounds to name are not in this count; the prazos round is.)
+  ok(r.blocks['Wake up'].join('/')==='0/7'&&r.blocks.Gym.join('/')==='1/4'&&r.blocks.Study.join('/')==='3/3'&&!Object.keys(r.blocks).some(k=>/^Round|^Study document/.test(k)),'and how often each block was skipped: wake '+r.blocks['Wake up']+', gym '+r.blocks.Gym+', evening study '+r.blocks.Study+' ('+Object.keys(r.blocks).join(', ')+')');
+  ok(r.blocks.Anki&&r.blocks.Anki[1]>=6&&r.blocks["Today's prazos in SIM and eproc"].join('/')==='5/5','the cards and the prazos round are counted: cards '+r.blocks.Anki+', prazos '+r.blocks["Today's prazos in SIM and eproc"]);
   await p.click('#tab-plan');await p.click('#planMark [data-pane="week"]');await p.waitForTimeout(400);
   let t=await table(p);
   ok(t.length===1&&/^23 Nov \| 1h45 \/ \d+h\d* \| 3\/4 \| 3\/5 \| 8\/21$/.test(t[0]),'Last weeks shows it: '+t.join(' || '));
@@ -45,8 +47,8 @@ const ladder={level:15,prev:15,from:'',wins:0,last:'2026-11-27',hist:{'2026-11-2
   t=await table(p);
   ok(t.length===4&&/^23 Nov/.test(t[0])&&/^2 Nov \| 5h \/ 16h \| 4\/5 \| 4\/7 \| 15\/21$/.test(t[3]),'newest first: '+t.map(x=>x.split(' | ')[0]).join(', '));
   const flag=await p.$eval('#histBox .sc-skip',e=>e.textContent);
-  // House reset: 5/5 last week, then 1/5, 4/5, 5/5. Study: 10/10, 8/12, 7/12, 2/12. The worst ratio comes first.
-  ok(flag==='Skipped half the time or more in 3 of the last 4 weeks: House reset (15 of 20) · Study (28 of 47). Change them or drop them.','the flag: '+flag);
+  // House reset: 5/5 last week, then 1/5, 4/5, 5/5. Study: 3/3 last week (the evening study, as it is counted now), then 8/12, 7/12, 2/12 from the weeks kept. The worst ratio comes first.
+  ok(flag==='Skipped half the time or more in 3 of the last 4 weeks: House reset (15 of 20) · Study (20 of 39). Change them or drop them.','the flag: '+flag);
   await p.screenshot({path:OUT+'/h-week.png',fullPage:true});
   // the backup carries it
   await p.click('#planMark [data-pane="settings"]');await p.click('#backupSave');await p.waitForTimeout(500);
@@ -57,9 +59,9 @@ const ladder={level:15,prev:15,from:'',wins:0,last:'2026-11-27',hist:{'2026-11-2
   console.log('Sunday night: the week closes at midnight with the app open, and Sunday\'s card names the flags');
   const wk={};['2026-11-30','2026-12-01','2026-12-02','2026-12-03','2026-12-04','2026-12-05','2026-12-06'].forEach(k=>{wk[k]=['wake.scan','snack.am'];});
   const h4=Object.assign({},history,{'2026-11-23':old([9,12],[4,5])});
-  p=await open(b,'2026-12-06T17:00:00-03:00',{checks:wk,history:h4});
+  p=await open(b,'2026-12-06T17:40:00-03:00',{checks:wk,history:h4});
   const card=await p.$$eval('#nowScore .sc-skip',l=>l.map(x=>x.textContent));
-  ok(card.length===2&&/^Skipped half the time or more in 3 of the last 4 weeks: /.test(card[1])&&/Study/.test(card[1]),'during the weekly reset the Now card names them: '+card[1]);
+  ok(card.length===2&&/^Skipped half the time or more in 3 of the last 4 weeks: /.test(card[1])&&/Study/.test(card[1]),'during the weekly review the Now card names them: '+card[1]);
   await p.evaluate(()=>window.__setNow('2026-12-06T23:59:57-03:00'));await p.waitForTimeout(1500);
   ok(!(await hist(p))['2026-11-30'],'(23:59 on Sunday: this week is still open)');
   await p.waitForTimeout(5200);

@@ -16,7 +16,7 @@ const ANKI='com.ichi2.anki',FIT='com.fitbod.fitbod',CEN='io.github.jpvanacor.cen
   console.log('Android app with Anki, Fitbod and Central on the phone');
   let p=await open(b,'2026-12-01T09:00:00-03:00',{apps:[ANKI,FIT,CEN]});
   let l=await btns(p,'#nowChecks');
-  ok(l.join(' / ')==='Phone in the drawer / Your Anki schedule','the study block has no button, the phone is in the drawer: '+l.join(' / '));
+  ok(l.join(' / ')==="Phone in the drawer / Today's true or false cards",'the study block has no button, the phone is in the drawer: '+l.join(' / '));
   await p.click('#tab-day');await p.waitForTimeout(500);
   const gym=await p.$$eval('#rail .stop',l=>l.filter(x=>x.querySelector('.ttl').textContent==='Gym').map(x=>[...x.querySelectorAll('.appgo')].map(a=>a.textContent).join())[0]);
   ok(gym==='Open Fitbod','the gym\'s workout item opens Fitbod: '+gym);
@@ -32,16 +32,16 @@ const ANKI='com.ichi2.anki',FIT='com.fitbod.fitbod',CEN='io.github.jpvanacor.cen
   await p.click('#tab-day');await p.waitForTimeout(500);
   const anki=await p.$$eval('#rail .stop',l=>l.filter(x=>x.querySelector('.appgo')&&x.querySelector('.appgo').textContent==='Open Anki').map(x=>x.querySelector('.ttl').textContent).join());
   ok(anki==='Commute,Commute home','in the whole day, only the two commutes offer Anki: '+anki);
-  // Sunday: the weekly reset names Central twice, and no longer TickTick
-  p=await open(b,'2026-12-06T17:00:00-03:00',{apps:[ANKI,FIT,CEN]});
+  // Sunday: the weekly review names Central twice, and no longer TickTick
+  p=await open(b,'2026-12-06T17:40:00-03:00',{apps:[ANKI,FIT,CEN]});
   l=await btns(p,'#nowChecks');
-  ok(l.includes('Log the week\'s spending in Central [Open Central]')&&l.includes('Plan the week in Central [Open Central]')&&!l.some(x=>/TickTick/.test(x)),'the weekly reset: '+l.filter(x=>/Central|TickTick/.test(x)).join(' / '));
-  await p.click('#nowChecks li:nth-child(5) .appgo');await p.waitForTimeout(300);
+  ok(l.includes('Log the week\'s spending in Central [Open Central]')&&l.includes('Plan the week in Central [Open Central]')&&!l.some(x=>/TickTick/.test(x)),'the weekly review: '+l.filter(x=>/Central|TickTick/.test(x)).join(' / '));
+  await p.click('#nowChecks li:has-text("Log the week\'s spending") .appgo');await p.waitForTimeout(300);
   ok((await p.evaluate(()=>window.__opened.join()))===CEN,'it opens Central');
   ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
 
   console.log('only Anki on the phone');
-  p=await open(b,'2026-12-06T17:00:00-03:00',{apps:[ANKI]});
+  p=await open(b,'2026-12-06T17:40:00-03:00',{apps:[ANKI]});
   l=await btns(p,'#nowChecks');
   ok(!l.some(x=>/\[/.test(x)),'no button for an app that is not installed: '+l.filter(x=>/Central/.test(x)).join(' / '));
   console.log('none of them, an old app without the plugin, and the web page');

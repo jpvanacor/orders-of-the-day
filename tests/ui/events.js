@@ -7,7 +7,7 @@ async function open(b,at,opts){
   const ctx=await b.newContext({viewport:{width:412,height:915},timezoneId:'America/Sao_Paulo',locale:'en-US',colorScheme:(opts&&opts.dark)?'dark':'light'});
   await mock(ctx,at,opts||{});
   const p=await ctx.newPage();p.errs=[];p.on('pageerror',e=>p.errs.push(String(e)));
-  await p.goto('http://127.0.0.1:8765/index.html');await p.waitForTimeout(1800);
+  await p.goto(process.env.APP_URL||'http://127.0.0.1:8765/index.html');await p.waitForTimeout(1800);
   return p;
 }
 const note=p=>p.$eval('#evNote',e=>e.textContent+(e.classList.contains('warn')?' [warn]':''));
@@ -47,17 +47,21 @@ async function times(p,from,to){await p.fill('#evFrom',from);if(to!=null) await 
   ok(r.length===1&&r[0]==='15:00–16:00Dentist / Replaces: 1h of Work.','added: '+r.join(' || '));
   ok((await p.$eval('#evForm',e=>e.hidden))&&!(await p.$eval('#evAdd',e=>e.hidden)),'the form closes');
   let rl=await rail(p);const i=rl.indexOf('15:00 Dentist [event]');
-  ok(i>0&&/^13:00 Work$/.test(rl[i-1])&&rl[i+1]==='16:00 Work','the day line: '+rl.slice(i-1,i+2).join(' > '));
+  ok(i>0&&rl[i-1]==='14:00 Round 4: name it'&&rl[i+1]==='16:00 Round 6: name it'&&!rl.some(x=>/Round 5/.test(x)),'the day line: the event takes the place of the 15:00 round: '+rl.slice(i-1,i+2).join(' > '));
   ok(await p.$eval('#dayChips .chip.is-today',e=>e.classList.contains('has-event')),'today\'s chip is marked');
   let ev=await events(p);
   ok(ev['2026-12-01']&&ev['2026-12-01'].length===1&&ev['2026-12-01'][0].start===900&&ev['2026-12-01'][0].end===960&&ev['2026-12-01'][0].title==='Dentist','saved with the settings: '+JSON.stringify(ev));
   await p.waitForTimeout(1500);
   let B=await liveB(p);
   const d=B.filter(x=>x[0]==='B'&&x[5]==='Dentist')[0],w=B.filter(x=>x[0]==='W'&&/Dentist/.test(x[3]))[0];
-  ok(d&&hm(+d[1])==='Tue 15:00'&&hm(+d[2])==='Tue 16:00'&&d[3]==='#101920'&&!/[qha]/.test(d[4])&&/The plan picks up at 16:00/.test(d[6])&&d[7]==='Next: 16:00 Work','the live notification gets the event: '+(d&&d.slice(3).join(' | ')));
+  ok(d&&hm(+d[1])==='Tue 15:00'&&hm(+d[2])==='Tue 16:00'&&d[3]==='#101920'&&!/[qha]/.test(d[4])&&/The plan picks up at 16:00/.test(d[6])&&d[7]==='Next: 16:00 Round 6: name it','the live notification gets the event: '+(d&&d.slice(3).join(' | ')));
   ok(w&&hm(+w[1])==='Tue 14:55','with its heads-up at 14:55: '+(w&&w[3]));
-  const before=B.filter(x=>x[0]==='B'&&x[5]==='Work'&&hm(+x[2])==='Tue 15:00')[0];
-  ok(before&&/Stops at 15:00 for Dentist\./.test(before[6]),'the work block before it says why it stops: '+(before&&before[6]));
+  // the 14:00 round's break (14:50) says what comes at 15:00 and steps aside when that heads-up comes up
+  const bw=B.filter(x=>x[0]==='W'&&x[3]==='Break: 10 minutes'&&hm(+x[1])==='Tue 14:50')[0];
+  ok(bw&&hm(+bw[2])==='Tue 14:55'&&/ At 15:00: Dentist\.$/.test(bw[4]),'the break before it is shown from 14:50 to 14:55, then the heads-up takes over: '+(bw&&bw.slice(1).join(' | ')));
+  // the round before it ends at 15:00 anyway: it is as it was, with its break at 14:50
+  const before=B.filter(x=>x[0]==='B'&&x[5]==='Round 4: name it'&&hm(+x[2])==='Tue 15:00')[0];
+  ok(before&&/Break at 14:50\.$/.test(before[6])&&!/Dentist/.test(before[6]),'the round before it is untouched: '+(before&&before[6]));
   await p.screenshot({path:OUT+'/e-day.png',fullPage:true});
   // a second one over the first is refused
   await p.click('#evAdd');await p.fill('#evTitle','Bank');await times(p,'15:30','16:30');
@@ -75,7 +79,7 @@ async function times(p,from,to){await p.fill('#evFrom',from);if(to!=null) await 
   await p.evaluate(()=>window.__setNow('2026-12-01T15:10:00-03:00'));await p.waitForTimeout(1700);
   const card=await p.evaluate(()=>({cat:document.getElementById('nowCat').textContent,title:document.getElementById('nowTitle').textContent,detail:document.getElementById('nowDetail').textContent,
     next:document.getElementById('nextTime').textContent+' '+document.getElementById('nextTitle').textContent,focus:document.getElementById('focusRow').hidden,range:document.getElementById('nowRange').textContent}));
-  ok(card.cat==='Event'&&card.title==='Dentist'&&card.range==='15:00–16:00'&&card.next==='16:00 Work'&&card.focus,'at 15:10 the Now card is the event: '+JSON.stringify(card));
+  ok(card.cat==='Event'&&card.title==='Dentist'&&card.range==='15:00–16:00'&&card.next==='16:00 Round 6: name it'&&card.focus,'at 15:10 the Now card is the event: '+JSON.stringify(card));
   await p.screenshot({path:OUT+'/e-now.png'});
   // the month list
   await p.click('#tab-plan');await p.click('#planMark [data-pane="week"]');await p.waitForTimeout(300);

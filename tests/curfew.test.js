@@ -137,13 +137,19 @@ for(let i=0;i<730;i++){
     days++;
     ok(raw.length>0&&raw.every(l=>/^[SWNs]\|\d{13}\|\d{13}$/.test(l)),tag+': a line is not kind|start|end');
     // exactly the plan's blocks: every study block but the prep, every work block, and the night
-    const want=[];
-    for(let d=-1;d<7;d++) L.timeline(L.addDays(day,d),st).forEach(b=>{
-      const kb=b.key.replace(/~+$/,'');
-      const kind=(kb==='wind'||kb==='bed'||kb==='sleep')?'N':b.cat==='work'?'W':(b.cat==='study'&&kb!=='prep')?(b.pick?'s':'S'):'';
-      if(kind&&b.endAt>b.startAt) want.push(kind+'|'+b.startAt.getTime()+'|'+b.endAt.getTime());
-    });
+    // (a stretch of work or study is one line, whatever number of rounds it is shown in)
+    const want=[],kindOf=b=>{const kb=b.key.replace(/[.~].*$/,'');return (kb==='wind'||kb==='bed'||kb==='sleep')?'N':b.cat==='work'?'W':(b.cat==='study'&&kb!=='prep')?(b.pick?'s':'S'):'';};
+    const mins={S:0,s:0,W:0,N:0};
+    for(let d=-1;d<7;d++){
+      const tl=L.timeline(L.addDays(day,d),st);
+      L.stretches(tl).forEach(b=>{const kind=kindOf(b);if(kind&&b.endAt>b.startAt) want.push(kind+'|'+b.startAt.getTime()+'|'+b.endAt.getTime());});
+      // counted round by round, without putting anything together: the lines must cover the same time
+      tl.forEach(b=>{const kind=kindOf(b);if(kind) mins[kind]+=b.endAt-b.startAt;});
+    }
     ok(text===want.join('\n'),tag+': the lines are not the plan\'s study, work and night blocks');
+    for(const kind of 'SsWN') ok(raw.filter(l=>l[0]===kind).reduce((a,l)=>a+(+l.split('|')[2])-(+l.split('|')[1]),0)===mins[kind],tag+': the '+kind+' lines do not cover the time of the '+kind+' rounds');
+    // no line of work or study is a single round of a longer stretch: two lines of one kind never touch
+    raw.forEach((l,j)=>{if(j&&'SsW'.includes(l[0])&&raw[j-1][0]===l[0]) ok(raw[j-1].split('|')[2]!==l.split('|')[1],tag+': two '+l[0]+' lines touch: a stretch was sent in pieces');});
     const R=read(text),all=[];
     for(const k in R) R[k].forEach(s=>all.push([s[0],s[1],k]));
     all.sort((a,b)=>a[0]-b[0]);

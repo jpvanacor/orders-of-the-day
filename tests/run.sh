@@ -14,13 +14,14 @@ node tests/events.test.js
 node tests/tune.test.js
 node tests/curfew.test.js
 node tests/sync.test.js
+node tests/chunks.test.js
 
 echo "== the app in a browser"
 python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
-for t in flow live done backup plan events stillup tune desk history apps city curfew office sync; do
+for t in flow live done backup plan events stillup tune desk history apps city curfew office sync rounds; do
   echo "-- $t"
   node tests/ui/$t.js | grep -v "^  ok" || true
 done
