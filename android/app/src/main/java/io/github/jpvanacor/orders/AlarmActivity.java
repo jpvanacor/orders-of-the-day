@@ -231,9 +231,9 @@ public class AlarmActivity extends Activity {
         title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 30);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         TextView sub = new TextView(this);
-        sub.setText((WakeAlarm.isOff(this) && !WakeAlarm.isTest(this) ? "The phone was turned off, so the alarm is back. " : "") + (practice
+        sub.setText(practice
             ? "The alarm screen didn't load. Practice mornings are on, so Stop works right away."
-            : "The alarm screen didn't load. Type this sentence to stop the alarm:\n\n" + WakeAlarm.SENTENCE));
+            : "The alarm screen didn't load. Type this sentence to stop the alarm:\n\n" + WakeAlarm.SENTENCE);
         sub.setTextColor(MUTED);
         sub.setTextSize(TypedValue.COMPLEX_UNIT_SP, 17);
         sub.setPadding(0, dp(12), 0, dp(16));
@@ -357,9 +357,6 @@ public class AlarmActivity extends Activity {
                 o.put("practice", WakeAlarm.isPractice(AlarmActivity.this));
                 o.put("deadline", WakeAlarm.deadline(AlarmActivity.this));
                 o.put("note", WakeAlarm.note(AlarmActivity.this));
-                o.put("again", WakeAlarm.isAgain(AlarmActivity.this));
-                o.put("off", WakeAlarm.isOff(AlarmActivity.this));
-                o.put("checkIn", checkIn());
             } catch (JSONException ignored) {
                 // stays empty
             }
@@ -415,24 +412,15 @@ public class AlarmActivity extends Activity {
         }
     };
 
-    /** "10 minutes" when stopping this alarm starts a still-up check, "" when it doesn't. */
-    private String checkIn() {
-        if (WakeAlarm.KIND_WORK.equals(WakeAlarm.ringKind(this))) return "";
-        return StillUp.comingIn(this, WakeAlarm.isTest(this), WakeAlarm.isAgain(this), WakeAlarm.prefs(this).getLong("ringStart", 0));
-    }
-
     private void stopAlarm() {
         if (stopped) return;
         stopped = true;
         WakeAlarm.logWake(this, stopHow);
-        // The page has just said a still-up check is coming: leave it on screen long enough to be read.
-        boolean check = !checkIn().isEmpty();
-        WakeAlarm.stoppedByHand(this);
         stopService(new Intent(this, WakeAlarmService.class));
         WakeAlarm.markRinging(this, false, false);
         android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
         if (nm != null) nm.cancel(WakeAlarmService.NOTIF_ID);
-        handler.postDelayed(leave, check ? 5000 : 1800);
+        handler.postDelayed(leave, 1800);
     }
 
     @Override

@@ -31,12 +31,19 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(AppsPlugin.class);
         registerPlugin(PlanPlugin.class);
         super.onCreate(savedInstanceState);
-        // Some phones don't tell an app that the phone has started. Opening the app is then the first chance to pick up
-        // what turning the phone off cut short (WakeAlarm.afterPowerOn). It happens once for each start of the phone.
+        // Versions 36 to 49 had a "still-up check" after the wake alarm and a rule for a phone turned off on it.
+        // Both are gone: what they left on the phone goes with them (their notifications, the check's notification
+        // channel, its saved state).
         try {
-            if (WakeAlarm.poweredOn(this, false)) WakeAlarm.afterPowerOn(this);
+            android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.cancel(7401);
+                nm.cancel(7204);
+                if (android.os.Build.VERSION.SDK_INT >= 26) nm.deleteNotificationChannel("stillup");
+            }
+            if (android.os.Build.VERSION.SDK_INT >= 24) deleteSharedPreferences("orders_stillup");
         } catch (RuntimeException ignored) {
-            // the alarm is set again by the page anyway
+            // nothing depends on it
         }
     }
 }

@@ -36,7 +36,7 @@ android {
     testOptions {
         unitTests {
             returnDefaultValues = true
-            // PowerOffTest runs the real wake alarm on Robolectric (a simulated phone), which needs the app's resources.
+            // WakeAlarmTest runs the real wake alarm on Robolectric (a simulated phone), which needs the app's resources.
             includeAndroidResources = true
             all {
                 maxHeapSize = '2g'

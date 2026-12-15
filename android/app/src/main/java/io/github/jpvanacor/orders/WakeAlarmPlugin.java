@@ -35,7 +35,6 @@ public class WakeAlarmPlugin extends Plugin {
         System.arraycopy(times, 0, kept, 0, k);
         WakeAlarm.saveNote(getContext(), call.getString("note", ""));
         WakeAlarm.save(getContext(), enabled, practice, kept);
-        StillUp.setEnabled(getContext(), Boolean.TRUE.equals(call.getBoolean("check", false)));
         call.resolve(status());
     }
 
@@ -47,13 +46,6 @@ public class WakeAlarmPlugin extends Plugin {
 
     @PluginMethod
     public void status(PluginCall call) {
-        call.resolve(status());
-    }
-
-    /** "I'm up", tapped inside the app while the still-up question is open. */
-    @PluginMethod
-    public void confirmUp(PluginCall call) {
-        StillUp.confirm(getContext());
         call.resolve(status());
     }
 
@@ -114,11 +106,6 @@ public class WakeAlarmPlugin extends Plugin {
         r.put("next", WakeAlarm.next(c));
         r.put("workAt", WakeAlarm.workAt(c));
         r.put("wakeLog", WakeAlarm.wakeLog(c));
-        r.put("check", StillUp.enabled(c));
-        r.put("checkState", StillUp.state(c));
-        r.put("checkAt", StillUp.askAt(c));
-        r.put("checkDue", StillUp.dueAt(c));
-        r.put("checkLog", StillUp.log(c));
         r.put("ringing", WakeAlarm.isRinging(c));
         r.put("exact", WakeAlarm.canExact(c));
         r.put("fullScreen", WakeAlarm.canFullScreen(c));

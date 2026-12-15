@@ -21,7 +21,7 @@ python3 -m http.server 8765 --bind 127.0.0.1 >/dev/null 2>&1 &
 SRV=$!
 trap 'kill $SRV 2>/dev/null' EXIT
 sleep 1
-for t in flow live done backup plan events stillup tune desk history apps city curfew office sync rounds; do
+for t in flow live done backup plan events ladder tune desk history apps city curfew office sync rounds; do
   echo "-- $t"
   node tests/ui/$t.js | grep -v "^  ok" || true
 done
@@ -33,12 +33,6 @@ javac -nowarn -proc:none -d "$OUT/sim" $J/LiveSchedule.java tests/android/LiveSi
 java -cp "$OUT/sim" io.github.jpvanacor.orders.LiveSim "$OUT/live-data.txt" "$START"
 javac -nowarn -proc:none -d "$OUT/now" $(find tests/android/fake -name "*.java") $J/LiveSchedule.java $J/LiveNow.java $J/LiveReceiver.java tests/android/LiveNowSim.java
 java -cp "$OUT/now" io.github.jpvanacor.orders.LiveNowSim "$OUT/live-data.txt" "$START"
-mkdir -p "$OUT/up"
-javac -nowarn -proc:none -d "$OUT/up" $(find tests/android/fake -name "*.java") $J/StillUp.java $J/StillUpReceiver.java $J/WakeDodge.java tests/android/StillUpSim.java
-java -cp "$OUT/up" io.github.jpvanacor.orders.StillUpSim
-mkdir -p "$OUT/dodge"
-javac -nowarn -proc:none -d "$OUT/dodge" $J/WakeDodge.java tests/android/DodgeSim.java
-java -cp "$OUT/dodge" io.github.jpvanacor.orders.DodgeSim
 mkdir -p "$OUT/plan"
 javac -nowarn -proc:none -d "$OUT/plan" $(find tests/android/fake -name "*.java") $J/PlanProvider.java tests/android/PlanSim.java
 java -cp "$OUT/plan" io.github.jpvanacor.orders.PlanSim
