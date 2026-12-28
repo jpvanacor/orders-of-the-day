@@ -249,7 +249,7 @@ final class LiveNow {
         Notification.Builder n = builder(c, CH_LIVE)
             .setSmallIcon(R.drawable.ic_stat_orders)
             .setColor(color(b.color))
-            .setContentTitle(done ? b.title + " · done" : b.title)
+            .setContentTitle(done ? b.title + " (done)" : b.title)
             .setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(b.next.isEmpty() ? text : text + "\n" + b.next))
             // The header counts down to the end of the block.

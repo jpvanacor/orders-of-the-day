@@ -38,7 +38,7 @@ const part=async(p,name)=>{await p.click('#planMark [data-pane="'+name+'"]');awa
   ok(t[1]==='0h50 of 2h30 study, in focus sessions','study counts Monday\'s focus session in a study block, not the one during work: '+t[1]);
   ok(t[2]==='2 of 3 snacks','snacks have their own tile: '+t[2]);
   const skip=await p.$eval('#planScore .sc-skip',e=>e.textContent);
-  ok(/^Most skipped: (\S.*? ×\d+)( · \S.*? ×\d+){0,2}$/.test(skip)&&!/Work ×/.test(skip),'up to three skipped blocks are named: '+skip);
+  ok(/^Most skipped: (\S.*? ×\d+)(, \S.*? ×\d+){0,2}\.$/.test(skip)&&!/Work ×/.test(skip),'up to three skipped blocks are named: '+skip);
   await p.screenshot({path:OUT+'/p-week.png',fullPage:true});
 
   // a focus session running now is counted up to this minute, and the tile is fresh when the tab opens
@@ -60,7 +60,7 @@ const part=async(p,name)=>{await p.click('#planMark [data-pane="'+name+'"]');awa
   await part(p,'settings');
   s=await seen(p);
   ok(s.pressed.join()==='Settings'&&s.heads.join(' | ')==='Office days | Places | Tuning | Wake alarm | Notifications | Sound and screen | Phone and PC | Backup','Settings in the app: '+s.heads.join(' | '));
-  ok(/^Version \d+ · Android app$/.test(s.version),'the version is shown in the app: '+s.version);
+  ok(/^Version \d+, Android app$/.test(s.version),'the version is shown in the app: '+s.version);
   ok((await p.evaluate(()=>JSON.parse(localStorage.getItem('ood.settings.v1')).planPane))==='settings','the part is remembered');
   await p.screenshot({path:OUT+'/p-settings.png',fullPage:true});
   await part(p,'ref');
@@ -101,7 +101,7 @@ const part=async(p,name)=>{await p.click('#planMark [data-pane="'+name+'"]');awa
   await part(p,'settings');
   s=await seen(p);
   ok(s.heads.join(' | ')==='Office days | Places | Tuning | Sound and screen | Alerts on this computer | Phone and PC | Backup | Android app | On your home screen','Settings on the web: '+s.heads.join(' | '));
-  ok(/^Version \d+ · web app$/.test(s.version),'the version is shown: '+s.version);
+  ok(/^Version \d+, web app$/.test(s.version),'the version is shown: '+s.version);
   ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
 
   console.log('a narrow phone (320 px), dark');

@@ -17,6 +17,10 @@ These are the checks run before each release. Nothing here ships in the app.
   one-off events, the wake alarm's settings and its ladder, the tuning panel, desk mode, the weekly history, the open buttons, the week's city on the focus page,
   the hours handed to Curfew, the gym as a day-by-day pick on office days, and the rounds: a plain round with its
   place, its break, its alerts, and the Places settings).
+  `ui/look.js` holds the few rules of the look on every screen, light and dark: capitals only in the condensed face,
+  no text strung together with middle dots, a dot only where it says something, text at 4.5:1 or more, bars that move
+  without a new layout, small buttons that take a tap just past their edge, and nothing cut on a small phone or with
+  very large text.
   `ui/sync.js` runs a simulated phone and a simulated PC against `ui/github.js`, a stand-in for GitHub's file API
   (it answers the way the real API answered read-only calls on 7 Dec 2026, and the way its documentation describes
   uploads): connecting, changes in both directions, two uploads at once, no connection, a PC that slept through the

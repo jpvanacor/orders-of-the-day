@@ -22,15 +22,15 @@ const rail=p=>p.$$eval('#rail .stop',l=>l.map(x=>x.querySelector('.t').textConte
   await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await p.waitForTimeout(400);
   ok((await vals(p))==='wake=06:45 trip=10 min train=45 min prep=30 min'&&(await p.$eval('#tuneReset',e=>e.hidden)),'the usual numbers, nothing to reset: '+await vals(p));
   let pv=await preview(p);
-  ok(/^Home days: up 06:45 · gym 07:25–08:30 · study 08:45–10:00 · lights out 22:45 the night before\. Office days: up 06:45 · study 07:25–08:30, or the gym if you pick it · out at 09:00 · lights out 22:45 the night before\. With the wake ladder where it is now\. Weekends keep their 07:30\.$/.test(pv),'the preview: '+pv);
-  ok((await p.$eval('#refGym',e=>e.textContent))==='Weekdays at home: 10 min there, 45 min of Fitbod, 10 min back · office days: only if you pick it that morning','Reference says where the gym is an order and where it is a pick');
+  ok(/^Home days: up 06:45, gym 07:25–08:30, study 08:45–10:00, lights out 22:45 the night before\. Office days: up 06:45, study 07:25–08:30 \(or the gym if you pick it\), out at 09:00, lights out 22:45 the night before\. With the wake ladder where it is now\. Weekends keep their 07:30\.$/.test(pv),'the preview: '+pv);
+  ok((await p.$eval('#refGym',e=>e.textContent))==='Weekdays at home: 10 min there, 45 min of Fitbod, 10 min back.'&&!(await p.$eval('#refGymOffice',e=>e.hidden)),'Reference says where the gym is an order and where it is a pick');
   await p.screenshot({path:OUT+'/t-usual.png',fullPage:true});
   // a longer gym: 15 minutes each way, 60 of workout
   await press(p,'trip',1,1);await press(p,'train',1,3);
   ok((await vals(p))==='wake=06:45 trip=15 min train=60 min prep=30 min'&&JSON.stringify(await tune(p))==='{"wake":405,"trip":15,"train":60,"prep":30}','two taps later: '+await vals(p));
   pv=await preview(p);
-  ok(/Home days: up 06:45 · gym 07:25–08:55 · study 09:10–10:00 · lights out 22:45/.test(pv)&&/Office days: up 06:45 · study 07:25–08:30 \(no room for the gym\) · out at 09:00 · lights out 22:45/.test(pv),'the preview follows on home days; the office morning stays as it was, and a 90-minute gym no longer fits it: '+pv);
-  ok(!(await p.$eval('#tuneReset',e=>e.hidden))&&(await p.$eval('#refGym',e=>e.textContent))==='Weekdays at home: 15 min there, 60 min of Fitbod, 15 min back · office days: only if you pick it that morning','Reference names the new gym, and there is something to reset');
+  ok(/Home days: up 06:45, gym 07:25–08:55, study 09:10–10:00, lights out 22:45/.test(pv)&&/Office days: up 06:45, study 07:25–08:30 \(no room for the gym\), out at 09:00, lights out 22:45/.test(pv),'the preview follows on home days; the office morning stays as it was, and a 90-minute gym no longer fits it: '+pv);
+  ok(!(await p.$eval('#tuneReset',e=>e.hidden))&&(await p.$eval('#refGym',e=>e.textContent))==='Weekdays at home: 15 min there, 60 min of Fitbod, 15 min back.','Reference names the new gym, and there is something to reset');
   await p.waitForTimeout(1600);
   let wk=await p.evaluate(()=>window.__wake.times.slice(0,3));
   ok(hm(wk[0])==='Wed 06:45'&&hm(wk[1])==='Thu 06:45','a longer gym moves no alarm: '+wk.map(hm).join(', '));
@@ -41,7 +41,7 @@ const rail=p=>p.$$eval('#rail .stop',l=>l.map(x=>x.querySelector('.t').textConte
   await p.click('#tab-plan');await p.waitForTimeout(300);
   await press(p,'wake',-1,6);
   pv=await preview(p);
-  ok(/Home days: up 06:15 · gym 06:55–08:25 · study 08:40–10:00 · lights out 22:15/.test(pv)&&/Office days: up 06:15 · study 06:55–08:30, or the gym if you pick it · out at 09:00 · lights out 22:15/.test(pv),'goal 06:15, and half an hour earlier the long gym fits an office morning again: '+pv);
+  ok(/Home days: up 06:15, gym 06:55–08:25, study 08:40–10:00, lights out 22:15/.test(pv)&&/Office days: up 06:15, study 06:55–08:30 \(or the gym if you pick it\), out at 09:00, lights out 22:15/.test(pv),'goal 06:15, and half an hour earlier the long gym fits an office morning again: '+pv);
   await p.waitForTimeout(1600);
   wk=await p.evaluate(()=>window.__wake.times.slice(0,3));
   ok(hm(wk[0])==='Wed 06:15'&&hm(wk[1])==='Thu 06:15','the alarm times handed to Android follow the goal: '+wk.map(hm).join(', '));
@@ -65,14 +65,14 @@ const rail=p=>p.$$eval('#rail .stop',l=>l.map(x=>x.querySelector('.t').textConte
   await p.screenshot({path:OUT+'/t-tuned.png',fullPage:true});
   await p.click('#tuneReset');await p.waitForTimeout(500);
   ok((await vals(p))==='wake=06:45 trip=10 min train=45 min prep=30 min'&&(await tune(p))===undefined&&(await p.$eval('#tuneReset',e=>e.hidden)),'Back to the usual: '+await vals(p));
-  ok(/Home days: up 06:45 · gym 07:25–08:30 · study 08:45–10:00/.test(await preview(p)),'and the plan is the usual one again');
+  ok(/Home days: up 06:45, gym 07:25–08:30, study 08:45–10:00/.test(await preview(p)),'and the plan is the usual one again');
   ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
 
   console.log('a late goal on a high ladder, no office days');
   const q=await open(b,'2026-12-01T10:20:00-03:00',{settings:{officeDays:[],tune:{wake:435},ladder:{level:60,prev:60,from:'',wins:0,last:'',hist:{}}}});
   await q.click('#tab-plan');await q.click('#planMark [data-pane="settings"]');await q.waitForTimeout(400);
   pv=await preview(q);
-  ok(/^Home days: up 07:45 · gym 08:25–09:30 · study 09:45–10:00 · lights out 23:45 the night before\. With/.test(pv)&&!/Office/.test(pv),'goal 07:15 at ladder +60 is held at 07:45, no office line: '+pv);
+  ok(/^Home days: up 07:45, gym 08:25–09:30, study 09:45–10:00, lights out 23:45 the night before\. With/.test(pv)&&!/Office/.test(pv),'goal 07:15 at ladder +60 is held at 07:45, no office line: '+pv);
   ok(/Goal: 07:15\. Weekdays stop at 07:45, the latest the morning allows\./.test(await q.$eval('#ladderText',e=>e.textContent)),'the ladder text says where it stops');
   ok(q.errs.length===0,'no page errors'+(q.errs.length?': '+q.errs.join(' | '):''));
   console.log(fails?fails+' FAILED':'all passed');

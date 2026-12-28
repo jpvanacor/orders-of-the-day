@@ -427,7 +427,7 @@ const phoneSeed={settings:{ladder:{level:20,prev:20,from:'',wins:1,last:'2026-12
   ok((await d.evaluate(()=>window.__asked))===1&&/^On\. Keep this window open/.test(await d.$eval('#deskAlertStatus',e=>e.textContent))&&!(await hidden(d,'#deskAlertTest')),'turning it on asks the browser for permission: '+await d.$eval('#deskAlertStatus',e=>e.textContent));
   ok((await d.evaluate(()=>window.__workers))===1,'a worker keeps the seconds going when the window cannot be seen');
   await d.waitForTimeout(1200);
-  ok(/^5\d:\d\d · Work round 1$/.test(await d.title()),'the title shows the time left in the current order: "'+await d.title()+'"');
+  ok(/^5\d:\d\d Work round 1$/.test(await d.title()),'the title shows the time left in the current order: "'+await d.title()+'"');
   await d.click('#deskAlertTest');await d.waitForTimeout(200);
   let notes=await d.evaluate(()=>window.__notes.slice());
   ok(notes.length===1&&notes[0].title==='Orders'&&/Test/.test(notes[0].body),'Send a test shows one, even with the window in front');
@@ -449,23 +449,23 @@ const phoneSeed={settings:{ladder:{level:20,prev:20,from:'',wins:1,last:'2026-12
   await d.evaluate(()=>{if(location.hash==='#focus') history.back();});await d.waitForTimeout(400);
   // in a round of work (13:00-14:00, break at 13:50) a focus session is one stretch, up to the round's break
   const fr=await get(d,'ood.focus.v1');
-  ok(fr&&fr.n===1&&new Date(fr.phaseEnd).toTimeString().slice(0,5)==='13:50'&&/· Focus 1 of 1$/.test(await d.title()),'in a round, one focus session up to its break at 13:50: "'+await d.title()+'"');
+  ok(fr&&fr.n===1&&new Date(fr.phaseEnd).toTimeString().slice(0,5)==='13:50'&&/^\d+:\d\d(:\d\d)? Focus 1 of 1$/.test(await d.title()),'in a round, one focus session up to its break at 13:50: "'+await d.title()+'"');
   await d.evaluate(t=>window.__setNow(t),'2026-12-07T13:49:57-03:00');await d.waitForTimeout(5200);
   notes=await d.evaluate(()=>window.__notes.slice());
-  ok(notes.length===1&&notes[0].title==='Break: 10 minutes'&&notes[0].body==='Stand up, drink water, leave the table. At 14:00: Work round 4.'&&notes[0].tag==='orders-break'&&/^9:5\d · Break$/.test(await d.title()),'the round\'s break is said once, not twice (the focus session ending there stays quiet): '+JSON.stringify(notes.map(n=>n.title))+', title "'+await d.title()+'"');
+  ok(notes.length===1&&notes[0].title==='Break: 10 minutes'&&notes[0].body==='Stand up, drink water, leave the table. At 14:00: Work round 4.'&&notes[0].tag==='orders-break'&&/^9:5\d Break$/.test(await d.title()),'the round\'s break is said once, not twice (the focus session ending there stays quiet): '+JSON.stringify(notes.map(n=>n.title))+', title "'+await d.title()+'"');
   await d.evaluate(t=>window.__setNow(t),'2026-12-07T13:59:57-03:00');await d.waitForTimeout(5200);
   notes=await d.evaluate(()=>window.__notes.slice());
-  ok(notes.length===2&&notes[1].title==='Work round 4'&&notes[1].body==='14:00–15:00 · Living room table · Break at 14:50.'&&notes[1].tag==='orders-block','and the next round says its hour, its place and its break: "'+(notes[1]&&notes[1].body)+'"');
+  ok(notes.length===2&&notes[1].title==='Work round 4'&&notes[1].body==='14:00–15:00, Living room table. Break at 14:50.'&&notes[1].tag==='orders-block','and the next round says its hour, its place and its break: "'+(notes[1]&&notes[1].body)+'"');
   // the last round of the day (18:00-19:00) has no break of its own: there a focus round splits in two, with its own break
   await d.evaluate(t=>window.__setNow(t),'2026-12-07T18:00:30-03:00');await d.waitForTimeout(1500);
   await d.evaluate(()=>{window.__notes.length=0;});
   await press(d,'#focusGo');await d.waitForTimeout(600);
   await d.evaluate(()=>{if(location.hash==='#focus') history.back();});await d.waitForTimeout(400);
   const fo=await get(d,'ood.focus.v1');
-  ok(fo&&fo.n>=2&&/· Focus 1 of \d$/.test(await d.title()),'a focus round of '+(fo&&fo.n)+' sessions: the title counts the session down: "'+await d.title()+'"');
+  ok(fo&&fo.n>=2&&/^\d+:\d\d(:\d\d)? Focus 1 of \d$/.test(await d.title()),'a focus round of '+(fo&&fo.n)+' sessions: the title counts the session down: "'+await d.title()+'"');
   await d.evaluate(t=>window.__setNow(t),fo.phaseEnd-2000);await d.waitForTimeout(4200);
   notes=await d.evaluate(()=>window.__notes.slice());
-  ok(notes.length===1&&/^Break: stand up/.test(notes[0].title)&&/Session 2 of \d starts at \d\d:\d\d\./.test(notes[0].body)&&/· Break$/.test(await d.title()),'the break: "'+(notes[0]&&notes[0].title)+'", "'+(notes[0]&&notes[0].body)+'", title "'+await d.title()+'"');
+  ok(notes.length===1&&/^Break: stand up/.test(notes[0].title)&&/Session 2 of \d starts at \d\d:\d\d\./.test(notes[0].body)&&/^\d+:\d\d Break$/.test(await d.title()),'the break: "'+(notes[0]&&notes[0].title)+'", "'+(notes[0]&&notes[0].body)+'", title "'+await d.title()+'"');
   const fo2=await get(d,'ood.focus.v1');
   await d.evaluate(t=>window.__setNow(t),fo2.phaseEnd-2000);await d.waitForTimeout(4200);
   notes=await d.evaluate(()=>window.__notes.slice());

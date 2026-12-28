@@ -29,18 +29,17 @@ img{max-width:100%}
 .hs-p{margin:.25rem 0 .85rem}
 #installBtn{margin-bottom:.9rem}
 .update{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:.75rem;padding:.8rem 1rem;border-radius:6px;background:var(--ink);color:var(--bg);text-decoration:none;font-weight:700}
-.update .go,.urgentbar .go{font:700 .75rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;border:1px solid currentColor;border-radius:3px;padding:.4rem .55rem;flex:none}
+.update .go,.urgentbar .go{font:var(--small);border:1px solid currentColor;border-radius:4px;padding:.35rem .6rem;flex:none}
 .urgentbar{appearance:none;width:100%;display:flex;align-items:center;gap:.65rem;margin-bottom:.75rem;padding:.8rem 1rem;border:0;border-radius:6px;background:var(--urgent);color:var(--on-cat);font:700 .95rem/1.25 var(--font-body);text-align:left;cursor:pointer}
 .urgentbar .go{margin-left:auto}
 .syncbar{background:var(--ink);color:var(--bg)}
-.u-dot{width:.6rem;height:.6rem;border-radius:50%;background:currentColor;flex:none;animation:blink 1.4s ease-in-out infinite}
 .ends{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.35rem;margin-top:.4rem}
 .endbtn{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:4px;padding:.65rem .3rem;display:grid;justify-items:center;gap:.3rem;cursor:pointer;min-width:0}
 .endbtn b{font:600 .95rem/1 var(--font-mono)}
-.endbtn small{font:700 .64rem/1.2 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-align:center}
-.pick{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:.8rem;color:var(--muted);font-size:.92rem;flex-wrap:wrap}
+.endbtn small{font:400 .85rem/1.2 var(--font-body);color:var(--muted);text-align:center}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:.75rem;margin-top:.8rem;color:var(--muted);font:var(--label);flex-wrap:wrap}
 .pick input{font:500 .95rem/1 var(--font-mono);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:.45rem .5rem;min-width:0}
-.ustatus{margin:0 0 .8rem;font-weight:700;max-width:62ch}
+.ustatus{margin:.8rem 0;font-weight:700;max-width:62ch}
 #urgentSec h2 .sub-h.on{color:var(--urgent)}
 .btnrow{display:flex;gap:.5rem;flex-wrap:wrap;margin-top:.8rem}
 a.switch{display:inline-block;text-decoration:none}
@@ -52,6 +51,11 @@ a.switch{display:inline-block;text-decoration:none}
   --font-display:"Barlow Condensed","Arial Narrow","Roboto Condensed",sans-serif;
   --font-body:"Atkinson Hyperlegible",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-mono:"Spline Sans Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  /* Capitals belong to the condensed face, and only there: the app's name, the current order, the titles, the tabs and
+     the Done stamp. Every label and button is the body face, written normally, in one of these three. */
+  --label:400 .92rem/1.25 var(--font-body);
+  --strong:700 .92rem/1.25 var(--font-body);
+  --small:700 .85rem/1.2 var(--font-body);
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
@@ -74,14 +78,15 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .wrap{max-width:34rem;margin:0 auto;padding-inline:16px;padding-block:.75rem calc(5.5rem + env(safe-area-inset-bottom,0px))}
 
 /* Header and toolbar */
-.top{display:flex;justify-content:space-between;align-items:flex-end;gap:1rem;padding-block:.25rem .9rem}
-.brand{font:800 .95rem/1 var(--font-display);letter-spacing:.16em;text-transform:uppercase}
+.top{display:flex;justify-content:space-between;align-items:flex-end;flex-wrap:wrap;gap:.25rem 1rem;padding-block:.25rem .9rem}
+.top>div:first-child{flex:1 1 9rem;min-width:0}
+.brand{font:800 1.05rem/1 var(--font-display);letter-spacing:.04em;text-transform:uppercase}
 .date{color:var(--muted);margin-top:.35rem}
 .clock{font:600 2.25rem/1 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .toolbar{display:flex;align-items:center;gap:.5rem;margin-bottom:.75rem;flex-wrap:wrap}
 .tools{margin-left:auto;display:flex;gap:.4rem}
 .daytype{display:inline-grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:var(--surface)}
-.daytype button{appearance:none;border:0;background:transparent;color:var(--muted);font:700 .75rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;padding:.75rem .95rem;cursor:pointer}
+.daytype button{appearance:none;border:0;background:transparent;color:var(--muted);font:var(--strong);padding:.3rem .95rem;min-height:2.55rem;cursor:pointer}
 .daytype button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .ibtn{appearance:none;position:relative;width:2.65rem;height:2.65rem;border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:50%;display:grid;place-items:center;cursor:pointer}
 .ibtn svg{width:1.25rem;height:1.25rem}
@@ -91,14 +96,14 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 /* Now card */
 .now{background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.sign{position:relative;background:var(--c);color:var(--on-cat);padding:1rem 1.1rem 1.25rem;display:grid;gap:.45rem}
-.eyebrow{font:700 .74rem/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase}
+.sign{position:relative;background:var(--c);color:var(--on-cat);padding:1.05rem 1.1rem 1.15rem;display:grid;gap:.4rem}
+.eyebrow{font:var(--strong);line-height:1}
 .sign h1{margin:0;font:800 clamp(2.5rem,12vw,3.5rem)/.92 var(--font-display);text-transform:uppercase;letter-spacing:.005em;text-wrap:balance;overflow-wrap:anywhere;perspective:700px}
 .sign p{margin:0;font-size:1.05rem;line-height:1.35}
 .sign h1.long{font-size:clamp(1.5rem,6.6vw,2.15rem);line-height:1.04;text-transform:none;letter-spacing:0}
-.sign .where{font:700 .78rem/1.25 var(--font-body);letter-spacing:.1em;text-transform:uppercase}
+.sign .where{margin-top:-.15rem;font-weight:700}
 .sign .where[hidden]{display:none}
-.now.on-break .eyebrow::after{content:" · Break"}
+.now.on-break .eyebrow::after{content:" break"}
 .pickrow.nowplace{border-top:1px solid var(--line);margin:0;padding:.7rem 1.1rem .8rem}
 .nowplace select{font:500 .95rem/1.2 var(--font-body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:4px;padding:.45rem .5rem;min-width:0;max-width:100%}
 .stop .at{color:var(--ink);font-weight:600}
@@ -109,27 +114,29 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @keyframes wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
 .now.enter .meter,.now.enter #nowChecks{animation:rise .5s .3s cubic-bezier(.2,.8,.2,1) both}
 @keyframes rise{from{opacity:0;transform:translateY(10px)}}
-.stamp{position:absolute;top:.85rem;right:.9rem;font:800 .95rem/1 var(--font-display);letter-spacing:.14em;text-transform:uppercase;color:var(--on-cat);border:2px solid currentColor;border-radius:3px;padding:.3rem .5rem .22rem;transform:rotate(-7deg)}
+.stamp{position:absolute;top:.85rem;right:.9rem;font:800 1.05rem/1 var(--font-display);letter-spacing:.04em;text-transform:uppercase;color:var(--on-cat);border:2px solid currentColor;border-radius:3px;padding:.28rem .5rem .22rem;transform:rotate(-7deg)}
 .stamp.pop{animation:stamp .5s cubic-bezier(.2,1.6,.4,1) both}
 @keyframes stamp{from{opacity:0;transform:rotate(-7deg) scale(2.3)}to{opacity:1;transform:rotate(-7deg) scale(1)}}
 .meter{padding:1rem 1.1rem .95rem;display:grid;gap:.7rem}
 .clockrow{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem 1rem;flex-wrap:wrap}
 .range{font:500 .95rem/1 var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
-.left{font:600 2.1rem/1 var(--font-mono);font-variant-numeric:tabular-nums}
-.left small{font:700 .72rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.left{display:flex;align-items:baseline;gap:.5rem;font:600 2.1rem/1 var(--font-mono);font-variant-numeric:tabular-nums}
+.left small{font:var(--label);color:var(--muted)}
 #nowLeft{display:inline-block;transform-origin:right center;transition:color .3s}
 .left.final #nowLeft{color:var(--c)}
 .left.beat #nowLeft{animation:beat .4s ease-out}
 @keyframes beat{30%{transform:scale(1.14)}}
 .bar{height:6px;background:var(--soft);border-radius:3px;overflow:hidden}
-.bar span{position:relative;display:block;height:100%;width:0;background:var(--c);overflow:hidden;transition:width .9s linear}
-.bar span::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--surface) 60%,transparent),transparent);transform:translateX(-100%);animation:shine 3s ease-in-out infinite}
-@keyframes shine{60%,100%{transform:translateX(100%)}}
+/* The bars are strips as wide as their track, slid in from the left (slide() in the script): moving one needs no new
+   layout, where a growing width needed one at every frame. */
+.bar span{position:relative;display:block;height:100%;background:var(--c);overflow:hidden;transform:translateX(-100%);transition:transform .9s linear}
+.bar span::after{content:"";position:absolute;top:0;bottom:0;right:0;width:7rem;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--surface) 60%,transparent),transparent);transform:translateX(100%);animation:shine 3s ease-in-out infinite}
+@keyframes shine{from{transform:translateX(-150%);opacity:0}20%{opacity:1}60%,to{transform:translateX(100%);opacity:1}}
 #nowChecks{border-top:1px solid var(--line);padding:0 1.1rem .4rem}
 .next{display:flex;align-items:center;gap:.6rem;margin:0;padding:1rem .15rem .5rem;flex-wrap:wrap}
-.next .k{font:700 .72rem/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.next .dot{width:.7rem;height:.7rem;border-radius:50%;background:var(--c);flex:none}
+.next .k{font:var(--label);color:var(--muted)}
 .next time{font:500 1rem/1 var(--font-mono);font-variant-numeric:tabular-nums}
+.next b{flex:1 1 8rem;min-width:0;line-height:1.3}
 .rule{margin:.5rem .15rem 0;color:var(--muted);font-size:.92rem;max-width:62ch}
 .rule b{color:var(--ink)}
 
@@ -153,13 +160,13 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .s{background:linear-gradient(currentColor,currentColor) no-repeat 0 58%/0 1.5px;transition:background-size .35s ease;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .checks input:checked+.txt{color:var(--muted)}
 .checks input:checked+.txt .s{background-size:100% 1.5px}
-.tag{flex:none;align-self:center;font:600 .66rem/1 var(--font-mono);letter-spacing:.04em;text-transform:uppercase;color:var(--c,var(--muted));border:1px solid currentColor;border-radius:3px;padding:.28rem .38rem;white-space:nowrap}
+.tag{flex:none;margin-top:.28rem;font:500 .8rem/1.2 var(--font-mono);color:var(--c,var(--muted));white-space:nowrap}
 .bit{position:fixed;z-index:60;pointer-events:none;will-change:transform,opacity}
 
 /* Day */
 .chips{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.3rem;margin-bottom:1rem}
-.chip{appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:4px;padding:.5rem 0;display:grid;justify-items:center;gap:.25rem;cursor:pointer;min-width:0}
-.chip .cd{font:700 .66rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.chip{position:relative;appearance:none;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:4px;padding:.5rem 0;display:grid;justify-items:center;gap:.25rem;cursor:pointer;min-width:0}
+.chip .cd{font:var(--small);font-size:min(.85rem,3.4vw);line-height:1;color:var(--muted)}
 .chip .cn{font:600 1.05rem/1 var(--font-mono)}
 .chip.is-today .cn{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:.25em}
 .chip[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
@@ -168,48 +175,52 @@ button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .chip.is-off{box-shadow:inset 0 -4px 0 var(--cat-people)}
 .chip.is-sick{box-shadow:inset 0 -4px 0 var(--cat-sleep)}
 .weeknav{display:flex;align-items:center;justify-content:space-between;gap:.5rem;margin-bottom:.5rem}
-.weeknav span{font:700 .78rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.ladder{margin:.9rem 0 .2rem;padding:.75rem .85rem;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
-.ladder-top{display:flex;align-items:center;gap:.6rem}
-.ladder-k{font:700 .72rem/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.weeknav span{font:var(--strong)}
+.ladder{margin:.9rem 0;padding:.75rem .85rem;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+.ladder-top{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .6rem}
+.ladder-k{font:var(--strong)}
 .ladder-lv{font:600 1rem/1 var(--font-mono);margin-right:auto}
 .ladder-steps{display:flex;gap:3px;margin-top:.7rem}
 .ladder-steps i{flex:1;height:.5rem;border-radius:2px;background:var(--soft)}
 .ladder-steps i.on{background:var(--cat-routine)}
 .ladder-steps i.here{background:var(--ink)}
-.ladder-hist{margin:.55rem 0 0;font:500 .8rem/1.5 var(--font-mono);color:var(--muted)}
+.ladder-hist{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(6.7rem,1fr));gap:.1rem .8rem;margin:.55rem 0 0;padding:0;font:500 .8rem/1.5 var(--font-mono);color:var(--muted)}
 .ladder-hist b{font-weight:600}
 .ladder-hist .w{color:var(--cat-body)}
 .ladder-hist .m{color:var(--urgent)}
 #focusRow{cursor:pointer}
+/* A full-screen page is open (focus, desk mode): what is behind it rests, and the keyboard does not reach it. */
 body.fp-open{overflow:hidden}
+body.fp-open .wrap{visibility:hidden}
 /* Desk mode: black, the order and one big countdown, for the phone on its charger */
 .deskgo{margin-left:auto}
 .desk{position:fixed;inset:0;z-index:70;background:#000;color:#D5DCE2;display:grid;place-items:center;padding:calc(env(safe-area-inset-top,0px) + 24px) 20px calc(env(safe-area-inset-bottom,0px) + 44px);cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 .desk[hidden]{display:none}
 .desk-in{width:100%;max-width:44rem;text-align:center;display:grid;gap:.9rem;transition:transform 2s ease}
-.desk-k{margin:0;font:700 .8rem/1 var(--font-body);letter-spacing:.2em;text-transform:uppercase;color:var(--c,#8AAEFF)}
+.desk-k{display:flex;justify-content:center;flex-wrap:wrap;gap:0 .8rem;margin:0;font:700 1rem/1.3 var(--font-body);color:#D5DCE2}
+.desk-k span:first-child{color:var(--c,#8AAEFF)}
 .desk-t{margin:0;font:800 clamp(1.8rem,8vw,3.2rem)/1.02 var(--font-display);text-transform:uppercase;letter-spacing:.01em;color:#F3F6F9;text-wrap:balance;overflow-wrap:anywhere}
 .desk-left{margin:.3rem 0 0;font:600 min(21vw,34vh,11rem)/.95 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:#F3F6F9}
 .desk-bar{height:4px;background:#1B2228;border-radius:2px;overflow:hidden}
-.desk-bar span{display:block;height:100%;width:0;background:var(--c,#8AAEFF);transition:width 1s linear}
+.desk-bar span{display:block;height:100%;background:var(--c,#8AAEFF);transform:translateX(-100%);transition:transform 1s linear}
+.desk-r{display:flex;justify-content:center;flex-wrap:wrap;gap:0 1.2rem}
 .desk-r,.desk-n{margin:0;font:500 1rem/1.3 var(--font-mono);font-variant-numeric:tabular-nums;color:#8D99A4}
 .desk-n b{color:#D5DCE2;font:700 1rem/1.3 var(--font-body)}
-.desk-x{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin:0;text-align:center;font:700 .66rem/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:#4A5560}
+.desk-x{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);margin:0;text-align:center;font:var(--label);color:#7B8792}
 .fpage{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;color:#F3F6F9;background:linear-gradient(var(--sky1,#0B1630),var(--sky2,#1E2F57) 70%);padding:calc(env(safe-area-inset-top,0px) + 14px) 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
 .fp-top{display:flex;align-items:center;justify-content:space-between}
-.fp-k{font:700 .74rem/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;opacity:.85}
+.fp-k{font:700 1rem/1.2 var(--font-body)}
 .fp-x{appearance:none;border:1px solid rgba(243,246,249,.35);background:rgba(11,22,48,.25);color:inherit;width:2.4rem;height:2.4rem;border-radius:50%;font:400 1.5rem/1 var(--font-body);cursor:pointer}
 .fp-clock{display:flex;flex-direction:column;align-items:center;gap:.35rem;margin-top:.6rem;text-align:center}
 .fp-time{font:600 3.6rem/1 var(--font-mono);font-variant-numeric:tabular-nums;letter-spacing:-.02em;text-shadow:0 2px 12px rgba(0,0,0,.25)}
-.fp-sub{font:700 .82rem/1.3 var(--font-body);letter-spacing:.08em;text-transform:uppercase;opacity:.9}
+.fp-sub{font:700 1rem/1.3 var(--font-body)}
 .fp-scene{flex:1;min-height:12rem;display:flex;align-items:flex-end;margin:.6rem -16px 0}
 .fp-scene svg{display:block;width:100%;height:100%;max-height:30rem}
 .fp-week{margin:0 -16px;padding:.45rem 16px 0;background:#141C24}
 .fp-week svg{display:block;width:100%;height:auto;max-height:4.6rem}
 .fp-stats{white-space:pre-line;margin:0;padding:.7rem 0 .2rem;text-align:center;font:500 .85rem/1.35 var(--font-mono);color:#C9D3DC;background:#141C24;margin-left:-16px;margin-right:-16px}
 .fp-btns{display:flex;gap:.6rem;padding-top:.8rem;background:#141C24;margin:0 -16px -16px;padding:.8rem 16px calc(env(safe-area-inset-bottom,0px) + 16px)}
-.fp-btn{flex:1;appearance:none;border:1px solid rgba(243,246,249,.35);background:transparent;color:#F3F6F9;border-radius:999px;padding:.95rem;font:700 .82rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;cursor:pointer}
+.fp-btn{flex:1;appearance:none;border:1px solid rgba(243,246,249,.35);background:transparent;color:#F3F6F9;border-radius:999px;padding:.85rem;font:700 1rem/1.2 var(--font-body);cursor:pointer}
 .fp-btn.primary{background:#F3F6F9;color:#0E1317;border-color:#F3F6F9}
 .fp-btn[hidden]{display:none}
 .fp-hook{animation:fpSwing 3.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 0}
@@ -223,60 +234,64 @@ body.fp-open{overflow:hidden}
 .earlier.is-open{padding-bottom:.3rem}
 .earlier-h{appearance:none;border:0;background:none;color:inherit;width:100%;display:flex;align-items:center;gap:.5rem;margin:0;padding:.85rem 0;min-height:2.75rem;text-align:left;cursor:pointer}
 .earlier-h:focus-visible{border-radius:4px}
-.earlier-h .k{font:700 .72rem/1 var(--font-body);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.earlier-h .k{font:var(--strong);color:var(--muted)}
 .earlier-n{margin-left:auto;font:500 .8rem/1 var(--font-mono);color:var(--muted);white-space:nowrap}
 .earlier-chev{flex:none;width:.5rem;height:.5rem;border-right:2px solid var(--muted);border-bottom:2px solid var(--muted);transform:rotate(45deg) translate(-2px,-2px);transition:transform .18s ease}
 .earlier.is-open .earlier-chev{transform:rotate(-135deg) translate(-2px,-2px)}
 @media (prefers-reduced-motion:reduce){.earlier-chev{transition:none}}
 .eb+.eb{border-top:1px solid var(--line);margin-top:.15rem}
 .eb-h{display:flex;align-items:center;gap:.5rem;margin:.65rem 0 0;font:700 .86rem/1.25 var(--font-body);min-width:0}
-.eb-h i{width:.55rem;height:.55rem;border-radius:50%;background:var(--c);flex:none}
 .eb-h span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .eb-h time{margin-left:auto;font:500 .78rem/1 var(--font-mono);color:var(--muted);flex:none}
 .eb .checks label{padding:.55rem 0}
 .eb .checks li{transition:opacity .25s ease,transform .25s ease}
 .eb .checks li.gone{opacity:0;transform:translateX(14px)}
-.earlier-more{appearance:none;border:0;background:none;padding:.7rem 0 .55rem;color:var(--muted);font:700 .72rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
+.earlier-more{appearance:none;border:0;background:none;padding:.7rem 0 .55rem;color:var(--muted);font:var(--small);text-decoration:underline;text-underline-offset:.25em;cursor:pointer}
 .trackers{margin-top:.75rem;background:var(--surface);border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.trk{position:relative;display:grid;grid-template-columns:4.6rem minmax(0,1fr) auto;align-items:center;gap:.5rem;padding:.55rem .75rem .6rem}
-.trk+.trk{border-top:1px solid var(--line)}
-.trk-k{display:flex;align-items:center;gap:.4rem;font:700 .66rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
-.trk-k i{width:.5rem;height:.5rem;border-radius:50%;background:var(--c);flex:none}
-.trk.is-running .trk-k i{animation:blink 1.6s ease-in-out infinite}
-.trk-mid{display:flex;align-items:center;gap:.25rem .55rem;min-width:0;flex-wrap:wrap}
+/* Name, figures, buttons: one line, and the buttons drop to a second one where there is no room for all three. */
+.trk{position:relative;display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-top:-1px;border-top:1px solid var(--line);padding:.55rem .75rem .6rem}
+.trk-k{flex:0 0 3.9rem;display:flex;align-items:center;gap:.4rem;font:var(--strong)}
+/* The dot says one thing: this timer is running. */
+.trk-k i{display:none;order:1;width:.5rem;height:.5rem;border-radius:50%;background:var(--c);flex:none}
+.trk.is-running .trk-k i{display:block;animation:blink 1.6s ease-in-out infinite}
+.trk-mid{flex:1 1 5rem;display:flex;align-items:center;gap:.25rem .55rem;min-width:0;flex-wrap:wrap}
 .trk-val{font:600 1.02rem/1 var(--font-mono);font-variant-numeric:tabular-nums}
-.trk-sub{font:500 .76rem/1.2 var(--font-mono);color:var(--muted);white-space:nowrap}
+.trk-sub{font:500 .78rem/1.2 var(--font-mono);color:var(--muted)}
 .trk.is-due .trk-sub{color:var(--c);font-weight:700}
 .trk-adj{display:flex;gap:.25rem}
-.trk-btns{display:flex;gap:.3rem;align-items:center}
-.sbtn{appearance:none;height:1.9rem;min-width:1.9rem;padding:0 .6rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;font:700 .66rem/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:transform .12s ease,background-color .2s}
+.trk-btns{display:flex;gap:.3rem;align-items:center;margin-left:auto}
+.sbtn{appearance:none;height:2rem;min-width:2rem;padding:0 .7rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;font:var(--small);cursor:pointer;transition:transform .12s ease,background-color .2s}
 .sbtn:active{transform:scale(.94)}
-.trk-line{position:absolute;left:0;right:0;bottom:0;height:3px}
-.trk-line span{display:block;height:100%;width:0;background:var(--c);transition:width .9s linear}
+.trk-line{position:absolute;left:0;right:0;bottom:0;height:3px;overflow:hidden}
+.trk-line span{display:block;height:100%;background:var(--c);transform:translateX(-100%);transition:transform .9s linear}
 .cups{display:flex;gap:3px}
 .cups i{width:.42rem;height:.85rem;border-radius:2px;background:var(--soft);transition:background-color .3s}
 .cups i.on{background:var(--c)}
 .cups i.just{animation:pop .4s cubic-bezier(.3,1.6,.5,1)}
 .wkbtn{appearance:none;width:2.4rem;height:2.4rem;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:50%;font:600 1.2rem/1 var(--font-mono);cursor:pointer}
-.daymark{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 1rem}
+/* Three equal parts in one line; with very large text the last one drops to a second line instead of being cut. */
+.daymark,.planmark{display:flex;flex-wrap:wrap}
+.daymark button,.planmark button{flex:1 1 30%;min-width:max-content}
+.daymark{margin:0 0 1rem}
 /* Office days: the morning's pick, study or the gym */
 .pickrow{display:flex;align-items:center;gap:.75rem;margin:0 0 .75rem;flex-wrap:wrap}
 .pickrow[hidden]{display:none}
-.pickrow .k{font:700 .7rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.pickrow .k{font:var(--label);color:var(--muted)}
 .pickrow .daytype button:disabled{opacity:.45;cursor:default}
 .pickrow.daypick{margin:-.25rem 0 1rem}
 #dayGymHint{margin:-.5rem 0 1rem}
 .daymark button:disabled{opacity:.4;cursor:default}
 .score{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.35rem;margin:.5rem 0 .7rem}
 .score .tile:last-child:nth-child(odd){grid-column:1/-1}
-.tile{border:1px solid var(--line);border-radius:4px;padding:.65rem .55rem;display:grid;gap:.35rem;background:var(--surface);min-width:0}
+.tile{border:1px solid var(--line);border-radius:4px;padding:.65rem .6rem;display:grid;align-content:start;gap:.35rem;background:var(--surface);min-width:0}
 .tile b{font:600 1.2rem/1 var(--font-mono);font-variant-numeric:tabular-nums}
-.tile small{font:700 .72rem/1.25 var(--font-body);color:var(--muted)}
-.hist{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:.5rem .9rem;align-items:baseline;font:500 .82rem/1.2 var(--font-mono);font-variant-numeric:tabular-nums;margin:.2rem 0 .8rem}
-.hist-h{font:700 .66rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.tile small{font:400 .85rem/1.25 var(--font-body);color:var(--muted)}
+.hist{overflow-x:auto;display:grid;grid-template-columns:auto minmax(min-content,1fr) auto auto auto;gap:.5rem .9rem;align-items:baseline;font:500 .82rem/1.2 var(--font-mono);font-variant-numeric:tabular-nums;margin:.2rem 0 .8rem}
+.hist-h{font:var(--small);color:var(--muted)}
 .hist-w{font-weight:600}
-.sc-k{margin:0;font:700 .72rem/1.4 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.sc-k{margin:0;font:var(--label);color:var(--muted)}
 .sc-skip{margin:0;font-weight:700;max-width:62ch}
+.hint+.sc-skip{margin-top:.8rem}
 #nowScore{border-top:1px solid var(--line);padding:.9rem 1.1rem 1rem}
 #nowScore .hint{margin-top:.5rem}
 .events{margin:0 0 1rem}
@@ -287,23 +302,25 @@ body.fp-open{overflow:hidden}
 .ev-h time{font:600 .88rem/1.2 var(--font-mono);font-variant-numeric:tabular-nums;margin-right:.55rem}
 .ev-i{grid-column:1/-1;margin:0;color:var(--muted);font-size:.88rem}
 .evform{border:1px solid var(--line);border-radius:4px;background:var(--surface);padding:.85rem;display:grid;gap:.75rem}
-.evform label{display:grid;gap:.35rem;font:700 .72rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);min-width:0}
-.evform input{font:500 1rem/1.2 var(--font-body);letter-spacing:0;text-transform:none;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:.6rem;min-width:0;width:100%}
+.evform label{display:grid;gap:.35rem;font:var(--strong);min-width:0}
+.evform input{font:500 1rem/1.2 var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:.6rem;min-width:0;width:100%}
 .evform input[type="time"]{font-family:var(--font-mono)}
 .evform input:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .evtimes{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}
 .evform .hint,.evform .btnrow{margin:0}
-.chip.has-event .cd::after{content:"";display:inline-block;width:.32rem;height:.32rem;margin-left:.25rem;border-radius:50%;background:currentColor;vertical-align:middle}
+.chip.has-event::after{content:"";position:absolute;top:.22rem;right:.22rem;width:.34rem;height:.34rem;border-radius:50%;background:currentColor}
 .dayhead{margin-bottom:1rem}
 .dayhead h2{margin:0;font:800 1.6rem/1 var(--font-display);text-transform:uppercase;letter-spacing:.01em;text-wrap:balance}
-.dayhead p{margin:.35rem 0 0;color:var(--muted)}
+.dayhead p{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 1rem;margin:.35rem 0 0;color:var(--muted)}
 .rail{list-style:none;margin:0;padding:0}
 .stop{display:grid;grid-template-columns:3.1rem 1.4rem minmax(0,1fr);column-gap:.45rem}
 .stop .t{font:500 .82rem/1.2 var(--font-mono);color:var(--muted);text-align:right;padding-top:.32rem;font-variant-numeric:tabular-nums}
 .seg{position:relative}
 .seg::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:4px;margin-left:-2px;background:var(--c)}
 .seg::after{content:"";position:absolute;left:50%;top:.3rem;width:.9rem;height:.9rem;margin-left:-.45rem;border-radius:50%;background:var(--surface);border:3px solid var(--c)}
-.here{position:absolute;left:50%;top:var(--p,0%);z-index:1;width:.85rem;height:.85rem;margin:-.425rem 0 0 -.425rem;border-radius:50%;background:var(--ink);border:2px solid var(--bg);transition:top 1s linear}
+/* Where the current block is: a box as tall as the stretch, slid down by the share that has passed, with the point on its top edge. */
+.seg .here{position:absolute;left:50%;top:0;bottom:0;z-index:1;width:0;transform:translateY(var(--p,0%))}
+.seg .here::before{content:"";position:absolute;left:-.425rem;top:-.425rem;width:.85rem;height:.85rem;border-radius:50%;background:var(--ink);border:2px solid var(--bg)}
 .stop .body{padding-block:.2rem 1.15rem;min-width:0}
 .head{display:flex;align-items:baseline;gap:.5rem;flex-wrap:wrap}
 .ttl{font:700 1.02rem/1.25 var(--font-body)}
@@ -312,26 +329,28 @@ body.fp-open{overflow:hidden}
 .cnt::after{content:" \25BE"}
 details[open] .cnt::after{content:" \25B4"}
 .cnt.is-done{color:var(--c)}
-.nowtag{font:700 .64rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;background:var(--c);color:var(--on-cat);padding:.25rem .4rem;border-radius:3px}
+.nowtag{font:var(--small);line-height:1;background:var(--c);color:var(--on-cat);padding:.2rem .4rem .22rem;border-radius:3px}
 .sub{margin:.25rem 0 0;color:var(--muted);font-size:.92rem}
 details summary{list-style:none;cursor:pointer}
 details summary::-webkit-details-marker{display:none}
 details summary:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:2px}
 details .checks{margin-top:.3rem}
 .stop.is-now .seg::before{width:8px;margin-left:-4px}
-.stop.is-now .seg::after{background:var(--c);box-shadow:0 0 0 .3rem color-mix(in srgb,var(--c) 28%,transparent);animation:beacon 2.4s ease-in-out infinite}
+.stop.is-now .seg::after{background:var(--c)}
+.seg .halo{position:absolute;left:50%;top:.3rem;width:.9rem;height:.9rem;margin-left:-.45rem;border-radius:50%;background:var(--c);opacity:.28;transform:scale(1.67);animation:beacon 2.4s ease-in-out infinite}
 .stop.is-now .t{color:var(--ink);font-weight:600}
-.stop.is-past .t,.stop.is-past .body{opacity:.5}
+/* What has passed steps back by its weight and colour, not by fading: it can still be read, opened and ticked. */
+.stop.is-past .ttl,.stop.is-past .at{font-weight:400;color:var(--muted)}
 .stop.is-past .seg::before,.stop.is-past .seg::after{opacity:.4}
 .stop.is-event .seg::before{background:repeating-linear-gradient(var(--c) 0 5px,transparent 5px 9px)}
-@keyframes beacon{50%{box-shadow:0 0 0 .55rem color-mix(in srgb,var(--c) 8%,transparent)}}
+@keyframes beacon{50%{opacity:.08;transform:scale(2.22)}}
 .rail.cascade .stop{animation:stopIn .45s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--i)*25ms)}
 @keyframes stopIn{from{opacity:0;transform:translateX(-12px)}}
 .view.in,.pane.in{animation:viewIn .3s cubic-bezier(.2,.8,.2,1)}
 @keyframes viewIn{from{opacity:0;transform:translateY(10px)}}
 
 /* Plan */
-.planmark{display:grid;grid-template-columns:repeat(3,1fr);margin:0 0 1.5rem}
+.planmark{margin:0 0 1.5rem}
 .planmark button{padding-inline:.3rem}
 .sec{margin-bottom:1.9rem}
 .sec>h2{margin:0 0 .75rem;font:800 1.35rem/1 var(--font-display);text-transform:uppercase;letter-spacing:.02em;display:flex;align-items:baseline;gap:.6rem;flex-wrap:wrap}
@@ -340,43 +359,51 @@ details .checks{margin-top:.3rem}
 .hint.warn{color:var(--urgent)}
 .hint a{color:var(--ink);text-underline-offset:.2em}
 .tune{display:grid;gap:.6rem}
-.tune-row{display:flex;align-items:center;justify-content:space-between;gap:.75rem}
+.tune-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.3rem .75rem}
+.tune-row>span:first-child{flex:1 1 8rem}
 .tune-v{display:flex;align-items:center;gap:.4rem;flex:none}
 .tune-v b{font:600 1rem/1 var(--font-mono);font-variant-numeric:tabular-nums;min-width:4.3rem;text-align:center}
 .tune-v .sbtn:disabled{opacity:.35;cursor:default}
 .toggles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:.35rem}
-.dtog{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:.75rem 0;font:700 .8rem/1 var(--font-body);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);cursor:pointer;min-width:0}
+.dtog{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:4px;padding:.7rem 0;font:var(--strong);color:var(--muted);cursor:pointer;min-width:0}
 .dtog[aria-pressed="true"]{background:var(--cat-commute);border-color:var(--cat-commute);color:var(--on-cat)}
 .month{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
 .month>li{display:grid;grid-template-columns:4rem minmax(0,1fr);gap:.8rem;padding-block:.75rem;border-bottom:1px solid var(--line)}
-.month>li.is-past{opacity:.5}
+.month>li.is-past,.month>li.is-past .md{font-weight:400;color:var(--muted)}
 .md{font:600 .95rem/1.2 var(--font-mono);font-variant-numeric:tabular-nums}
-.md small{display:block;font:700 .68rem/1 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin-bottom:.3rem}
+.md small{display:block;font:var(--label);color:var(--muted);margin-bottom:.15rem}
 .month ul{list-style:none;margin:0;padding:0;display:grid;gap:.45rem}
-.month ul li{display:flex;gap:.6rem;align-items:baseline;justify-content:space-between}
-.month .tag{color:var(--muted)}
-.ref{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.6rem .8rem;margin:0}
-.ref dt{font:700 .72rem/1.5 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.month ul li{display:flex;flex-wrap:wrap;gap:0 .6rem;align-items:baseline;justify-content:space-between}
+.month ul li>span:first-child{flex:1 1 8rem;min-width:0}
+.month .tag{margin-top:0;color:var(--muted)}
+.ref{display:grid;grid-template-columns:5.4rem minmax(0,1fr);gap:1rem .8rem;margin:0}
+.ref dt{font-weight:700}
 .ref dd{margin:0;min-width:0}
+.ref ul{list-style:none;margin:0;padding:0;display:grid;gap:.35rem}
 .rules{margin:0;padding-left:1.1rem;display:grid;gap:.5rem;max-width:62ch}
 .switchrow{display:flex;align-items:center;justify-content:space-between;gap:1rem}
 .switchrow+.switchrow{margin-top:.9rem}
-.switch{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.55rem 1rem;font:700 .78rem/1 var(--font-body);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);cursor:pointer;min-width:4.4rem;flex:none}
+.switch{appearance:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:.4rem 1rem;font:var(--strong);color:var(--ink);cursor:pointer;min-width:4.4rem;flex:none}
+.switch[aria-pressed="false"]{color:var(--muted)}
 .switch[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .homescreen{display:grid;grid-template-columns:5.5rem minmax(0,1fr);gap:1rem;align-items:start}
 .homescreen img{width:5.5rem;height:5.5rem;border-radius:22%;display:block}
-.hs-k{margin:0;font:700 .72rem/1.4 var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.hs-k{margin:0;font:var(--strong)}
 .steps{margin:.3rem 0 .9rem;padding-left:1.15rem;display:grid;gap:.35rem}
 .linkrow{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap}
 .linkrow code{flex:1 1 13rem;min-width:0;font:500 .8rem/1.35 var(--font-mono);background:var(--soft);padding:.5rem .6rem;border-radius:4px;user-select:all;-webkit-user-select:all;overflow-wrap:anywhere}
 
 /* Tabs */
 .tabs{position:fixed;left:0;right:0;bottom:0;z-index:10;display:grid;grid-template-columns:repeat(3,1fr);background:var(--surface);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
-.tabs button{appearance:none;border:0;background:transparent;padding:1rem .5rem .95rem;font:700 1.05rem/1 var(--font-display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);cursor:pointer;box-shadow:inset 0 3px 0 transparent}
+.tabs button{appearance:none;border:0;background:transparent;padding:.95rem .5rem .9rem;font:700 1.15rem/1 var(--font-display);letter-spacing:.04em;text-transform:uppercase;color:var(--muted);cursor:pointer;box-shadow:inset 0 3px 0 transparent}
 .tabs button[aria-current="page"]{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
+/* A fingertip needs about 44px: the small controls also take a tap just past their edge. */
+.sbtn,.switch,.wkbtn,.fp-x,details summary{position:relative}
+.sbtn::after,.switch::after,.wkbtn::after,.fp-x::after{content:"";position:absolute;inset:-.4rem -.12rem}
+details summary::after{content:"";position:absolute;inset:-.65rem 0}
 .chip,.dtog,.endbtn,.tabs button,.daytype button,.switch,.ibtn{transition:transform .12s ease,background-color .2s,color .2s,border-color .2s,box-shadow .2s}
 .chip:active,.dtog:active,.endbtn:active,.tabs button:active,.daytype button:active,.switch:active,.ibtn:active{transform:scale(.94)}
-@media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -392,9 +419,9 @@ details .checks{margin-top:.3rem}
   <main>
     <section id="view-now" class="view" aria-label="Now">
       <a class="update" id="updateBar" hidden href="#"><span id="updateText">A new version is ready</span><span class="go">Download</span></a>
-      <button type="button" class="urgentbar" id="urgentBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="urgentText">Urgent mode</span><span class="go">Change</span></button>
-      <button type="button" class="urgentbar syncbar" id="syncBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="syncBarText">Sharing with your other devices stopped</span><span class="go">Open</span></button>
-      <button type="button" class="urgentbar" id="dayBar" hidden><span class="u-dot" aria-hidden="true"></span><span id="dayBarText">Day off</span><span class="go">Change</span></button>
+      <button type="button" class="urgentbar" id="urgentBar" hidden><span id="urgentText">Urgent mode</span><span class="go">Change</span></button>
+      <button type="button" class="urgentbar syncbar" id="syncBar" hidden><span id="syncBarText">Sharing with your other devices stopped</span><span class="go">Open</span></button>
+      <button type="button" class="urgentbar" id="dayBar" hidden><span id="dayBarText">Day off</span><span class="go">Change</span></button>
       <div class="toolbar">
         <div class="daytype" id="dayType" role="group" aria-label="Where you work today">
           <button type="button" id="dtHome" aria-pressed="true">Home day</button>
@@ -437,7 +464,7 @@ details .checks{margin-top:.3rem}
         <div id="nowScore" hidden></div>
         <div class="pickrow nowplace" id="nowPlaceRow" hidden><label class="k" for="nowPlace">Where</label><select id="nowPlace"></select></div>
       </article>
-      <p class="next" id="nextRow" style="--c:var(--cat-meal)"><span class="k">Next</span><span class="dot" aria-hidden="true"></span><time id="nextTime">12:00</time><b id="nextTitle">Lunch and a walk</b><button type="button" class="sbtn deskgo" id="deskBtn">Desk mode</button></p>
+      <p class="next" id="nextRow"><span class="k">Next</span><time id="nextTime">12:00</time><b id="nextTitle">Lunch and a walk</b><button type="button" class="sbtn deskgo" id="deskBtn">Desk mode</button></p>
       <div class="trackers" id="trackers">
         <div class="trk" id="focusRow" role="group" aria-label="Focus sessions" hidden style="--c:var(--cat-study)">
           <span class="trk-k"><i aria-hidden="true"></i><span id="focusLabel">Focus</span></span>
@@ -476,7 +503,7 @@ details .checks{margin-top:.3rem}
       <div class="chips" id="dayChips"></div>
       <div class="dayhead">
         <h2 id="dayTitle">Thursday 8 October</h2>
-        <p><span id="dayKind">Home day</span> · <span id="dayProgress"></span></p>
+        <p><span id="dayKind">Home day</span><span id="dayProgress"></span></p>
       </div>
       <div class="daytype daymark" id="dayMark" role="group" aria-label="Mark this day">
         <button type="button" data-mark="normal" aria-pressed="true">Normal</button>
@@ -572,7 +599,7 @@ details .checks{margin-top:.3rem}
             <div class="ladder-top"><span class="ladder-k">Wake ladder</span><span class="ladder-lv" id="ladderLevel"></span><span class="trk-btns"><button type="button" class="sbtn" id="ladderEarlier">Earlier</button><button type="button" class="sbtn" id="ladderLater">Later</button></span></div>
             <div class="ladder-steps" id="ladderSteps" aria-hidden="true"></div>
             <p class="hint" id="ladderText"></p>
-            <p class="ladder-hist" id="ladderHist"></p>
+            <ul class="ladder-hist" id="ladderHist"></ul>
           </div>
           <div class="switchrow"><span>Practice mornings: a plain Stop button on the alarm screen, in case the code doesn't scan. Turn it off once scanning works.</span><button type="button" class="switch" id="alarmPracticeTog" aria-pressed="true">On</button></div>
           <p class="hint" id="alarmStatus">Checking the alarm.</p>
@@ -653,19 +680,19 @@ details .checks{margin-top:.3rem}
         <section class="sec">
           <h2>Every week</h2>
           <dl class="ref">
-            <dt>Study</dt><dd>Every morning · Mon, Tue and Thu evenings · weekend afternoons. What to study comes from your Anki schedule · the first study of the day opens with the true or false cards, then the document in rounds of an hour or less · each evening, prep the next morning's study</dd>
-            <dt>Gym</dt><dd><span id="refGym">Every weekday: 10 min there, 45 min of Fitbod, 10 min back</span> · weekends: the gym or a walk</dd>
-            <dt>Rounds</dt><dd>Work comes in rounds of an hour: Work round 1, 2, 3 · a round is a division of the time, with no task of its own and nothing to tick · the last 10 minutes of a round are a break: stand up, drink water, leave the table · the last round before lunch and before the end has no break</dd>
-            <dt>Work</dt><dd>Start the work timer when you sit down · work ends when the timer does and the evening follows it · bedtime doesn't move · the end rings for 30 seconds at most: tap its notification, wake the phone or open Orders to stop it sooner</dd>
-            <dt>House reset</dt><dd>Mon bathroom · Tue floors · Wed kitchen and laundry · Thu fold laundry and bedroom · Fri fridge and grocery list</dd>
-            <dt>Saturday</dt><dd>Roomba on, then groceries 13:00 · weekly cleaning 14:00, mop after the Roomba</dd>
-            <dt>Roomba</dt><dd>After every run: bin, filter, brushes, front wheel · 3rd Saturday: sensors, charging contacts, side brush · new filter every 2 months · worn parts checked every 6 months</dd>
-            <dt>Sunday</dt><dd>Cook for the week 16:30 · weekly review 17:30 · prep Monday's study 18:00 · call someone 18:30 · dinner 19:00</dd>
+            <dt>Study</dt><dd><ul><li>Every morning, weekend afternoons, and Mon, Tue and Thu evenings.</li><li>What to study comes from your Anki schedule.</li><li>The first study of the day opens with the true or false cards, then the document in rounds of an hour or less.</li><li>Each evening, prep the next morning's study.</li></ul></dd>
+            <dt>Gym</dt><dd><ul><li id="refGym">Every weekday: 10 min there, 45 min of Fitbod, 10 min back.</li><li id="refGymOffice" hidden>Office days: only if you pick it that morning.</li><li>Weekends: the gym or a walk.</li></ul></dd>
+            <dt>Rounds</dt><dd><ul><li>Work comes in rounds of an hour: Work round 1, 2, 3.</li><li>A round is a division of the time, with no task of its own and nothing to tick.</li><li>The last 10 minutes of a round are a break: stand up, drink water, leave the table.</li><li>The last round before lunch and before the end has no break.</li></ul></dd>
+            <dt>Work</dt><dd><ul><li>Start the work timer when you sit down.</li><li>Work ends when the timer does and the evening follows it. Bedtime doesn't move.</li><li>The end rings for 30 seconds at most: tap its notification, wake the phone or open Orders to stop it sooner.</li></ul></dd>
+            <dt>House reset</dt><dd><ul><li>Mon: bathroom</li><li>Tue: floors</li><li>Wed: kitchen and laundry</li><li>Thu: fold laundry and bedroom</li><li>Fri: fridge and grocery list</li></ul></dd>
+            <dt>Saturday</dt><dd><ul><li>13:00: Roomba on, then groceries</li><li>14:00: weekly cleaning, mop after the Roomba</li></ul></dd>
+            <dt>Roomba</dt><dd><ul><li>After every run: bin, filter, brushes, front wheel</li><li>3rd Saturday: sensors, charging contacts, side brush</li><li>Every 2 months: new filter</li><li>Every 6 months: check the worn parts</li></ul></dd>
+            <dt>Sunday</dt><dd><ul><li>16:30: cook for the week</li><li>17:30: weekly review</li><li>18:00: prep Monday's study</li><li>18:30: call someone</li><li>19:00: dinner</li></ul></dd>
             <dt>Holidays</dt><dd>National holidays and 20 September run as days off. Mark any other day in the Day tab.</dd>
-            <dt>Desk mode</dt><dd>On the Now tab, next to what comes next: the current order and its countdown on a black screen, for the phone on its charger · the screen stays on · tap to leave · it closes when Sleep starts</dd>
-            <dt>Events</dt><dd>A one-off appointment goes in the Day tab: Add an event · it replaces the blocks in that window, on that day only · count the trip there and back · the wake-up block always stays</dd>
-            <dt>Curfew</dt><dd>The Android app hands these hours to Curfew, your phone blocker, each time they change: the study blocks, the work blocks and the night, from the wind-down to the alarm · in Curfew, turn on Follow Orders</dd>
-            <dt>Yearly</dt><dd>Dentist in March and September · full checkup in March · income tax return in April</dd>
+            <dt>Desk mode</dt><dd><ul><li>On the Now tab, next to what comes next: the current order and its countdown on a black screen, for the phone on its charger.</li><li>The screen stays on. Tap to leave.</li><li>It closes when Sleep starts.</li></ul></dd>
+            <dt>Events</dt><dd><ul><li>A one-off appointment goes in the Day tab: Add an event.</li><li>It replaces the blocks in that window, on that day only.</li><li>Count the trip there and back.</li><li>The wake-up block always stays.</li></ul></dd>
+            <dt>Curfew</dt><dd><ul><li>The Android app hands these hours to Curfew, your phone blocker, each time they change: the study blocks, the work blocks and the night, from the wind-down to the alarm.</li><li>In Curfew, turn on Follow Orders.</li></ul></dd>
+            <dt>Yearly</dt><dd><ul><li>March: dentist and full checkup</li><li>April: income tax return</li><li>September: dentist</li></ul></dd>
           </dl>
         </section>
         <section class="sec">
@@ -691,11 +718,11 @@ details .checks{margin-top:.3rem}
 
 <section class="desk" id="deskPage" aria-label="Desk mode. Tap anywhere to leave." hidden>
   <div class="desk-in" id="deskIn">
-    <p class="desk-k" id="deskCat">Work</p>
+    <p class="desk-k"><span id="deskCat">Work</span><span id="deskPlace"></span></p>
     <h2 class="desk-t" id="deskTitle">Work</h2>
     <p class="desk-left" id="deskLeft">1:48:00</p>
     <div class="desk-bar" aria-hidden="true"><span id="deskBar"></span></div>
-    <p class="desk-r"><span id="deskRange">10:00–12:00</span> · now <span id="deskClock">10:12</span></p>
+    <p class="desk-r"><span id="deskRange">10:00–12:00</span><span>now <span id="deskClock">10:12</span></span></p>
     <p class="desk-n" id="deskNext"></p>
   </div>
   <p class="desk-x">Tap to leave</p>
@@ -1712,7 +1739,7 @@ if(typeof document==="undefined") return;
 var APP_URL=location.origin+location.pathname;
 var CAP=window.Capacitor;
 var NATIVE=!!(CAP&&typeof CAP.isNativePlatform==="function"&&CAP.isNativePlatform());
-var APP_VERSION=50;
+var APP_VERSION=51;
 var APK_URL="https://github.com/jpvanacor/orders-of-the-day/releases/latest/download/orders-of-the-day.apk";
 var S_KEY="ood.settings.v1",C_KEY="ood.checks.v1";
 function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}}
@@ -1793,7 +1820,7 @@ function countdown(ms){var s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600)
 function dayType(c){
   if(c.sick) return "Sick day";
   if(c.weekday&&c.off) return c.holiday?"Holiday: "+c.holiday:"Day off";
-  return (c.weekday?(c.office?"Office day":"Home day"):DOW_FULL[c.dow])+(c.holiday?" · "+c.holiday:"")+(c.urgent?" · urgent mode":"");
+  return (c.weekday?(c.office?"Office day":"Home day"):DOW_FULL[c.dow])+(c.holiday?", "+c.holiday:"")+(c.urgent?", urgent mode":"");
 }
 function isChecked(day,id){var a=checks[day];return !!(a&&a.indexOf(id)>=0);}
 function setChecked(day,id,on){
@@ -2023,7 +2050,7 @@ function renderEarlier(now){
     var b=g.b,wrap=el("div","eb"),h=el("p","eb-h"),only=Object.create(b);
     only.items=g.open;
     wrap.style.setProperty("--c","var(--cat-"+b.cat+")");
-    h.append(el("i"),el("span",null,b.title),el("time",null,hhmm(b.startAt)));
+    h.append(el("span",null,b.title),el("time",null,hhmm(b.startAt)));
     wrap.append(h,checklist(only,"e"));
     list.append(wrap);
   });
@@ -2106,7 +2133,6 @@ function renderNow(now,r,animate){
   var sc=$("nowScore");
   if(b.key==="weekly"){renderScore(sc,now);sc.hidden=false;} else {sc.hidden=true;sc.textContent="";}
   updateStamp(false);
-  $("nextRow").style.setProperty("--c","var(--cat-"+n.cat+")");
   $("nextTime").textContent=hhmm(n.startAt);
   $("nextTitle").textContent=n.title;
   if(animate&&!RM()){
@@ -2139,8 +2165,21 @@ function renderPlaceRow(b){
   opts.filter(function(x,i,a){return x&&a.indexOf(x)===i;}).forEach(function(x){var o=el("option",null,x);o.value=x;o.selected=x===b.place;sel.append(o);});
   row.hidden=false;
 }
-/* What a block says in one line: its time, its place, its order. */
-function blockLine(b){return hhmm(b.startAt)+"–"+hhmm(b.endAt)+(b.place?" · "+b.place:"")+(b.detail?" · "+b.detail:"");}
+/* What a block says in one line: its time and place, then its order ("15:00–16:00, Living room table. Break at 15:50.").
+   Every order ends in a full stop; a line with no order has none, so what is added to it brings its own (andWater). */
+function blockLine(b){return hhmm(b.startAt)+"–"+hhmm(b.endAt)+(b.place?", "+b.place:"")+(b.detail?". "+b.detail:"");}
+function placeLine(b){return b.place&&b.detail?b.place+". "+b.detail:b.place||b.detail||"";}
+function andWater(line){return line+(/[.!?]$/.test(line)?"":".")+" Drink a cup of water.";}
+/* A bar filled to the share p (0 to 1): its strip slides in from the left. A jump (a new block, a timer that starts) is
+   animated. The step of each second is not: nobody sees it, and a strip that never rests keeps the phone drawing. */
+var slid={};
+function slide(id,p){
+  var bar=$(id).style;
+  p=Math.max(0,Math.min(1,p));
+  bar.transition=Math.abs(p-(slid[id]||0))>0.01?"":"none";
+  bar.transform="translateX("+(p*100-100).toFixed(2)+"%)";
+  slid[id]=p;
+}
 /* The break of a round: its last 10 minutes. */
 var BREAK_TITLE="Break: 10 minutes",BREAK_DO="Stand up, drink water, leave the table.";
 function breakAtMs(b){return b.breakAt==null?0:b.startAt.getTime()+(b.breakAt-b.start)*60000;}
@@ -2155,7 +2194,7 @@ function tickNow(now,r){
     if(began){sfx("block");deskNotify(BREAK_TITLE,BREAK_DO+" At "+hhmm(b.endAt)+": "+r.next.title+".","break");}
   }
   $("nowLeft").textContent=countdown(left);
-  $("nowBar").style.width=(p*100).toFixed(2)+"%";
+  slide("nowBar",p);
   lw.classList.toggle("final",secs<=60);
   if(state.lastSec!==null&&secs!==state.lastSec&&secs<=10&&secs>0&&!document.hidden){
     if(!RM()) restart(lw,"beat");
@@ -2168,7 +2207,7 @@ function tickNow(now,r){
 /* Under a block's title in the Day list: its place, then its order. */
 function subLine(b){
   var p=el("p","sub");
-  if(b.place) p.append(el("span","at",b.place),document.createTextNode(b.detail?" · ":""));
+  if(b.place) p.append(el("span","at",b.place+(b.detail?".":"")),document.createTextNode(b.detail?" ":""));
   p.append(document.createTextNode(b.detail||""));
   return p;
 }
@@ -2234,7 +2273,7 @@ function renderDay(now,r){
     if(b.cat==="event") li.classList.add("is-event");
     var seg=el("span","seg"),body=el("div","body"),head=el("span","head");
     seg.setAttribute("aria-hidden","true");
-    if(isNow){seg.append(el("span","here"));state.nowStop=li;}
+    if(isNow){seg.append(el("span","halo"),el("span","here"));state.nowStop=li;}
     head.append(el("span","ttl",b.title));
     if(isNow) head.append(el("span","nowtag","Now"));
     head.append(el("span","len",b.key==="sleep"?"until "+hhmm(b.endAt):len(b.minutes)));
@@ -2283,8 +2322,9 @@ function evTakes(B,s,e){
     var m=Math.min(b.end,e)-Math.max(b.start,s),name=b.group?CAT[b.cat]:b.title;
     parts.push(m>=b.end-b.start?name:len(m)+" of "+name);
   });
-  if(e>sleep.start) parts.push("lights out moves to "+hm(e));
-  return parts.length?"Replaces: "+parts.join(" · ")+".":"";
+  var out=parts.length?"Replaces: "+parts.join(", ")+".":"";
+  if(e>sleep.start) out+=(out?" ":"")+"Lights out moves to "+hm(e)+".";
+  return out;
 }
 /* Can an event from s to e go on that day? {error} or {s,e,takes}. */
 function evCheck(day,s,e,now){
@@ -2380,9 +2420,9 @@ function tuneLine(B,office){
   B=stretches(B);
   function span(k){var b=B.filter(function(x){return x.key===k;})[0];return b?hm(b.start)+"–"+hm(b.end):"";}
   var w=B[0],st=span("study"),out=["up "+hm(w.start)],pick=B.some(function(x){return x.pick;});
-  if(office) out.push(span("early")?"gym "+span("early")+" (your pick)":st?"study "+st+(pick?", or the gym if you pick it":" (no room for the gym)"):"no time to study","out at 09:00"); else out.push("gym "+span("early"),"study "+st);
+  if(office) out.push(span("early")?"gym "+span("early")+" (your pick)":st?"study "+st+(pick?" (or the gym if you pick it)":" (no room for the gym)"):"no time to study","out at 09:00"); else out.push("gym "+span("early"),"study "+st);
   out.push("lights out "+hm((w.start+960)%1440)+" the night before");
-  return (office?"Office days: ":"Home days: ")+out.join(" · ")+".";
+  return (office?"Office days: ":"Home days: ")+out.join(", ")+".";
 }
 function renderTune(now){
   var T=tuneOf(settings),box=$("tuneRows"),same=true;
@@ -2407,7 +2447,8 @@ function renderTune(now){
   $("tuneReset").hidden=same;
   $("alarmGoal").textContent=hm(T.wake);
   var od=settings.officeDays.length>0;
-  $("refGym").textContent=(od?"Weekdays at home: ":"Every weekday: ")+(T.trip?T.trip+" min there, "+T.train+" min of Fitbod, "+T.trip+" min back":T.train+" min of Fitbod, no trip")+(od?" · office days: only if you pick it that morning":"");
+  $("refGym").textContent=(od?"Weekdays at home: ":"Every weekday: ")+(T.trip?T.trip+" min there, "+T.train+" min of Fitbod, "+T.trip+" min back":T.train+" min of Fitbod, no trip")+".";
+  $("refGymOffice").hidden=!od;
 }
 function setTune(k,v){
   var lim=TUNE[k],T=tuneOf(settings);
@@ -2508,7 +2549,7 @@ function renderScore(box,now){
     var t=el("div","tile");t.append(el("b",null,x[0]),el("small",null,x[1]));grid.append(t);
   });
   box.append(el("p","sc-k","Since "+shortDay(s.from)),grid,
-    el("p","sc-skip",s.skipped.length?"Most skipped: "+s.skipped.map(function(x){return x[0]+" ×"+x[1];}).join(" · "):"Nothing skipped so far."),
+    el("p","sc-skip",s.skipped.length?"Most skipped: "+s.skipped.map(function(x){return x[0]+" ×"+x[1];}).join(", ")+".":"Nothing skipped so far."),
     el("p","hint","Study counts the minutes you spend in focus sessions during study blocks: start one from the Focus row. A skipped block is one that ended with nothing on its checklist ticked."));
   /* Sunday's weekly reset also names the blocks to change or drop (the Plan tab has them under Last weeks). */
   var flags=box.id==="nowScore"?historyFlags():[];
@@ -2622,7 +2663,7 @@ function renderTimer(now){
   $("wtEnd").textContent=sub;
   $("wtEnd").hidden=!sub;
   $("wtLen").hidden=!!st;
-  $("wtBar").style.width=(st?Math.min(100,100*st.worked/(target*60000)):0).toFixed(2)+"%";
+  slide("wtBar",st?st.worked/(target*60000):0);
   $("wtStart").hidden=!!st;
   $("wtPause").hidden=!st||(st.stopped&&st.left<=0);
   $("wtPause").textContent=st&&(st.paused||st.stopped)?"Resume":"Pause";
@@ -2722,7 +2763,7 @@ function renderFocus(now,r){
   $("focusStop").hidden=!focus;
   $("focusStop").textContent=Date.now()<focusArm?"Sure?":"Stop";
   row.setAttribute("aria-label",focus?"Focus sessions, tap to open":"Focus sessions");
-  $("focusBar").style.width=(Math.max(0,Math.min(1,p))*100).toFixed(2)+"%";
+  slide("focusBar",p);
 }
 function startFocus(){
   var now=new Date(),nowMs=now.getTime(),r=findNow(now,settings);
@@ -2821,7 +2862,7 @@ function renderFocusPage(now){
     var tot=focus.phaseEnd-focus.phaseStart,p=Math.max(0,Math.min(1,(nowMs-focus.phaseStart)/tot)),mins=tot/60000,rnd=seeded(focus.phaseStart);
     var w=88+rnd()*30,hh=Math.max(120,Math.min(262,mins*4.7)),floors=Math.max(3,Math.min(14,Math.round(mins/5)));
     svg+=buildingSVG((W-w)/2,G,w,hh,floors,p,rnd,{lit:lit,unlit:unlit,body:"#33404E",roof:CAT_HEX[focus.cat]||"#AEB8C4",scaffold:"#F2C14E",crane:true});
-    kick="Focus · "+(focus.done+1)+" of "+focus.n;time=fmtClock(focus.phaseEnd-nowMs).replace(/^0:/,"");
+    kick="Focus "+(focus.done+1)+" of "+focus.n;time=fmtClock(focus.phaseEnd-nowMs).replace(/^0:/,"");
     sub=(focus.done+1>=focus.n?"Last one, until ":"Break at ")+hhmm(new Date(focus.phaseEnd));stopOn=true;
   } else if(focus){
     var last=log[log.length-1];
@@ -2855,8 +2896,8 @@ function renderFocusPage(now){
   });
   $("fpWeek").innerHTML=ws+'</svg>';
   wkMin=Math.round(wkMin);
-  var weekTxt=wkN>done.length?"\nThis week: "+wkN+(wkN===1?" building · ":" buildings · ")+(wkMin<60?wkMin+" min":fmtLen(wkMin)):"";
-  $("fpStats").textContent=done.length?"Today: "+done.length+(done.length===1?" building · ":" buildings · ")+(minsDone<60?minsDone+" min":fmtLen(minsDone))+" of focus"+weekTxt
+  var weekTxt=wkN>done.length?"\nThis week: "+wkN+(wkN===1?" building, ":" buildings, ")+(wkMin<60?wkMin+" min":fmtLen(wkMin)):"";
+  $("fpStats").textContent=done.length?"Today: "+done.length+(done.length===1?" building, ":" buildings, ")+(minsDone<60?minsDone+" min":fmtLen(minsDone))+" of focus"+weekTxt
     :(wkN?"Nothing built yet today."+weekTxt:"Today's skyline is empty. Every finished session adds a building.");
   $("fpStop").hidden=!stopOn;
   $("fpStop").textContent=Date.now()<focusArm?"Sure?":"Stop";
@@ -2892,10 +2933,11 @@ function renderDesk(now,r){
   if(!r||r.block.key==="sleep"){closeDesk();return;}
   var b=r.block,left=Math.max(0,b.endAt-now),total=b.endAt-b.startAt,nx=$("deskNext"),m=now.getMinutes();
   $("deskPage").style.setProperty("--c",WIDGET_COLORS[b.cat]||"#8AAEFF");
-  $("deskCat").textContent=(CAT[b.cat]||"")+(b.place?" · "+b.place:"");
+  $("deskCat").textContent=CAT[b.cat]||"";
+  $("deskPlace").textContent=b.place||"";$("deskPlace").hidden=!b.place;
   $("deskTitle").textContent=b.title;
   $("deskLeft").textContent=countdown(left);
-  $("deskBar").style.width=(Math.max(0,Math.min(1,1-left/total))*100).toFixed(2)+"%";
+  slide("deskBar",1-left/total);
   $("deskRange").textContent=hhmm(b.startAt)+"–"+hhmm(b.endAt);
   $("deskClock").textContent=hhmm(now);
   nx.textContent="";
@@ -2977,7 +3019,7 @@ function historyFlags(){
   return weekFlags(Object.keys(weekHist).sort().reverse().map(function(k){return weekHist[k];}));
 }
 function flagText(flags){
-  return "Skipped half the time or more in 3 of the last 4 weeks: "+flags.map(function(f){return f.name+" ("+f.skipped+" of "+f.planned+")";}).join(" · ")+". Change them or drop them.";
+  return "Skipped half the time or more in 3 of the last 4 weeks: "+flags.map(function(f){return f.name+" ("+f.skipped+" of "+f.planned+")";}).join(", ")+". Change them or drop them.";
 }
 function renderHistory(){
   var box=$("histBox"),keys=Object.keys(weekHist).sort().reverse();
@@ -3353,7 +3395,7 @@ function notifPlan(now){
       waterTimes(addDays(start,wd),now).forEach(function(at){
         var near=null;
         out.forEach(function(n){if(n.kind==="block"&&!n.brk&&!n.water&&Math.abs(n.at-at)<=10*60000&&(!near||Math.abs(n.at-at)<Math.abs(near.at-at))) near=n;});
-        if(near){near.water=true;near.body+=" · Drink a cup of water.";}
+        if(near){near.water=true;near.body=andWater(near.body);}
         else out.push({id:id++,kind:"water",at:at,title:"Drink a cup of water",body:WATER.cup+" ml. Then tap + Cup in Orders."});
       });
     }
@@ -3447,7 +3489,7 @@ function liveData(now,plan){
     var nx=tls[i+1],s=b.startAt.getTime(),list=b.items.filter(function(x){return typeof x.at!=="number";});
     var ticked=list.length>0&&list.every(function(x){return isChecked(b.day,x.id);});
     lines.push(["B",s,b.endAt.getTime(),LIVE_COLORS[b.cat]||"#1E5BD0",(QUIET[b.key]?"q":"")+(b.key==="sleep"?"h":"")+(list.length?"a":"")+(ticked?"d":""),widgetText(b.title),
-      widgetText(blockLine(b)+(water[s]?" · Drink a cup of water.":"")),
+      widgetText(water[s]?andWater(blockLine(b)):blockLine(b)),
       nx?widgetText("Next: "+hhmm(nx.startAt)+" "+nx.title):"",widgetText(b.day+"/"+b.key)].join("|"));
   });
   plan.forEach(function(n){if(n.live==="warn") lines.push(["W",n.at.getTime(),n.until,widgetText(n.title),widgetText(n.body)].join("|"));});
@@ -3512,7 +3554,7 @@ function widgetData(now){
   for(var d=-1;d<NOTIF_DAYS;d++){
     timeline(addDays(start,d),settings).forEach(function(b){
       if(b.endAt<=now) return;
-      lines.push([b.startAt.getTime(),b.endAt.getTime(),WIDGET_COLORS[b.cat]||"#8AAEFF",widgetText(b.title),widgetText((b.place?b.place+(b.detail?" · ":""):"")+b.detail)].join("|"));
+      lines.push([b.startAt.getTime(),b.endAt.getTime(),WIDGET_COLORS[b.cat]||"#8AAEFF",widgetText(b.title),widgetText(placeLine(b))].join("|"));
     });
   }
   return lines.join("\n");
@@ -3677,12 +3719,12 @@ function renderLadder(){
     (lv&&(L.wins||0)>=1?" One win so far.":"")+(L.from&&L.from>ymd(new Date())?" The new time starts tomorrow.":"");
   var hist=$("ladderHist"),days=Object.keys(L.hist).sort().slice(-7);
   hist.textContent="";
-  days.forEach(function(k,i){
-    var e=L.hist[k],d=keyDate(k),b=el("b",e.r==="win"?"w":"m",e.r==="win"?"✓":"✗");
-    if(i) hist.append(document.createTextNode("  ·  "));
-    hist.append(document.createTextNode(DOW[d.getDay()]+" "),b,document.createTextNode(" "+(e.how==="scan"?e.m+" min":e.how==="timeout"?"no scan":OLD_MISS[e.how]||e.how)));
+  days.forEach(function(k){
+    var e=L.hist[k],m=el("li");
+    m.append(DOW[keyDate(k).getDay()]+" ",el("b",e.r==="win"?"w":"m",e.r==="win"?"✓":"✗")," "+(e.how==="scan"?e.m+" min":e.how==="timeout"?"no scan":OLD_MISS[e.how]||e.how));
+    hist.append(m);
   });
-  if(!days.length) hist.textContent="No mornings yet.";
+  if(!days.length) hist.append(el("li",null,"No mornings yet."));
   $("ladderEarlier").disabled=lv<=0;
   $("ladderLater").disabled=lv>=60;
 }
@@ -3853,8 +3895,8 @@ function focusNotify(ev,now){
 function deskTitle(now,r){
   var t=TITLE,nowMs=now.getTime();
   if(deskAlertOn()){
-    if(focus&&focus.day===ymd(now)&&nowMs<focus.phaseEnd) t=countdown(focus.phaseEnd-nowMs)+" · "+(focus.phase==="break"?"Break":"Focus "+(focus.done+1)+" of "+focus.n);
-    else if(r){var bk=breakAtMs(r.block);t=countdown(r.block.endAt-now)+" · "+(bk&&nowMs>=bk?"Break":r.block.title);}
+    if(focus&&focus.day===ymd(now)&&nowMs<focus.phaseEnd) t=countdown(focus.phaseEnd-nowMs)+" "+(focus.phase==="break"?"Break":"Focus "+(focus.done+1)+" of "+focus.n);
+    else if(r){var bk=breakAtMs(r.block);t=countdown(r.block.endAt-now)+" "+(bk&&nowMs>=bk?"Break":r.block.title);}
   }
   if(t!==titleWas){titleWas=t;document.title=t;}
 }
@@ -4260,7 +4302,7 @@ $("deskAlertSec").hidden=NATIVE;
 renderDeskAlert();beatSet();
 $("alarmSec").hidden=!WA;
 if(WA){renderWake();pushWake(true);pushWorkAlarm(true);}
-$("appVersion").textContent="Version "+APP_VERSION+(NATIVE?" · Android app":" · web app");
+$("appVersion").textContent="Version "+APP_VERSION+(NATIVE?", Android app":", web app");
 if(!NATIVE&&"serviceWorker" in navigator){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){});});}
 if(NATIVE&&LN){
   ensureChannel().then(function(){return LN.checkPermissions();}).then(function(p){

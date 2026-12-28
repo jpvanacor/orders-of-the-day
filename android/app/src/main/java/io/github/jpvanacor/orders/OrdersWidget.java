@@ -61,14 +61,14 @@ public class OrdersWidget extends AppWidgetProvider {
             RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.orders_widget);
             rv.setOnClickPendingIntent(R.id.widget_root, openApp(context));
             if (view.current == null) {
-                rv.setTextViewText(R.id.w_label, "ORDERS");
+                rv.setTextViewText(R.id.w_label, "Orders");
                 rv.setTextViewText(R.id.w_title, "Open the app");
                 rv.setTextViewText(R.id.w_range, "to load your plan");
                 rv.setViewVisibility(R.id.w_left, View.GONE);
                 rv.setViewVisibility(R.id.w_next, View.GONE);
                 rv.setInt(R.id.w_bar, "setBackgroundColor", Color.parseColor("#56636E"));
             } else {
-                rv.setTextViewText(R.id.w_label, "NOW");
+                rv.setTextViewText(R.id.w_label, "Now");
                 rv.setTextViewText(R.id.w_title, view.current.title);
                 rv.setTextViewText(R.id.w_range, hhmm(view.current.start) + "–" + hhmm(view.current.end));
                 rv.setInt(R.id.w_bar, "setBackgroundColor", color(view.current.color));

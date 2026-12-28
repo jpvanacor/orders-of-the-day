@@ -37,10 +37,9 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:fontFamily="sans-serif"
-                android:letterSpacing="0.14"
-                android:text="NOW"
+                android:text="Now"
                 android:textColor="#94A2AD"
-                android:textSize="11sp"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
             <Chronometer

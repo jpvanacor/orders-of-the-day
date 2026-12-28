@@ -24,14 +24,14 @@ const week=p=>p.evaluate(()=>{const s=document.querySelector('#fpWeek svg');if(!
   let w=await week(p);
   ok(w&&w.days==='MTWTFSS'&&w.today===2,'seven lots, Monday to Sunday, today marked: '+(w&&w.days)+', today is lot '+(w&&w.today+1));
   ok(w.buildings===6&&w.faded===1,'six buildings, the one stopped early faded; last Sunday\'s is not in this week: '+w.buildings+' ('+w.faded+' faded)');
-  ok(w.stats==='Today: 1 building · 45 min of focus\nThis week: 5 buildings · 4h05','the lines under it: '+w.stats.replace('\n',' / '));
+  ok(w.stats==='Today: 1 building, 45 min of focus\nThis week: 5 buildings, 4h05','the lines under it: '+w.stats.replace('\n',' / '));
   ok(w.h>=40&&w.h<=90&&w.scene>=190,'the strip is '+w.h+' px tall and leaves the skyline '+w.scene+' px');
   await p.screenshot({path:OUT+'/c-week.png'});
   ok(p.errs.length===0,'no page errors'+(p.errs.length?': '+p.errs.join(' | '):''));
   console.log('nothing today yet, and an empty week');
   p=await open(b,'2026-12-03T09:00:00-03:00',{focusLog,settings:{officeDays:[]}});
   w=await week(p);
-  ok(w.stats==='Nothing built yet today.\nThis week: 5 buildings · 4h05'&&w.today===3,'Thursday morning: '+w.stats.replace('\n',' / '));
+  ok(w.stats==='Nothing built yet today.\nThis week: 5 buildings, 4h05'&&w.today===3,'Thursday morning: '+w.stats.replace('\n',' / '));
   p=await open(b,'2026-12-10T09:00:00-03:00',{settings:{officeDays:[]}},{width:320,height:640});
   w=await week(p);
   ok(w&&w.days==='MTWTFSS'&&w.buildings===0&&/^Today's skyline is empty/.test(w.stats)&&w.scene>=150,'an empty week on a small phone: seven empty lots, the skyline keeps '+w.scene+' px');

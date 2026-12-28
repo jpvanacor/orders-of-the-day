@@ -48,7 +48,7 @@ const ladder={level:15,prev:15,from:'',wins:0,last:'2026-11-27',hist:{'2026-11-2
   ok(t.length===4&&/^23 Nov/.test(t[0])&&/^2 Nov \| 5h \/ 16h \| 4\/5 \| 4\/7 \| 15\/21$/.test(t[3]),'newest first: '+t.map(x=>x.split(' | ')[0]).join(', '));
   const flag=await p.$eval('#histBox .sc-skip',e=>e.textContent);
   // House reset: 5/5 last week, then 1/5, 4/5, 5/5. Study: 3/3 last week (the evening study, as it is counted now), then 8/12, 7/12, 2/12 from the weeks kept. The worst ratio comes first.
-  ok(flag==='Skipped half the time or more in 3 of the last 4 weeks: House reset (15 of 20) · Study (20 of 39). Change them or drop them.','the flag: '+flag);
+  ok(flag==='Skipped half the time or more in 3 of the last 4 weeks: House reset (15 of 20), Study (20 of 39). Change them or drop them.','the flag: '+flag);
   await p.screenshot({path:OUT+'/h-week.png',fullPage:true});
   // the backup carries it
   await p.click('#planMark [data-pane="settings"]');await p.click('#backupSave');await p.waitForTimeout(500);

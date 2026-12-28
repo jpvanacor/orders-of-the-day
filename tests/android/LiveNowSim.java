@@ -70,7 +70,7 @@ public class LiveNowSim {
         int before = LivePlugin.presses;
         pressDone();
         n = live();
-        ok(since().equals("quiet 7301 Study · done") && n.actions.isEmpty() && n.when == t0 + 60 * MIN, "Done: the block shows as done, silently, and the button is gone");
+        ok(since().equals("quiet 7301 Study (done)") && n.actions.isEmpty() && n.when == t0 + 60 * MIN, "Done: the block shows as done, silently, and the button is gone");
         ok(LivePlugin.presses == before + 1, "the open app is told");
         ok(("2026-12-01/study|" + (t0 + 10 * MIN)).equals(prefs().getString("pending", "")), "the press waits for the app, with its time");
         // pressing an old button twice changes nothing more
@@ -83,10 +83,10 @@ public class LiveNowSim {
         String got = LiveNow.takeDone(c);
         ok(got.equals("2026-12-01/study|" + (t0 + 10 * MIN)) && prefs().getString("pending", "").isEmpty() && LiveNow.takeDone(c).isEmpty(), "the app collects it once");
         LiveNow.tick(c, false);
-        ok(since().isEmpty() && live().title.equals("Study · done"), "still shown as done while the app works");
+        ok(since().isEmpty() && live().title.equals("Study (done)"), "still shown as done while the app works");
         LiveNow.save(c, true, planDone);
         LiveNow.tick(c, false);
-        ok(since().isEmpty() && live().title.equals("Study · done") && prefs().getString("doneRefs", "").isEmpty(), "the app's plan confirms it: nothing to repost, and the plan's own mark takes over");
+        ok(since().isEmpty() && live().title.equals("Study (done)") && prefs().getString("doneRefs", "").isEmpty(), "the app's plan confirms it: nothing to repost, and the plan's own mark takes over");
 
         // ---- unticked in the app: the button comes back, silently
         LiveNow.save(c, true, plan);
@@ -185,7 +185,7 @@ public class LiveNowSim {
                 ok(s.split("RING 7301", -1).length <= 2, "one block ring per alarm at most: " + s);
                 // press Done on every block that offers it, then let the app collect and confirm
                 Notification ln = live();
-                if (ln != null && !ln.actions.isEmpty()) { at(c.am.at > 0 ? LiveNow.clockOverride + 1000 : LiveNow.clockOverride); pressDone(); dones++; ok(live().actions.isEmpty() && live().title.endsWith(" · done"), "Done marks " + ln.title); since(); }
+                if (ln != null && !ln.actions.isEmpty()) { at(c.am.at > 0 ? LiveNow.clockOverride + 1000 : LiveNow.clockOverride); pressDone(); dones++; ok(live().actions.isEmpty() && live().title.endsWith(" (done)"), "Done marks " + ln.title); since(); }
             }
             LiveSchedule.Plan real = LiveSchedule.parse(data);
             int expect = real.warns.size(), withList = 0;

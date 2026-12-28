@@ -10,7 +10,7 @@ async function open(b,at,opts,size,hash){
   return p;
 }
 const desk=p=>p.evaluate(()=>{const d=document.getElementById('deskPage'),t=id=>document.getElementById(id).textContent;
-  return d.hidden?null:{cat:t('deskCat'),title:t('deskTitle'),left:t('deskLeft'),range:t('deskRange'),clock:t('deskClock'),next:t('deskNext'),c:d.style.getPropertyValue('--c'),bar:document.getElementById('deskBar').style.width};});
+  return d.hidden?null:{cat:t('deskCat'),place:t('deskPlace'),title:t('deskTitle'),left:t('deskLeft'),range:t('deskRange'),clock:t('deskClock'),next:t('deskNext'),c:d.style.getPropertyValue('--c'),bar:document.getElementById('deskBar').style.transform};});
 const fits=p=>p.evaluate(()=>{const box=document.getElementById('deskIn').getBoundingClientRect(),l=document.getElementById('deskLeft');
   return {in:box.left>=0&&box.right<=innerWidth+1&&box.top>=0&&box.bottom<=innerHeight+1,line:l.scrollWidth<=l.clientWidth+1,h:Math.round(l.getBoundingClientRect().height),bg:getComputedStyle(document.getElementById('deskPage')).backgroundColor};});
 (async()=>{
@@ -21,7 +21,7 @@ const fits=p=>p.evaluate(()=>{const box=document.getElementById('deskIn').getBou
   ok(!(await p.evaluate(()=>(window.__screen||[]).includes(true))),'the screen is not kept on (the setting is off)');
   await p.click('#deskBtn');await p.waitForTimeout(400);
   let d=await desk(p);
-  ok(d&&d.cat==='Work · Living room table'&&d.title==='Work round 1'&&/^39:5\d$/.test(d.left)&&d.range==='10:00–11:00'&&d.clock==='10:20'&&d.next==='Next 11:00 Work round 2'&&d.c==='#AEB8C4','it shows the order, the countdown and what comes next: '+JSON.stringify(d));
+  ok(d&&d.cat==='Work'&&d.place==='Living room table'&&/^translateX\(-66\.\d\d?%\)$/.test(d.bar)&&d.title==='Work round 1'&&/^39:5\d$/.test(d.left)&&d.range==='10:00–11:00'&&d.clock==='10:20'&&d.next==='Next 11:00 Work round 2'&&d.c==='#AEB8C4','it shows the order, its place, the countdown (a third of the bar) and what comes next: '+JSON.stringify(d));
   let f=await fits(p);
   ok(f.in&&f.line&&f.bg==='rgb(0, 0, 0)'&&f.h>=70,'black, and it fits a 412 px phone with digits '+f.h+' px tall');
   ok((await p.evaluate(()=>location.hash))==='#desk'&&(await p.evaluate(()=>window.__screen[window.__screen.length-1]))===true,'the screen is kept on while it is open');

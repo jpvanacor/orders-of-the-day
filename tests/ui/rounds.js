@@ -31,12 +31,12 @@ const rail=p=>p.$$eval('#rail li.stop',ls=>ls.map(li=>[(li.querySelector('.t')||
   await p.waitForTimeout(1500);
   let N=await p.evaluate(()=>window.__sched.map(n=>({t:new Date(n.schedule.at).getTime(),title:n.title,body:n.body,ch:n.channelId})));
   const at=(t,ch)=>N.filter(n=>n.t===T(t)&&(!ch||n.ch===ch));
-  ok(at('2026-12-10T15:00:00-03:00','blocks').length===1&&at('2026-12-10T15:00:00-03:00','blocks')[0].title==='Work round 5'&&at('2026-12-10T15:00:00-03:00','blocks')[0].body==='15:00–16:00 · Living room table · Break at 15:50.','the next round rings at 15:00 with its hour, place and break: '+JSON.stringify(at('2026-12-10T15:00:00-03:00')));
+  ok(at('2026-12-10T15:00:00-03:00','blocks').length===1&&at('2026-12-10T15:00:00-03:00','blocks')[0].title==='Work round 5'&&at('2026-12-10T15:00:00-03:00','blocks')[0].body==='15:00–16:00, Living room table. Break at 15:50.','the next round rings at 15:00 with its hour, place and break: '+JSON.stringify(at('2026-12-10T15:00:00-03:00')));
   ok(at('2026-12-10T14:50:00-03:00').length===1&&at('2026-12-10T14:50:00-03:00')[0].title==='Break: 10 minutes'&&at('2026-12-10T14:50:00-03:00')[0].ch==='headsup'&&at('2026-12-10T14:50:00-03:00')[0].body==='Stand up, drink water, leave the table. At 15:00: Work round 5.','the break rings at 14:50, softly like a heads-up, and says what comes at 15:00: '+JSON.stringify(at('2026-12-10T14:50:00-03:00')));
   ok(at('2026-12-10T14:55:00-03:00').length===0&&at('2026-12-10T15:55:00-03:00').length===0,'no 5-minute heads-up in the middle of a break');
-  ok(at('2026-12-10T18:00:00-03:00','blocks')[0].title==='Work round 8'&&at('2026-12-10T18:00:00-03:00','blocks')[0].body==='18:00–19:00 · Living room table','the last round has no break to speak of: '+JSON.stringify(at('2026-12-10T18:00:00-03:00','blocks')[0]));
+  ok(at('2026-12-10T18:00:00-03:00','blocks')[0].title==='Work round 8'&&at('2026-12-10T18:00:00-03:00','blocks')[0].body==='18:00–19:00, Living room table','the last round has no break to speak of: '+JSON.stringify(at('2026-12-10T18:00:00-03:00','blocks')[0]));
   ok(at('2026-12-10T18:55:00-03:00','headsup').length===1&&/^In 5 min: Shut down work$/.test(at('2026-12-10T18:55:00-03:00','headsup')[0].title)&&at('2026-12-10T18:50:00-03:00').length===0,'so its end keeps the heads-up: '+JSON.stringify(at('2026-12-10T18:55:00-03:00')));
-  ok(at('2026-12-11T10:00:00-03:00','blocks').length===1&&at('2026-12-11T10:00:00-03:00','blocks')[0].title==='Work round 1'&&/· Start the work timer when you sit down: the evening follows it\. Break at 10:50\.$/.test(at('2026-12-11T10:00:00-03:00','blocks')[0].body)&&at('2026-12-11T10:50:00-03:00')[0].title==='Break: 10 minutes','tomorrow work opens with round 1 at 10:00, break at 10:50: '+at('2026-12-11T10:00:00-03:00','blocks')[0].body);
+  ok(at('2026-12-11T10:00:00-03:00','blocks').length===1&&at('2026-12-11T10:00:00-03:00','blocks')[0].title==='Work round 1'&&/^10:00–11:00, Living room table\. Start the work timer when you sit down: the evening follows it\. Break at 10:50\.$/.test(at('2026-12-11T10:00:00-03:00','blocks')[0].body)&&at('2026-12-11T10:50:00-03:00')[0].title==='Break: 10 minutes','tomorrow work opens with round 1 at 10:00, break at 10:50: '+at('2026-12-11T10:00:00-03:00','blocks')[0].body);
   ok(at('2026-12-11T08:45:00-03:00','blocks')[0].title==='Anki: true or false cards'&&at('2026-12-11T09:10:00-03:00','blocks')[0].title==='Study document, topic by topic','and the study with the cards at 08:45, the document at 09:10');
   ok(!N.some(n=>/name it|prazos|expediente/i.test(n.title+' '+n.body)),'no alert asks for a name or speaks of the prazos');
   ok(N.filter(n=>n.title==='Break: 10 minutes').length>=25&&N.length<450,'a week of alerts fits what Android allows: '+N.length+' in all, '+N.filter(n=>n.title==='Break: 10 minutes').length+' breaks');
@@ -46,7 +46,7 @@ const rail=p=>p.$$eval('#rail li.stop',ls=>ls.map(li=>[(li.querySelector('.t')||
   let R=await rail(p);
   const W=R.filter(x=>/^Work round \d$/.test(x[1]));
   ok(W.map(x=>x[0]+' '+x[1]).join(', ')==='10:00 Work round 1, 11:00 Work round 2, 13:00 Work round 3, 14:00 Work round 4, 15:00 Work round 5, 16:00 Work round 6, 17:00 Work round 7, 18:00 Work round 8','work is eight rounds on the hour: '+W.map(x=>x[0]+' '+x[1]).join(', '));
-  ok(W.filter(x=>x[0]!=='10:00'&&x[0]!=='16:00').every(x=>!x[3])&&R.filter(x=>x[0]==='14:00')[0][2]==='Living room table · Break at 14:50.'&&R.filter(x=>x[0]==='18:00')[0][2]==='Living room table','a round has nothing to tick (only the two snack times sit in their rounds), and says its place and its break: '+JSON.stringify(R.filter(x=>x[0]==='14:00')[0]));
+  ok(W.filter(x=>x[0]!=='10:00'&&x[0]!=='16:00').every(x=>!x[3])&&R.filter(x=>x[0]==='14:00')[0][2]==='Living room table. Break at 14:50.'&&R.filter(x=>x[0]==='18:00')[0][2]==='Living room table','a round has nothing to tick (only the two snack times sit in their rounds), and says its place and its break: '+JSON.stringify(R.filter(x=>x[0]==='14:00')[0]));
   ok(await p.$$eval('#rail input[type=text], #rail form',x=>x.length)===0&&!R.some(x=>/name it|prazos/i.test(x[1]+x[2])),'no field to type in, and no prazos round');
   ok(!!R.filter(x=>x[1]==='Anki: true or false cards')[0]&&!!R.filter(x=>x[1]==='Study document, topic by topic')[0],'the cards and the document are in the list');
   await p.click('#tab-now');await p.waitForTimeout(300);
@@ -74,7 +74,7 @@ const rail=p=>p.$$eval('#rail li.stop',ls=>ls.map(li=>[(li.querySelector('.t')||
   ok(await txt(p,'#nowWhere')==='Coffee shop'&&JSON.stringify(s.where)==='{"2026-12-10":[[840,"Coffee shop"]]}','this round is now at the coffee shop, from 14:00 of that day: '+JSON.stringify(s.where));
   await p.click('#tab-day');await p.waitForTimeout(500);
   R=await rail(p);
-  const placeAt=t=>R.filter(x=>x[0]===t).map(x=>x[2].split(' · ')[0])[0];
+  const placeAt=t=>R.filter(x=>x[0]===t).map(x=>x[2].split('. ')[0])[0];
   ok(placeAt('13:00')==='Living room table'&&placeAt('14:00')==='Coffee shop'&&placeAt('18:00')==='Coffee shop'&&placeAt('19:15')==='Living room table'&&placeAt('20:20')==='Living room table'&&placeAt('12:00')==='Living room table','the rounds from 14:00 on are there; lunch was at home, and from dinner on it is home again: '+['12:00','13:00','14:00','18:00','19:15','20:20'].map(t=>t+' '+placeAt(t)).join(', '));
   await p.click('#tab-now');await p.selectOption('#nowPlace','Living room table');await p.waitForTimeout(500);
   s=await saved(p);
@@ -83,7 +83,7 @@ const rail=p=>p.$$eval('#rail li.stop',ls=>ls.map(li=>[(li.querySelector('.t')||
   await p.waitForTimeout(1500);
   const live=await p.evaluate(()=>{const c=window.__live[window.__live.length-1];return c.data.split('\n').map(l=>l.split('|'));});
   const lb=live.filter(x=>x[0]==='B'&&x[8]==='2026-12-10/work2.2')[0];
-  ok(lb&&lb[5]==='Work round 4'&&lb[6]==='14:00–15:00 · Living room table · Break at 14:50.'&&lb[4]===''&&lb[7]==='Next: 15:00 Work round 5','the live notification gets the round with its place, and no Done button: '+JSON.stringify(lb));
+  ok(lb&&lb[5]==='Work round 4'&&lb[6]==='14:00–15:00, Living room table. Break at 14:50.'&&lb[4]===''&&lb[7]==='Next: 15:00 Work round 5','the live notification gets the round with its place, and no Done button: '+JSON.stringify(lb));
   ok(!live.some(x=>x[0]==='W'&&+x[1]===T('2026-12-10T14:55:00-03:00'))&&live.some(x=>x[0]==='W'&&+x[1]===T('2026-12-10T18:55:00-03:00')),'and no heads-up inside a break');
   // the break travels with it: shown from 14:50 until the next round starts at 15:00, then it goes away by itself
   const lw=live.filter(x=>x[0]==='W'&&+x[1]===T('2026-12-10T14:50:00-03:00'))[0];
@@ -92,7 +92,7 @@ const rail=p=>p.$$eval('#rail li.stop',ls=>ls.map(li=>[(li.querySelector('.t')||
   ok(ws.every((w,j)=>w[1]>w[0]&&(j===0||ws[j-1][1]<=w[0])),'no two of its heads-ups are up at the same time');
   // the home screen widget gets the same round, with its place before its order
   const wl=(await p.evaluate(()=>window.__widget||'')).split('\n').map(l=>l.split('|')).filter(x=>+x[0]===T('2026-12-10T14:00:00-03:00'))[0];
-  ok(wl&&wl[3]==='Work round 4'&&wl[4]==='Living room table · Break at 14:50.','the widget gets the round with its place: '+JSON.stringify(wl));
+  ok(wl&&wl[3]==='Work round 4'&&wl[4]==='Living room table. Break at 14:50.','the widget gets the round with its place: '+JSON.stringify(wl));
   const sched=await p.evaluate(()=>window.__sched.map(n=>[new Date(n.schedule.at).getTime(),n.title]));
   ok(!sched.some(x=>x[1]==='Break: 10 minutes')&&!sched.some(x=>/^Work round \d/.test(x[1]))&&sched.some(x=>/snack/i.test(x[1])),'with the live notification on, rounds and breaks are left to it: no separate notification piles up for them (the snacks keep theirs)');
   ok(p.errs.length===0,'no page errors: '+p.errs.join(' | '));
@@ -119,7 +119,7 @@ const rail=p=>p.$$eval('#rail li.stop',ls=>ls.map(li=>[(li.querySelector('.t')||
   ok(await txt(p,'#nowWhere')==='Office room desk'&&(await p.$$eval('#nowPlace option',os=>os.map(o=>o.textContent))).join('|')==="Office room desk|Office desk|Café|Parents' house|café",'the round and the list of places follow: '+await txt(p,'#nowWhere'));
   await p.click('#tab-day');await p.waitForTimeout(400);
   R=await rail(p);
-  ok(R.filter(x=>x[0]==='12:00')[0][2].startsWith('Office room desk · ')&&R.filter(x=>x[0]==='19:15')[0][2].startsWith('Office room desk · '),'so do the meals');
+  ok(R.filter(x=>x[0]==='12:00')[0][2].startsWith('Office room desk. ')&&R.filter(x=>x[0]==='19:15')[0][2].startsWith('Office room desk. '),'so do the meals');
   ok(p.errs.length===0,'no page errors: '+p.errs.join(' | '));
 
   await b.close();

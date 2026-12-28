@@ -117,21 +117,21 @@ const FIT='com.fitbod.fitbod',ANKI='com.ichi2.anki';
   await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await wait(p,400);
   ok(/^On office days the gym is your pick, that morning: without it you study at home until 08:30\./.test(await p.$eval('#officeHint',e=>e.textContent)),'Settings: '+await p.$eval('#officeHint',e=>e.textContent));
   let pv=await p.$eval('#tunePreview',e=>e.textContent);
-  ok(/Office days: up 06:45 · study 07:25–08:30, or the gym if you pick it · out at 09:00 · lights out 22:45 the night before\./.test(pv),'the Tuning preview: '+pv);
+  ok(/Office days: up 06:45, study 07:25–08:30 \(or the gym if you pick it\), out at 09:00, lights out 22:45 the night before\./.test(pv),'the Tuning preview: '+pv);
   await p.click('#planMark [data-pane="ref"]');await wait(p,300);
-  const gym=await p.$$eval('#pane-ref dl.ref dt',x=>x.map(e=>e.textContent+': '+e.nextElementSibling.textContent).filter(t=>/^Gym: /.test(t))[0]);
-  ok(gym==='Gym: Weekdays at home: 10 min there, 45 min of Fitbod, 10 min back · office days: only if you pick it that morning · weekends: the gym or a walk','Reference: '+gym);
+  const gym=await p.$$eval('#pane-ref dl.ref dt',x=>x.map(e=>e.textContent+': '+[...e.nextElementSibling.querySelectorAll('li')].filter(l=>!l.hidden).map(l=>l.textContent).join(' | ')).filter(t=>/^Gym: /.test(t))[0]);
+  ok(gym==='Gym: Weekdays at home: 10 min there, 45 min of Fitbod, 10 min back. | Office days: only if you pick it that morning. | Weekends: the gym or a walk.','Reference: '+gym);
   // a gym too long for any office morning
   p=await open(b,'2026-12-08T10:20:00-03:00',{settings:{tune:{trip:20,train:75}}});
   await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await wait(p,400);
   pv=await p.$eval('#tunePreview',e=>e.textContent);
-  ok(/Office days: up 06:45 · study 07:25–08:30 \(no room for the gym\) · out at 09:00/.test(pv),'with the longest gym the preview says there is no room: '+pv);
+  ok(/Office days: up 06:45, study 07:25–08:30 \(no room for the gym\), out at 09:00/.test(pv),'with the longest gym the preview says there is no room: '+pv);
   ok(/No room to pick the gym on office days: it needs the alarm by 06:10\. /.test(await p.$eval('#ladderText',e=>e.textContent)),'and the ladder text says what it would take');
   // with the gym picked for the next office day, the preview shows that
   p=await open(b,'2026-12-08T10:20:00-03:00',{settings:{gymPick:{'2026-12-09':true}}});
   await p.click('#tab-plan');await p.click('#planMark [data-pane="settings"]');await wait(p,400);
   pv=await p.$eval('#tunePreview',e=>e.textContent);
-  ok(/Office days: up 06:45 · gym 07:25–08:30 \(your pick\) · out at 09:00/.test(pv),'and with the gym picked for tomorrow: '+pv);
+  ok(/Office days: up 06:45, gym 07:25–08:30 \(your pick\), out at 09:00/.test(pv),'and with the gym picked for tomorrow: '+pv);
 
   console.log('today turned into a home day, and back');
   p=await open(b,'2026-12-09T07:10:00-03:00',{apps:[FIT]});

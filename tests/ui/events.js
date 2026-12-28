@@ -40,7 +40,7 @@ async function times(p,from,to){await p.fill('#evFrom',from);if(to!=null) await 
   await times(p,'09:00','09:30');ok(/^That time has already passed today\. \[warn\]$/.test(await note(p)),'in the past: '+await note(p));
   await p.click('#evSave');await p.waitForTimeout(200);
   ok((await rows(p)).length===0&&!(await p.$eval('#evForm',e=>e.hidden)),'a refused event is not added');
-  await times(p,'21:30','23:59');ok((await note(p))==='Replaces: 45m of Dinner and time with people · Wind down · Read in bed · lights out moves to 23:59.'||/lights out moves to 23:59\.$/.test(await note(p)),'a late one says bedtime moves: '+await note(p));
+  await times(p,'21:30','23:59');ok(/^Replaces: \S.*, Read in bed\. Lights out moves to 23:59\.$/.test(await note(p))&&!/·/.test(await note(p)),'a late one says bedtime moves: '+await note(p));
   await times(p,'15:00','16:00');
   await p.click('#evSave');await p.waitForTimeout(700);
   let r=await rows(p);
@@ -117,7 +117,7 @@ async function times(p,from,to){await p.fill('#evFrom',from);if(to!=null) await 
   p=await open(b,'2026-12-01T10:20:00-03:00',{native:false,dark:true});
   await p.click('#tab-day');await p.waitForTimeout(400);
   await p.click('#evAdd');await p.fill('#evTitle','Lunch with Ana');await times(p,'12:00','13:30');
-  ok((await note(p))==='Replaces: Lunch and a walk · 30m of Work.'||/^Replaces: /.test(await note(p)),'preview: '+await note(p));
+  ok((await note(p))==='Replaces: Lunch and a walk, 30m of Work.','preview: '+await note(p));
   await p.screenshot({path:OUT+'/e-form-dark.png'});
   await p.click('#evSave');await p.waitForTimeout(600);
   r=await rows(p);
